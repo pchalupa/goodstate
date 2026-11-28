@@ -5,11 +5,12 @@ import { Box } from "@radix-ui/themes";
 import { type CardTicket, TicketCard } from "@/features/board/components/ticket-card";
 
 interface SortableTicketProps {
+	boardId: string;
 	ticket: CardTicket;
 }
 
 /** Renders a draggable board card that leaves a drop placeholder of its size while it is dragged. */
-export const SortableTicket = ({ ticket }: SortableTicketProps) => {
+export const SortableTicket = ({ boardId, ticket }: SortableTicketProps) => {
 	const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
 		id: ticket.id,
 	});
@@ -29,6 +30,7 @@ export const SortableTicket = ({ ticket }: SortableTicketProps) => {
 			>
 				<Box style={isDragging ? { visibility: "hidden" } : undefined}>
 					<TicketCard
+						boardId={boardId}
 						ticket={ticket}
 						ref={setActivatorNodeRef}
 						dragListeners={listeners}

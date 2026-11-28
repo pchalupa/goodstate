@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { expect, type Page, test } from "./fixtures";
+import { createBoard, expect, openBoard, type Page, test } from "./fixtures";
 
 const createTicket = async (page: Page, title: string) => {
 	const dialog = page.getByRole("dialog");
@@ -43,6 +43,10 @@ const mouseDrag = async (page: Page, from: Locator, to: Point) => {
 };
 
 test.describe("Board drag and drop", () => {
+	test.beforeEach(async ({ page }) => {
+		await createBoard(page, "Goodstate");
+	});
+
 	test("moves a card to another column and keeps it there after a reload", async ({ page }) => {
 		await createTicket(page, "Ship it");
 
@@ -73,6 +77,7 @@ test.describe("Board drag and drop", () => {
 	test("shows a move on another device", async ({ page, openDevice }) => {
 		const phone = await openDevice({ passkeysFrom: page, signedIn: true });
 
+		await openBoard(phone, "Goodstate");
 		await createTicket(page, "Synced move");
 		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^Synced move/]);
 
