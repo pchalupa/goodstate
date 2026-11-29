@@ -3,7 +3,7 @@
 	"display": "Goodstate",
 	"extends": "./base.json",
 	"compilerOptions": {
-		"lib": ["ES2022", "ES2025.Collection"],
+		"lib": ["ES2022", "ES2025.Collection", "ESNext.Disposable"],
 		"types": ["node"]
 	}
 }
