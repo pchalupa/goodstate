@@ -181,7 +181,12 @@ describe("SseSync", () => {
 			draft.language = "cs";
 		});
 
-		await expect(sync[Symbol.asyncDispose]()).rejects.toThrow("Failed to push language to http://remote.test/");
+		const disposing = sync[Symbol.asyncDispose]();
+
+		await expect(disposing).rejects.toBeInstanceOf(AggregateError);
+		await expect(disposing).rejects.toHaveProperty("errors", [
+			new Error("Failed to push language to http://remote.test/"),
+		]);
 	});
 
 	it("reports an event it cannot parse or decode and keeps listening", async () => {
