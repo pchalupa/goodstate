@@ -18,7 +18,7 @@ const deferred = () => {
 const outboxWithDelegate = () => {
 	const outbox = new Outbox();
 	const delegate = {
-		outboxSend: vi.fn<OutboxDelegate["outboxSend"]>().mockResolvedValue(undefined),
+		outboxDidAdd: vi.fn<OutboxDelegate["outboxDidAdd"]>().mockResolvedValue(undefined),
 		outboxDidFail: vi.fn<OutboxDelegate["outboxDidFail"]>(),
 	};
 
@@ -33,19 +33,19 @@ describe("Outbox", () => {
 
 		outbox.add("language", "cs");
 
-		expect(delegate.outboxSend).toHaveBeenCalledExactlyOnceWith("language", "cs");
+		expect(delegate.outboxDidAdd).toHaveBeenCalledExactlyOnceWith("language", "cs");
 	});
 
 	it("sends each entry while an earlier entry of the same name is in flight", () => {
 		const { outbox, delegate } = outboxWithDelegate();
 
-		delegate.outboxSend.mockReturnValueOnce(deferred().promise);
+		delegate.outboxDidAdd.mockReturnValueOnce(deferred().promise);
 
 		for (const language of ["cs", "en", "de"]) {
 			outbox.add("language", language);
 		}
 
-		expect(delegate.outboxSend.mock.calls).toStrictEqual([
+		expect(delegate.outboxDidAdd.mock.calls).toStrictEqual([
 			["language", "cs"],
 			["language", "en"],
 			["language", "de"],
@@ -56,7 +56,7 @@ describe("Outbox", () => {
 		const { outbox, delegate } = outboxWithDelegate();
 		const error = new Error("write failed");
 
-		delegate.outboxSend.mockRejectedValueOnce(error);
+		delegate.outboxDidAdd.mockRejectedValueOnce(error);
 		outbox.add("language", "cs");
 		await flush();
 
@@ -67,7 +67,7 @@ describe("Outbox", () => {
 		const { outbox, delegate } = outboxWithDelegate();
 		const error = new Error("write failed");
 
-		delegate.outboxSend.mockImplementationOnce(() => {
+		delegate.outboxDidAdd.mockImplementationOnce(() => {
 			throw error;
 		});
 
@@ -76,6 +76,31 @@ describe("Outbox", () => {
 		await flush();
 
 		expect(delegate.outboxDidFail).toHaveBeenCalledExactlyOnceWith(error);
+	});
+
+	it("tells a delegate that is a class instance about a failed send", async () => {
+		const error = new Error("write failed");
+
+		class FailingDelegate implements OutboxDelegate {
+			public readonly failures: unknown[] = [];
+
+			public async outboxDidAdd(): Promise<void> {
+				throw error;
+			}
+
+			public outboxDidFail(failure: unknown): void {
+				this.failures.push(failure);
+			}
+		}
+
+		const outbox = new Outbox();
+		const delegate = new FailingDelegate();
+
+		outbox.delegate = delegate;
+		outbox.add("language", "cs");
+		await flush();
+
+		expect(delegate.failures).toStrictEqual([error]);
 	});
 
 	describe("drain", () => {
@@ -91,7 +116,7 @@ describe("Outbox", () => {
 			const second = deferred();
 			const onDrained = vi.fn();
 
-			delegate.outboxSend.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+			delegate.outboxDidAdd.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 			outbox.add("tickets", []);
 			outbox.add("language", "cs");
 			void outbox.drain().then(onDrained);
@@ -110,7 +135,7 @@ describe("Outbox", () => {
 			const { outbox, delegate } = outboxWithDelegate();
 			const error = new Error("write failed");
 
-			delegate.outboxSend.mockRejectedValueOnce(error);
+			delegate.outboxDidAdd.mockRejectedValueOnce(error);
 			outbox.add("language", "cs");
 
 			const drained = outbox.drain();
@@ -124,7 +149,7 @@ describe("Outbox", () => {
 			const first = new Error("tickets failed");
 			const second = new Error("language failed");
 
-			delegate.outboxSend.mockRejectedValueOnce(first).mockRejectedValueOnce(second);
+			delegate.outboxDidAdd.mockRejectedValueOnce(first).mockRejectedValueOnce(second);
 			outbox.add("tickets", []);
 			outbox.add("language", "cs");
 
@@ -137,7 +162,7 @@ describe("Outbox", () => {
 		it("ignores an entry that failed before it started", async () => {
 			const { outbox, delegate } = outboxWithDelegate();
 
-			delegate.outboxSend.mockRejectedValueOnce(new Error("write failed"));
+			delegate.outboxDidAdd.mockRejectedValueOnce(new Error("write failed"));
 			outbox.add("language", "cs");
 			await flush();
 

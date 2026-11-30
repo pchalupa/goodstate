@@ -1,7 +1,7 @@
 import type { Delegatable } from "@goodstate/observable";
 
 export interface OutboxDelegate {
-	outboxSend(name: string, entry: unknown): Promise<void>;
+	outboxDidAdd(name: string, entry: unknown): Promise<void>;
 	outboxDidFail(error: unknown): void;
 }
 
@@ -11,9 +11,9 @@ export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 
 	public add(name: string, entry: unknown): void {
-		const sending = Promise.try(() => this.delegate?.outboxSend(name, entry));
+		const sending = Promise.try(() => this.delegate?.outboxDidAdd(name, entry));
 
-		sending.catch(this.delegate?.outboxDidFail).finally(() => this.pending.delete(sending));
+		sending.catch((error: unknown) => this.delegate?.outboxDidFail(error)).finally(() => this.pending.delete(sending));
 
 		this.pending.add(sending);
 	}
