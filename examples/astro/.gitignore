@@ -5,3 +5,6 @@
 # Dist
 dist/
 .astro/
+
+# Playwright
+test-results/
