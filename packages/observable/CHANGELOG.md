@@ -1,5 +1,32 @@
 # @goodstate/observable
 
+## 8.0.0
+
+### Major Changes
+
+- 2c4d26a: Removes `Observable.unsubscribe(observer)`. Call the function that `subscribe` or `once` returns, or pass a `signal` to `subscribe`, which also removes the subscription's abort listener.
+
+  ```ts
+  // Before
+  changes.subscribe(listener);
+  changes.unsubscribe(listener);
+
+  // After
+  const unsubscribe = changes.subscribe(listener);
+  unsubscribe();
+  ```
+
+  Subscribing the same observer twice now adds two subscriptions, and each returned function removes only its own.
+
+### Minor Changes
+
+- 2c4d26a: Adds `Observable.once(observer)` to listen for just the next notification. It returns an unsubscribe function so you can cancel before that notification arrives.
+- 2c4d26a: `Observable.subscribe` accepts a `signal` option that unsubscribes the observer when it aborts, so one `AbortController` can clean up subscriptions and event listeners together.
+
+  ```ts
+  changes.subscribe(listener, { signal: controller.signal });
+  ```
+
 ## 7.0.3
 
 No changes in this release.

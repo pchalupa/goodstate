@@ -1,5 +1,18 @@
 # @goodstate/entities
 
+## 8.0.0
+
+### Patch Changes
+
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+  - @goodstate/observable@8.0.0
+  - @goodstate/cache@8.0.0
+  - @goodstate/guards@8.0.0
+  - @goodstate/id@8.0.0
+  - @goodstate/time@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes

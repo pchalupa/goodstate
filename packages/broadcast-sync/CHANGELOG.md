@@ -1,5 +1,13 @@
 # @goodstate/broadcast-sync
 
+## 8.0.0
+
+### Patch Changes
+
+- Updated dependencies [2c4d26a]
+  - @goodstate/sync-engine@8.0.0
+  - @goodstate/guards@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes
