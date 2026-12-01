@@ -1,5 +1,18 @@
 # @goodstate/sse-sync
 
+## 8.0.0
+
+### Patch Changes
+
+- 2c4d26a: `SseSync` now rejects a push that the server answers with an error status, so the error reaches `onError` the same way as any other failed push.
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+  - @goodstate/observable@8.0.0
+  - @goodstate/sync-engine@8.0.0
+  - @goodstate/guards@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes

@@ -1,5 +1,16 @@
 # @goodstate/indexdb-sync
 
+## 8.0.0
+
+### Patch Changes
+
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+- Updated dependencies [2c4d26a]
+  - @goodstate/observable@8.0.0
+  - @goodstate/sync-engine@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes

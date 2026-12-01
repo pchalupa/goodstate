@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/local-storage-sync",
-	"version": "7.0.3",
+	"version": "8.0.0",
 	"description": "Sync engine that persists a store to localStorage and shares it between tabs",
 	"keywords": [
 		"local-first",
