@@ -153,6 +153,26 @@ describe("SseSync", () => {
 		});
 	});
 
+	it("reports each failed push once", async () => {
+		fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+
+		const { store, syncEngineDidFail } = await connect();
+
+		await vi.waitFor(() => {
+			expect(syncEngineDidFail).toHaveBeenCalledTimes(2);
+		});
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(syncEngineDidFail).toHaveBeenCalledTimes(3);
+		});
+		await new Promise((resolve) => setTimeout(resolve, 20));
+
+		expect(syncEngineDidFail).toHaveBeenCalledTimes(3);
+	});
+
 	it("reports an event it cannot parse or decode and keeps listening", async () => {
 		const { store, syncEngineDidFail } = await connect();
 

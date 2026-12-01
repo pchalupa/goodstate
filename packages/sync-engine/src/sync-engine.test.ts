@@ -507,4 +507,153 @@ describe("SyncEngine", () => {
 			]);
 		});
 	});
+
+	describe("ready", () => {
+		it("resolves once the pulled state is merged", async () => {
+			const transport = transportMock({ language: new LWWRegister("cs", "language", Time.now()).encode() });
+			const store = new Store(schema);
+			const sync = new TestEngine(transport, store, false);
+
+			sync.connect();
+			await sync.ready();
+
+			expect(store.query((state) => state).language).toBe("cs");
+		});
+
+		it("resolves for a connected engine", async () => {
+			const sync = new TestEngine(transportMock());
+
+			await flush();
+
+			await expect(sync.ready()).resolves.toBeUndefined();
+		});
+
+		it("waits for an idle engine to connect", async () => {
+			const sync = new TestEngine(transportMock(), new Store(schema), false);
+			const ready = sync.ready();
+
+			await flush();
+			sync.connect();
+
+			await expect(ready).resolves.toBeUndefined();
+		});
+
+		it("waits for the connection a reopen starts", async () => {
+			const opening = deferred<void>();
+			const transport = transportMock();
+			const sync = new TestEngine(transport);
+			const onReady = vi.fn();
+
+			await flush();
+			transport.open.mockReturnValueOnce(opening.promise);
+			sync.reopen();
+			void sync.ready().then(onReady);
+			await flush();
+
+			expect(onReady).not.toHaveBeenCalled();
+
+			opening.resolve();
+			await flush();
+
+			expect(onReady).toHaveBeenCalledOnce();
+		});
+
+		it.each<"open" | "pull">(["open", "pull"])("rejects when %s fails and reports the error", async (step) => {
+			const transport = transportMock();
+			const error = new Error("blocked");
+			const sync = new TestEngine(transport, new Store(schema), false);
+			const onError = vi.fn();
+
+			transport[step].mockRejectedValueOnce(error);
+			sync.onError(onError);
+			sync.connect();
+
+			await expect(sync.ready()).rejects.toThrow("The sync engine disconnected");
+			expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+		});
+
+		it("rejects for a disconnected engine", async () => {
+			const sync = new TestEngine(transportMock());
+
+			await flush();
+			sync.lose();
+
+			await expect(sync.ready()).rejects.toThrow("The sync engine disconnected");
+		});
+
+		it("rejects when the transport is lost while connecting", async () => {
+			const opening = deferred<void>();
+			const transport = transportMock();
+
+			transport.open.mockReturnValueOnce(opening.promise);
+
+			const sync = new TestEngine(transport);
+			const ready = sync.ready();
+
+			sync.lose();
+
+			await expect(ready).rejects.toThrow("The sync engine disconnected");
+		});
+
+		it("resolves after a retry connects a failed engine", async () => {
+			const transport = transportMock();
+			const sync = new TestEngine(transport, new Store(schema), false);
+
+			transport.open.mockRejectedValueOnce(new Error("blocked"));
+			sync.onError(() => {});
+			sync.connect();
+			await flush();
+			sync.retry();
+
+			await expect(sync.ready()).resolves.toBeUndefined();
+		});
+
+		it("rejects when the engine is disposed while connecting", async () => {
+			const opening = deferred<void>();
+			const transport = transportMock();
+
+			transport.open.mockReturnValueOnce(opening.promise);
+
+			const sync = new TestEngine(transport);
+			const ready = sync.ready();
+
+			sync.dispose();
+
+			await expect(ready).rejects.toMatchObject({ name: "AbortError" });
+		});
+
+		it("rejects for a disposed engine", async () => {
+			const sync = new TestEngine(transportMock());
+
+			await flush();
+			sync.dispose();
+
+			await expect(sync.ready()).rejects.toMatchObject({ name: "AbortError" });
+		});
+
+		it("rejects with the reason when the signal aborts", async () => {
+			const opening = deferred<void>();
+			const transport = transportMock();
+			const controller = new AbortController();
+			const reason = new Error("timed out");
+
+			transport.open.mockReturnValueOnce(opening.promise);
+
+			const sync = new TestEngine(transport);
+			const ready = sync.ready({ signal: controller.signal });
+
+			controller.abort(reason);
+
+			await expect(ready).rejects.toBe(reason);
+		});
+
+		it("rejects with the reason of an aborted signal", async () => {
+			const sync = new TestEngine(transportMock());
+			const reason = new Error("timed out");
+
+			await flush();
+
+			await expect(sync.ready({ signal: AbortSignal.abort(reason) })).rejects.toBe(reason);
+		});
+	});
 });

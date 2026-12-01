@@ -57,6 +57,19 @@ If `open` or `pull` throws, the engine reports the error to `onError` and moves 
 
 A subclass whose transport goes away calls `this.session.drop()`, which moves the engine to `"disconnected"`. A subclass whose transport can open again calls `this.session.reopen()`, which closes the connection and runs `connect()`'s steps again.
 
+### Waiting for the initial state
+
+Code without a reactive UI, such as a script or a server render, awaits `ready()` to know the pulled state is merged:
+
+```ts
+sync.connect();
+await sync.ready({ signal: AbortSignal.timeout(5_000) });
+
+render(store.query((state) => state.boards));
+```
+
+`ready()` waits while the engine is idle or connecting and resolves once it connects. It rejects when the engine disconnects or is disposed, or when `signal` aborts. The error behind a failed attempt goes to `onError`.
+
 ### Observing the connection
 
 ```ts

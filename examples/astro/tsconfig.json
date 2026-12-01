@@ -1,0 +1,4 @@
+{
+	"extends": "@goodstate/typescript-config/base.json",
+	"include": ["src", "e2e", "*.config.ts", ".astro/types.d.ts"]
+}

@@ -15,15 +15,30 @@ export type Unsubscribe = () => void;
 export class Observable<Arguments extends unknown[] = []> {
 	private observers = new Set<Observer<Arguments>>();
 
-	/** Subscribing the same observer twice keeps one subscription */
-	public subscribe(observer: Observer<Arguments>): Unsubscribe {
-		this.observers.add(observer);
+	/** Every call adds a separate subscription, and aborting `signal` unsubscribes it */
+	public subscribe(observer: Observer<Arguments>, { signal }: { signal?: AbortSignal } = {}): Unsubscribe {
+		const subscription: Observer<Arguments> = (...args) => observer(...args);
+		const unsubscribe = () => {
+			signal?.removeEventListener("abort", unsubscribe);
+			this.observers.delete(subscription);
+		};
 
-		return () => this.unsubscribe(observer);
+		if (!signal?.aborted) {
+			this.observers.add(subscription);
+			signal?.addEventListener("abort", unsubscribe, { once: true });
+		}
+
+		return unsubscribe;
 	}
 
-	public unsubscribe(observer: Observer<Arguments>): void {
-		this.observers.delete(observer);
+	/** Subscribes an observer to the next notification only and returns a function to cancel it. */
+	public once(observer: Observer<Arguments>): Unsubscribe {
+		const unsubscribe = this.subscribe((...args) => {
+			unsubscribe();
+			observer(...args);
+		});
+
+		return unsubscribe;
 	}
 
 	/** Calls every observer, then rethrows the first error any of them threw */

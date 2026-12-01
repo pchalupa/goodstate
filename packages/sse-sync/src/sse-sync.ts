@@ -50,6 +50,6 @@ export class SseSync extends SyncEngine {
 			body: JSON.stringify({ [name]: entry }),
 		});
 
-		if (!response.ok) this.errors.notify(new Error(`Failed to push ${name} to ${this.url}`));
+		if (!response.ok) throw new Error(`Failed to push ${name} to ${this.url}`);
 	}
 }
