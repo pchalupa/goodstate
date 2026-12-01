@@ -6,7 +6,7 @@
 - Do not use TypeScript type casts (`as Type` or `<Type>value`); narrow or model the type correctly instead.
 - `any` is prohibited. Type values of unknown shape as `unknown` and narrow them before use.
 - Prefer `if` statements over ternary operators.
-- Name delegate methods after the sender's event with `Will`, `Did` or `Should`, such as `outboxDidAdd`.
+- Name delegate methods after the sender's event with `Will`, `Did` or `Should`, such as `sessionDidConnect`.
 - Name files and directories in kebab-case. TanStack route files under `examples/react/src/routes` are exempt because their names define the routes.
 - Document exported APIs with JSDoc: a one-line summary. Let names, signatures and types carry everything else.
 - Give internal code at most a one-line JSDoc summary for navigation.

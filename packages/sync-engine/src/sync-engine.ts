@@ -91,6 +91,7 @@ export abstract class SyncEngine {
 	public dispose(): void {
 		this.session.dispose();
 	}
+	public ready({ signal }: {signal?: AbortSignal} = {}): Promise<void> {
 
 	/**
 	 * @example

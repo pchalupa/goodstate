@@ -3,7 +3,7 @@
 	"display": "Goodstate",
 	"compilerOptions": {
 		"target": "ES2022",
-		"lib": ["ES2022", "ES2025.Collection", "ESNext.Disposable", "ES2025.Promise", "DOM"],
+		"lib": ["ES2022", "ES2025.Collection", "DOM"],
 		"module": "Preserve",
 		"moduleResolution": "Bundler",
 		"skipLibCheck": true,
