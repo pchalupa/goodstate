@@ -1,0 +1,7 @@
+# Local
+*.local
+*.log*
+
+# Dist
+dist/
+.astro/

@@ -25,5 +25,5 @@
 	"access": "public",
 	"baseBranch": "main",
 	"updateInternalDependencies": "patch",
-	"ignore": ["example-react", "example-schema", "example-agent", "example-server"]
+	"ignore": ["example-react", "example-schema", "example-agent", "example-server", "example-astro"]
 }

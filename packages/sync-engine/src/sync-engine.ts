@@ -91,7 +91,47 @@ export abstract class SyncEngine {
 	public dispose(): void {
 		this.session.dispose();
 	}
-	public ready({ signal }: {signal?: AbortSignal} = {}): Promise<void> {
+
+	/**
+	 * Resolves once the engine is connected and has merged its initial state.
+	 *
+	 * @example
+	 * remote.connect();
+	 * await remote.ready({ signal: AbortSignal.timeout(5_000) });
+	 */
+	public ready({ signal }: { signal?: AbortSignal } = {}): Promise<void> {
+		return new Promise((resolve, reject) => {
+			signal?.throwIfAborted();
+
+			const abortController = new AbortController();
+			const signals = [abortController.signal];
+
+			if (signal) signals.push(signal);
+
+			const abortSignal = AbortSignal.any(signals);
+
+			const settle = (state: SessionState) => {
+				switch (state) {
+					case "connected":
+						resolve();
+						abortController.abort();
+						break;
+					case "disconnected":
+						reject(new Error("The sync engine disconnected"));
+						abortController.abort();
+						break;
+					case "disposed":
+						reject(new DOMException("The sync engine is disposed", "AbortError"));
+						abortController.abort();
+						break;
+				}
+			};
+
+			abortSignal.addEventListener("abort", () => reject(abortSignal.reason), { once: true });
+			this.session.changes.subscribe(settle, { signal: abortSignal });
+			settle(this.session.state);
+		});
+	}
 
 	/**
 	 * @example
