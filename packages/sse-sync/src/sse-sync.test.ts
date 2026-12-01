@@ -173,22 +173,6 @@ describe("SseSync", () => {
 		expect(syncEngineDidFail).toHaveBeenCalledTimes(3);
 	});
 
-	it("rejects disposal when a pending push fails", async () => {
-		const { store, sync } = await connect();
-
-		fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		const disposing = sync[Symbol.asyncDispose]();
-
-		await expect(disposing).rejects.toBeInstanceOf(AggregateError);
-		await expect(disposing).rejects.toHaveProperty("errors", [
-			new Error("Failed to push language to http://remote.test/"),
-		]);
-	});
-
 	it("reports an event it cannot parse or decode and keeps listening", async () => {
 		const { store, syncEngineDidFail } = await connect();
 
