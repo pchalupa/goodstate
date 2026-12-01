@@ -31,15 +31,17 @@ describe("Observable", () => {
 		expect(kept).toHaveBeenCalledOnce();
 	});
 
-	it("notifies an observer subscribed twice once", () => {
+	it("notifies an observer once per subscription", () => {
 		const subject = new Observable();
 		const observer = vi.fn();
+		const unsubscribe = subject.subscribe(observer);
 
-		subject.subscribe(observer);
 		subject.subscribe(observer);
 		subject.notify();
+		unsubscribe();
+		subject.notify();
 
-		expect(observer).toHaveBeenCalledOnce();
+		expect(observer).toHaveBeenCalledTimes(3);
 	});
 
 	it("stops notifying an observer once its signal aborts", () => {
@@ -74,6 +76,35 @@ describe("Observable", () => {
 		unsubscribe();
 		subject.subscribe(observer);
 		controller.abort();
+		subject.notify();
+
+		expect(observer).toHaveBeenCalledOnce();
+	});
+
+	it("keeps a later subscription of the observer when an earlier subscription's signal aborts", () => {
+		const subject = new Observable();
+		const observer = vi.fn();
+		const first = new AbortController();
+		const second = new AbortController();
+
+		subject.subscribe(observer, { signal: first.signal });
+		subject.subscribe(observer, { signal: second.signal });
+		first.abort();
+		subject.subscribe(observer);
+		second.abort();
+		subject.notify();
+
+		expect(observer).toHaveBeenCalledOnce();
+	});
+
+	it("keeps a later subscription of the observer when a stale unsubscribe runs again", () => {
+		const subject = new Observable();
+		const observer = vi.fn();
+		const unsubscribe = subject.subscribe(observer);
+
+		unsubscribe();
+		subject.subscribe(observer);
+		unsubscribe();
 		subject.notify();
 
 		expect(observer).toHaveBeenCalledOnce();

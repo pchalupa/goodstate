@@ -13,3 +13,5 @@ changes.unsubscribe(listener);
 const unsubscribe = changes.subscribe(listener);
 unsubscribe();
 ```
+
+Subscribing the same observer twice now adds two subscriptions, and each returned function removes only its own.
