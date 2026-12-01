@@ -23,6 +23,7 @@
 		"@types/node": "catalog:",
 		"astro": "^7.4.13",
 		"example-server": "workspace:^",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vitest": "catalog:"
 	}
 }
