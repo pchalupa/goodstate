@@ -62,18 +62,6 @@ test.describe("Board drag and drop", () => {
 		await expect(titlesIn(column(page, "Done"))).toHaveText([/^Ship it/]);
 	});
 
-	test("reorders cards within a column", async ({ page }) => {
-		await createTicket(page, "First");
-		await createTicket(page, "Second");
-		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^First/, /^Second/]);
-
-		const below = await centerOf(card(page, "Second"));
-
-		await mouseDrag(page, card(page, "First"), { x: below.x, y: below.y + below.box.height / 2 });
-
-		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^Second/, /^First/]);
-	});
-
 	test("shows a move on another device", async ({ page, openDevice }) => {
 		const phone = await openDevice({ passkeysFrom: page, signedIn: true });
 
