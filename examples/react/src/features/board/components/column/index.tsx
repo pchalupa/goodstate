@@ -19,9 +19,9 @@ export const Column = ({ boardId, title, status, tickets }: ColumnProps) => {
 	const { setNodeRef } = useDroppable({ id: status });
 
 	return (
-		<Flex asChild direction="column" gap="2" minHeight="0">
-			<Card asChild size="1">
-				<section ref={setNodeRef} aria-label={title}>
+		<Card asChild size="1">
+			<section ref={setNodeRef} aria-label={title}>
+				<Flex direction="column" gap="2" height="100%">
 					<Flex align="center" gap="2" pl="2" pr="1" height="32px" flexShrink="0">
 						<Status status={status} />
 						<Text size="1" color="gray">
@@ -39,8 +39,8 @@ export const Column = ({ boardId, title, status, tickets }: ColumnProps) => {
 							</ul>
 						</Reset>
 					</Flex>
-				</section>
-			</Card>
-		</Flex>
+				</Flex>
+			</section>
+		</Card>
 	);
 };

@@ -14,6 +14,15 @@ body {
 	--dialog-content-padding: 0;
 }
 
+.board-grid:not([data-dragging]) {
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: var(--space-4);
+}
+
+.board-grid > * {
+	scroll-snap-align: start;
+}
+
 .board-card {
 	position: relative;
 }
