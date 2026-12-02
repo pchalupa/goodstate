@@ -170,6 +170,8 @@ export const BoardGrid = ({ boardId, search }: BoardGridProps) => {
 			onDragCancel={reset}
 		>
 			<Grid
+				className="board-grid"
+				data-dragging={!!activeId}
 				columns={{ initial: "repeat(4, 300px)", md: "4" }}
 				rows="1"
 				gap={{ initial: "3", md: "4" }}
