@@ -1,5 +1,7 @@
 name: Pull Request
 on: pull_request
+permissions:
+  contents: read
 jobs:
   code-quality:
     runs-on: ubuntu-latest
@@ -32,6 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     container: mcr.microsoft.com/playwright:v1.65.1-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [example-react, example-astro]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -40,4 +46,4 @@ jobs:
           node-version: 26
           cache: "pnpm"
       - run: pnpm install
-      - run: pnpm --filter example-react test:e2e
+      - run: pnpm --filter ${{ matrix.example }} test:e2e

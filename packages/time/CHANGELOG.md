@@ -1,5 +1,12 @@
 # @goodstate/time
 
+## 8.0.0
+
+### Patch Changes
+
+- @goodstate/cache@8.0.0
+  - @goodstate/id@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes

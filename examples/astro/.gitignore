@@ -1,0 +1,10 @@
+# Local
+*.local
+*.log*
+
+# Dist
+dist/
+.astro/
+
+# Playwright
+test-results/

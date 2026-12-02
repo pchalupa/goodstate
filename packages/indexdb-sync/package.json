@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/indexdb-sync",
-	"version": "7.0.3",
+	"version": "8.0.0",
 	"description": "Sync engine that persists a store to IndexedDB",
 	"keywords": [
 		"indexeddb",

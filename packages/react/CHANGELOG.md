@@ -1,5 +1,13 @@
 # @goodstate/react
 
+## 8.0.0
+
+### Patch Changes
+
+- @goodstate/store@8.0.0
+  - @goodstate/guards@8.0.0
+  - @goodstate/schema@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes

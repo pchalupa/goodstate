@@ -1,5 +1,11 @@
 # @goodstate/react-devtools
 
+## 8.0.0
+
+### Patch Changes
+
+- @goodstate/guards@8.0.0
+
 ## 7.0.3
 
 ### Patch Changes
