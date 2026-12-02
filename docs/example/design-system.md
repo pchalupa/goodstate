@@ -156,7 +156,7 @@ The `.pen` avatar is 20px inline (assignee, menu items) and 24px in comments and
   - Labels row: `Flex wrap="wrap" gap="1"`.
   - Footer `gap="3"`: comment count (`ChatCircle`) and link count (`Link`), 12px icons in Small, the priority icon (12px, named "Priority: {level}"), then `Assignee` pushed right.
   - Sync note, only right after a remote change: top border `gray-a6`, `pt="2"`, `--accent-11` text with a merge icon, e.g. "Merged from MacBook · just now".
-- **`Drop Placeholder`**: 72px, `--accent-a3` fill, `--focus-8` border, radius 4. While a card is dragged over a column other than its own, that column shows the placeholder after its last card. Dragging uses the browser's native drag and drop: the card hides and the browser's drag image follows the pointer. Dropping it there writes only the ticket's status. A click still opens the ticket. There is no keyboard drag: the ticket's Status select moves it. Reordering within a column waits for the library's ordering CRDT.
+- **`Drop Placeholder`**: 72px, `--accent-a3` fill, `--focus-8` border, radius 4. The board draws it in place of a card while that card is dragged, at the card's height, with the fill, border and radius as a `style`, because Radix has no placeholder component.
 - **`Add Ticket`**: full-width 36px row at the bottom of each column, `px="2" gap="2"`, no fill: `Plus` (14px) and "New" in `<Text size="2" weight="medium">`, named "New ticket in {status}" for screen readers. Build it as a `button` inside `<Link asChild underline="none" color="gray">` inside `<Flex asChild>`, so it keeps the focus ring without a ghost button's negative margins.
 
 ### Navigation and sync
