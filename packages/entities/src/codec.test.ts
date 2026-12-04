@@ -56,16 +56,16 @@ describe("Codec", () => {
 		[{ key: "k", data: "a", metadata: { kind: "LWWRegister", timestamp: 1 } }, "Invalid encoded LWWRegister."],
 		[{ key: "k", data: null, metadata: { kind: "LWWMap" } }, "Invalid encoded LWWMap."],
 		[{ key: "k", data: [], metadata: { kind: "LWWMap" } }, "Invalid encoded LWWMap."],
-		[{ key: "k", data: 5, metadata: { kind: "RGA", tombstones: [], placements: {} } }, "Invalid encoded RGA."],
+		[{ key: "k", data: 5, metadata: { kind: "RGA", tombstones: [], positions: {} } }, "Invalid encoded RGA."],
 		[{ key: "k", data: [], metadata: { kind: "RGA" } }, "Invalid encoded RGA."],
-		[{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], placements: [] } }, "Invalid encoded RGA."],
-		[{ key: "k", data: [], metadata: { kind: "RGA", tombstones: {}, placements: {} } }, "Invalid encoded RGA."],
+		[{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], positions: [] } }, "Invalid encoded RGA."],
+		[{ key: "k", data: [], metadata: { kind: "RGA", tombstones: {}, positions: {} } }, "Invalid encoded RGA."],
 		[
-			{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], placements: { a: { key: 1 } } } },
+			{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], positions: { a: { key: 1 } } } },
 			"Invalid encoded RGA.",
 		],
 		[{ key: "k", data: { name: 1 }, metadata: { kind: "LWWMap" } }, "Invalid encoded entity."],
-		[{ key: "k", data: [null], metadata: { kind: "RGA", tombstones: [], placements: {} } }, "Invalid encoded entity."],
+		[{ key: "k", data: [null], metadata: { kind: "RGA", tombstones: [], positions: {} } }, "Invalid encoded entity."],
 	])("throws for malformed data or metadata %o", (value, message) => {
 		expect(() => codec.decode(value)).toThrow(message);
 	});

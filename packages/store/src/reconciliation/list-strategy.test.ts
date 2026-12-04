@@ -16,7 +16,7 @@ const titleOf = (item: Entity | undefined): unknown => {
 	return item.get("title")?.current;
 };
 
-const placementsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.placements);
+const positionsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.positions);
 
 const tombstonesOf = (rga: RGA<Entity>) => rga.encode().metadata.tombstones;
 
@@ -143,10 +143,10 @@ describe("ListStrategy", () => {
 			items.reconcile(list, [drafts[1], drafts[2], drafts[0]], context);
 
 			expect(list.current).toStrictEqual([second, third, first]);
-			expect(placementsOf(list)).toHaveLength(4);
+			expect(positionsOf(list)).toHaveLength(4);
 		});
 
-		it("inserts a new object in the middle with one placement", () => {
+		it("inserts a new object in the middle with one position", () => {
 			const list = items.create([{ title: "a" }, { title: "b" }], "items");
 			const [first, second] = list.current;
 			const a = { title: "a" };
@@ -161,16 +161,16 @@ describe("ListStrategy", () => {
 			expect(list.current[0]).toBe(first);
 			expect(list.current[2]).toBe(second);
 			expect(titleOf(list.current[1])).toBe("new");
-			expect(placementsOf(list)).toHaveLength(3);
+			expect(positionsOf(list)).toHaveLength(3);
 		});
 
-		it("rewrites primitive values by index without adding a placement", () => {
+		it("rewrites primitive values by index without adding a position", () => {
 			const list = tags.create(["x", "y"], "tags");
 
 			tags.reconcile(list, ["y", "x"], context);
 
 			expect(list.current.map((item) => item.current)).toStrictEqual(["y", "x"]);
-			expect(placementsOf(list)).toHaveLength(2);
+			expect(positionsOf(list)).toHaveLength(2);
 		});
 
 		it("ignores a non-array value", () => {

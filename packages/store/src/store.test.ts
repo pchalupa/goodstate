@@ -37,7 +37,7 @@ const decodeTickets = (store: Pick<Store, "encode">) => {
 	return decoded;
 };
 
-const placementsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.placements);
+const positionsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.positions);
 
 const tombstonesOf = (rga: RGA<Entity>) => rga.encode().metadata.tombstones;
 
@@ -260,12 +260,12 @@ describe("Store", () => {
 				new Set(before.current.map((item) => item.key)),
 			);
 			expect(tombstonesOf(after)).toStrictEqual(tombstonesOf(before));
-			expect(placementsOf(after)).toHaveLength(placementsOf(before).length + 1);
+			expect(positionsOf(after)).toHaveLength(positionsOf(before).length + 1);
 			expect(store.query((state) => state).tickets[1]?.assignee.name).toBe("Edited");
 			expect(listener).toHaveBeenCalledOnce();
 		});
 
-		it("adds no placement when the order is left unchanged", () => {
+		it("adds no position when the order is left unchanged", () => {
 			const store = setup();
 			const before = decodeTickets(store).encode().metadata;
 
@@ -547,7 +547,7 @@ describe("Store", () => {
 			expect(store.query((state) => state).tickets[0].assignee.name).toBe("Cy");
 		});
 
-		it("gives an equal-valued fresh replacement a new identity", () => {
+		it("gives an equal-valued fresh reposition a new identity", () => {
 			const store = setupItems("First");
 			const before = store.query((state) => state);
 			const listener = listen(store);
