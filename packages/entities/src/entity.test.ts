@@ -33,6 +33,10 @@ describe("Entity", () => {
 			return this;
 		}
 
+		public derive(): this {
+			return this;
+		}
+
 		public encode(): Encoded<string> {
 			return { key: this.key, data: this.value, metadata: { kind: this.kind } };
 		}

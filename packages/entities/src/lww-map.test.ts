@@ -21,6 +21,20 @@ describe("LWWMap", () => {
 		expect(() => LWWMap.assert(null)).toThrow(TypeError);
 	});
 
+	it("derives by replacing fields and leaving out the ones the transform drops", () => {
+		const title = new LWWRegister(1, "title");
+		const map = new LWWMap(
+			{ title: new LWWRegister("Ticket", "title"), extra: new LWWRegister(true, "extra") },
+			"item",
+		);
+
+		const copy = map.derive((field, name) => (name === "title" ? title : undefined));
+
+		expect(copy.key).toBe("item");
+		expect(copy.current).toStrictEqual({ title });
+		expect(title.delegate).toBe(copy);
+	});
+
 	it("serializes map", () => {
 		const map = new LWWMap({ name: new LWWRegister("John"), address: new LWWMap({ city: new LWWRegister("Prague") }) });
 

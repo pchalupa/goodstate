@@ -227,7 +227,7 @@ describe("Draft", () => {
 		const list = at(draft.value, "items");
 
 		draft.fill(items);
-		items.push(item("D"));
+		items.current = [...items.current, item("D")];
 
 		expect(at(list, "length")).toBe(3);
 	});

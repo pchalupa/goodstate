@@ -57,6 +57,11 @@ export class LWWRegister<Value> extends Entity<Value> {
 		return this;
 	}
 
+	/** Returns this register, which has no children to replace */
+	public derive(): this {
+		return this;
+	}
+
 	public encode(): Encoded<Value, { kind: string; timestamp: string }> {
 		return {
 			key: this.key,

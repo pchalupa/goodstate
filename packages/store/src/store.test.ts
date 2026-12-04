@@ -29,6 +29,18 @@ const setup = () => {
 	return store;
 };
 
+const decodeTickets = (store: Pick<Store, "encode">) => {
+	const decoded = new Codec().decode(store.encode().data.tickets);
+
+	RGA.assert(decoded);
+
+	return decoded;
+};
+
+const placementsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.placements);
+
+const tombstonesOf = (rga: RGA<Entity>) => rga.encode().metadata.tombstones;
+
 const listen = (store: Pick<Store, "onChange">) => {
 	const listener = vi.fn<(changes: Readonly<Record<string, Encoded>>) => void>();
 
@@ -203,6 +215,71 @@ describe("Store", () => {
 			expect(store.query((state) => state).tickets[0].assignee.name).toBe("Edited");
 		});
 
+		it("applies a reversed draft array as a new order and notifies once", () => {
+			const store = setup();
+			const listener = listen(store);
+
+			store.mutate((draft) => {
+				draft.tickets.reverse();
+			});
+
+			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second", "First"]);
+			expect(listener).toHaveBeenCalledOnce();
+		});
+
+		it("keeps the same stored row when a draft row is spliced to another position", () => {
+			const store = setup();
+
+			store.mutate((draft) => {
+				draft.tickets.push({ title: "Third", assignee: { name: "Cy" } });
+			});
+
+			const before = decodeTickets(store);
+			const movedKey = before.current[0]?.key;
+			const listener = listen(store);
+
+			store.mutate((draft) => {
+				const [moved] = draft.tickets.splice(0, 1);
+
+				if (!moved) return;
+
+				moved.assignee.name = "Edited";
+				draft.tickets.splice(1, 0, moved);
+			});
+
+			const after = decodeTickets(store);
+
+			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual([
+				"Second",
+				"First",
+				"Third",
+			]);
+			expect(after.current[1]?.key).toBe(movedKey);
+			expect(after.current.map((item) => item.key)).toHaveLength(3);
+			expect(new Set(after.current.map((item) => item.key))).toStrictEqual(
+				new Set(before.current.map((item) => item.key)),
+			);
+			expect(tombstonesOf(after)).toStrictEqual(tombstonesOf(before));
+			expect(placementsOf(after)).toHaveLength(placementsOf(before).length + 1);
+			expect(store.query((state) => state).tickets[1]?.assignee.name).toBe("Edited");
+			expect(listener).toHaveBeenCalledOnce();
+		});
+
+		it("adds no placement when the order is left unchanged", () => {
+			const store = setup();
+			const before = decodeTickets(store).encode().metadata;
+
+			store.mutate((draft) => {
+				draft.tickets.reverse();
+				draft.tickets.reverse();
+			});
+			store.mutate((draft) => {
+				draft.tickets = [...draft.tickets];
+			});
+
+			expect(decodeTickets(store).encode().metadata).toStrictEqual(before);
+		});
+
 		it("clears a string field", () => {
 			const store = setup();
 
@@ -357,12 +434,6 @@ describe("Store", () => {
 				name: "a filter that removes nothing",
 				recipe: (draft) => {
 					draft.tickets = draft.tickets.filter((item) => item.title !== "Missing");
-				},
-			},
-			{
-				name: "a reorder",
-				recipe: (draft) => {
-					draft.tickets.reverse();
 				},
 			},
 			{
@@ -864,8 +935,8 @@ describe("Store", () => {
 			});
 
 			expect(store.query((state) => state).tickets).toStrictEqual([
-				{ title: "Second", assignee: { name: "Bob" } },
 				{ title: "First", assignee: { name: "Ann" } },
+				{ title: "Second", assignee: { name: "Bob" } },
 				{ title: "Third", assignee: { name: "Cid" } },
 			]);
 		});
@@ -990,6 +1061,35 @@ describe("Store", () => {
 
 			expect(store.query((state) => state).language).toBe("cs");
 			expect(listener).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ key: "language" }) });
+		});
+
+		it("converges when two stores reorder the same list differently", () => {
+			const left = new Store(ticketsSchema);
+			const right = new Store(ticketsSchema);
+
+			left.mutate((draft) => {
+				draft.tickets.push({ title: "A" }, { title: "B" }, { title: "C" }, { title: "D" });
+			});
+			right.merge("tickets", left.encode().data.tickets);
+			left.mutate((draft) => {
+				const [moved] = draft.tickets.splice(0, 1);
+
+				if (moved) draft.tickets.push(moved);
+			});
+			right.mutate((draft) => {
+				const [moved] = draft.tickets.splice(3, 1);
+
+				if (moved) draft.tickets.unshift(moved);
+			});
+
+			const leftData = left.encode().data.tickets;
+			const rightData = right.encode().data.tickets;
+
+			left.merge("tickets", rightData);
+			right.merge("tickets", leftData);
+
+			expect(left.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["D", "B", "C", "A"]);
+			expect(right.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["D", "B", "C", "A"]);
 		});
 
 		it("notifies once when a merge changes several fields of one entry", () => {

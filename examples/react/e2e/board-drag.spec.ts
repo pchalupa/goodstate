@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { createBoard, expect, openBoard, type Page, test } from "./fixtures";
+import { createBoard, expect, openBoard, type Page, setOnline, test } from "./fixtures";
 
 const createTicket = async (page: Page, title: string) => {
 	const dialog = page.getByRole("dialog");
@@ -72,5 +72,58 @@ test.describe("Board drag and drop", () => {
 		await mouseDrag(page, card(page, "Synced move"), await centerOf(column(page, "In progress")));
 
 		await expect(titlesIn(column(phone, "In progress"))).toHaveText([/^Synced move/]);
+	});
+
+	test("reorders cards within a column and keeps the order after a reload", async ({ page }) => {
+		await createTicket(page, "First");
+		await createTicket(page, "Second");
+		await createTicket(page, "Third");
+		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^First/, /^Second/, /^Third/]);
+
+		await mouseDrag(page, card(page, "First"), await centerOf(card(page, "Third")));
+
+		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^Second/, /^Third/, /^First/]);
+
+		await page.reload();
+
+		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^Second/, /^Third/, /^First/]);
+	});
+
+	test("shows a reorder within a column on another device", async ({ page, openDevice }) => {
+		const phone = await openDevice({ passkeysFrom: page, signedIn: true });
+
+		await openBoard(phone, "Goodstate");
+		await createTicket(page, "First");
+		await createTicket(page, "Second");
+		await createTicket(page, "Third");
+		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^First/, /^Second/, /^Third/]);
+
+		await mouseDrag(page, card(page, "Third"), await centerOf(card(page, "First")));
+
+		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^Third/, /^First/, /^Second/]);
+	});
+
+	test("converges on one order when two devices reorder a column while one is offline", async ({
+		page,
+		openDevice,
+	}) => {
+		const phone = await openDevice({ passkeysFrom: page, signedIn: true });
+
+		await openBoard(phone, "Goodstate");
+		await createTicket(page, "First");
+		await createTicket(page, "Second");
+		await createTicket(page, "Third");
+		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^First/, /^Second/, /^Third/]);
+
+		await setOnline(phone, false);
+		await mouseDrag(page, card(page, "First"), await centerOf(card(page, "Third")));
+		await mouseDrag(phone, card(phone, "Third"), await centerOf(card(phone, "First")));
+		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^Second/, /^Third/, /^First/]);
+		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^Third/, /^First/, /^Second/]);
+
+		await setOnline(phone, true);
+
+		await expect(titlesIn(column(page, "Backlog"))).toHaveText([/^Third/, /^Second/, /^First/]);
+		await expect(titlesIn(column(phone, "Backlog"))).toHaveText([/^Third/, /^Second/, /^First/]);
 	});
 });

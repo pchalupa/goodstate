@@ -67,6 +67,19 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		return this;
 	}
 
+	/** Returns a copy with each field replaced by `transform`'s result, leaving out fields it returns `undefined` for */
+	public derive(transform: (field: Entity, name: string) => Entity | undefined): LWWMap<Record<string, Entity>> {
+		const fields: Record<string, Entity> = {};
+
+		for (const name in this.fields) {
+			const field = transform(this.fields[name], name);
+
+			if (field) fields[name] = field;
+		}
+
+		return new LWWMap(fields, this.key);
+	}
+
 	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
 		const data: Record<string, Encoded> = {};
 

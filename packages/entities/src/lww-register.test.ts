@@ -112,6 +112,12 @@ describe("LWWRegister", () => {
 		expect(restored.timestamp.isAfter(timestamp)).toBe(true);
 	});
 
+	it("derives itself", () => {
+		const register = new LWWRegister("value", "key");
+
+		expect(register.derive()).toBe(register);
+	});
+
 	describe("merge", () => {
 		it("keeps the value from the register with later timestamp", () => {
 			const registerA = new LWWRegister("foo");

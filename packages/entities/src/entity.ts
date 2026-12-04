@@ -51,6 +51,9 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	/** Merges a remote copy of this entity */
 	public abstract merge(remote: Entity): Entity;
 
+	/** Returns this entity with each child replaced by `transform`'s result, leaving out children it returns `undefined` for */
+	public abstract derive(transform: (child: Entity, key: string) => Entity | undefined): Entity;
+
 	public abstract encode(): Encoded;
 
 	// TBD: this leans more towards Store/State concern.
