@@ -587,8 +587,7 @@ describe("RGA", () => {
 			expect(local.get("b")).toBe(kept);
 		});
 
-		it("does not notify when incoming items are empty or stale", () => {
-			const older = new LWWRegister("old", "a");
+		it("does not notify when incoming items are empty", () => {
 			const local = new RGA([new LWWRegister("local", "a")]);
 			const callback = vi.fn();
 
@@ -597,10 +596,20 @@ describe("RGA", () => {
 			local.delegate = { entityDidChange: callback };
 
 			local.merge(new RGA<LWWRegister<string>>());
-			local.merge(new RGA([older]));
-			expect(local.current.map((item) => item.current)).toStrictEqual(["local"]);
 			expect(local.revision).toBe(revision);
 			expect(callback).not.toHaveBeenCalled();
+		});
+
+		it("keeps the local value of a stale item but notifies for its new position", () => {
+			const older = new LWWRegister("old", "a");
+			const local = new RGA([new LWWRegister("local", "a")]);
+			const callback = vi.fn();
+
+			local.delegate = { entityDidChange: callback };
+
+			local.merge(new RGA([older]));
+			expect(local.current.map((item) => item.current)).toStrictEqual(["local"]);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
 		});
 
 		describe("order convergence", () => {
@@ -724,12 +733,12 @@ describe("RGA", () => {
 				left.merge(fork(right));
 
 				expect(keys(left)).toStrictEqual(["b", "c"]);
-				expect(callback).not.toHaveBeenCalled();
+				expect(callback).toHaveBeenCalledOnce();
 
 				left.merge(fork(right));
 
 				expect(keys(left)).toStrictEqual(["b", "c"]);
-				expect(callback).not.toHaveBeenCalled();
+				expect(callback).toHaveBeenCalledOnce();
 			});
 
 			it("notifies once for an order-only merge and not for an identical one", () => {
@@ -742,6 +751,25 @@ describe("RGA", () => {
 				local.merge(fork(remote));
 
 				expect(keys(local)).toStrictEqual(["b", "c", "a"]);
+				expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
+
+				local.merge(fork(remote));
+
+				expect(callback).toHaveBeenCalledOnce();
+			});
+
+			it("notifies when it accepts new positions that leave the order unchanged", () => {
+				const local = create();
+				const remote = fork(local);
+				const callback = vi.fn();
+
+				move(remote, "a", "c");
+				move(remote, "a");
+				local.delegate = { entityDidChange: callback };
+				local.merge(fork(remote));
+
+				expect(keys(local)).toStrictEqual(["a", "b", "c"]);
+				expect(positionsOf(local)).toHaveLength(positionsOf(remote).length);
 				expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
 
 				local.merge(fork(remote));
@@ -1011,6 +1039,28 @@ describe("RGA", () => {
 
 			expect(local.current).not.toBe(previous);
 			expect(keys(local)).toStrictEqual(["b", "c"]);
+		});
+
+		it("rejects mutating its rows in place", () => {
+			const list = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
+
+			expect(Object.isFrozen(list.current)).toBe(true);
+			expect(() =>
+				list.set((rows) => {
+					rows.push(rows[0]);
+
+					return rows;
+				}),
+			).toThrow(TypeError);
+			expect(keys(list)).toStrictEqual(["a", "b"]);
+		});
+
+		it("reorders from a fresh array an updater returns", () => {
+			const list = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
+
+			list.set(([first, ...rest]) => [...rest, first]);
+
+			expect(keys(list)).toStrictEqual(["b", "a"]);
 		});
 
 		it("keeps its rows when an item changes", () => {

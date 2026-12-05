@@ -76,7 +76,9 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		for (const name in this.fields) {
 			const field = transform(this.fields[name], name);
 
-			if (field) fields[name] = field;
+			if (field) {
+				Object.defineProperty(fields, name, { value: field, enumerable: true, writable: true, configurable: true });
+			}
 		}
 
 		return new LWWMap(fields, this.key);

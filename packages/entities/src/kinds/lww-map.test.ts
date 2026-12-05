@@ -36,6 +36,15 @@ describe("LWWMap", () => {
 		expect(title.delegate).toBe(copy);
 	});
 
+	it("derives a __proto__ field as an own field", () => {
+		const field = new LWWRegister("value");
+		const copy = new LWWMap({ ["__proto__"]: field }).derive((child) => child);
+
+		expect(Object.getPrototypeOf(copy.current)).toBe(Object.prototype);
+		expect(copy.get("__proto__")).toBe(field);
+		expect(field.delegate).toBe(copy);
+	});
+
 	it("serializes map", () => {
 		const map = new LWWMap({ name: new LWWRegister("John"), address: new LWWMap({ city: new LWWRegister("Prague") }) });
 

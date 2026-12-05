@@ -39,7 +39,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		this.current = items;
 	}
 
-	/** Live items, each at its newest position; every position is followed by the ones made after it, newest first. */
+	/** Live items as a frozen array, each at its newest position; every position is followed by the ones made after it, newest first. */
 	public get current(): Value[] {
 		return this.cachedItems.ensure(() => {
 			const followers = new Map<string | undefined, Position[]>();
@@ -66,6 +66,8 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 
 				for (const follower of followers.get(position.at.toString()) ?? []) pending.push(follower);
 			}
+
+			Object.freeze(items);
 
 			return items;
 		});
@@ -144,7 +146,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		return this.items.get(key);
 	}
 
-	/** Returns a copy with each item replaced by `transform`'s result, leaving out items it returns `undefined` for, without tombstoning them */
+	/** Returns a copy with each item replaced by `transform`'s result, leaving out items it returns `undefined` or a different key for, without tombstoning them */
 	public derive<Next extends Entity>(transform: (item: Value, key: string) => Next | undefined): RGA<Next> {
 		const copy = new RGA<Next>([], this.key);
 
@@ -164,6 +166,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 	public merge(other: RGA<Value>): this {
 		const before = this.current;
 		const removed = this.tombstones.size;
+		const known = this.positions.size;
 
 		for (const key of other.tombstones) this.bury(key);
 
@@ -174,7 +177,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		const after = this.current;
 		const reordered = after.length !== before.length || after.some((item, index) => item !== before[index]);
 
-		if (reordered || this.tombstones.size > removed) this.didChange();
+		if (reordered || this.tombstones.size > removed || this.positions.size > known) this.didChange();
 
 		return this;
 	}

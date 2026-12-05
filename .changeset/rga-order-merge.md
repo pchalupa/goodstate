@@ -5,13 +5,15 @@
 
 `RGA` row order now converges when replicas merge, and `RGA` can insert a row at a position and move a row.
 
-New on every entity: `derive(transform)` returns the entity with each child replaced by `transform`'s result, leaving out children it returns `undefined` for. `RGA` keeps its tombstones and positions and doesn't tombstone the children it leaves out, `LWWMap` returns a new map of the kept fields, and `LWWRegister` returns itself. A custom `Entity` subclass must implement it. Assigning `current` makes the list hold exactly the given rows in the given order while moving as few as possible.
+New on every entity: `derive(transform)` returns the entity with each child replaced by `transform`'s result, leaving out children it returns `undefined` for. A replacement keeps the child's key. `RGA` keeps its tombstones and positions, doesn't tombstone the children it leaves out and leaves out replacements with a different key, `LWWMap` returns a new map of the kept fields, and `LWWRegister` returns itself. A custom `Entity` subclass must implement it. Assigning `current` makes the list hold exactly the given rows in the given order while moving as few as possible.
 
 Removed from `RGA`: `push`, `remove`, `keys()`, the `tombstones` getter and the constructor's `tombstones` argument. Add, remove, insert and reorder rows by assigning `current`. Removed keys are listed in `encode().metadata.tombstones`.
 
 The encoded form of `RGA` changes. `metadata.tombstones` is now a sorted array of removed row keys, and the new `metadata.positions` records every place a row has been put, as `{ key, after? }` under the position's timestamp. Decoding the earlier form throws `EncodedEntityMalformedError`, and there is no migration. Re-encode stored data from a replica that already runs this version, or discard and resync it.
 
-Assigning `current` no longer notifies when nothing changes.
+Assigning `current` no longer notifies when nothing changes. `RGA.current` returns a frozen array, so mutating it in place throws a `TypeError`. Return a new array from `set`, such as `list.set((rows) => [...rows].reverse())`.
+
+Merging an `RGA` notifies whenever it learns a new position, even when the visible order stays the same, so a snapshot saved on change keeps every move.
 
 A persistence engine that holds data encoded before this change fails on load with `EncodedEntityMalformedError` until that data is cleared.
 
