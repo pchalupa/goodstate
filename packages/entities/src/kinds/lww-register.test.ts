@@ -1,8 +1,8 @@
 import { Time } from "@goodstate/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Codec } from "./codec";
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import { Codec } from "../codec";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 

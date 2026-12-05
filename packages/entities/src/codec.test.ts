@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import { Codec } from "./codec";
 import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
 import { EntityKindUnknownError } from "./errors/entity-kind-unknown-error";
-import { LWWMap } from "./lww-map";
-import { LWWRegister } from "./lww-register";
-import { RGA } from "./rga";
+import { LWWMap } from "./kinds/lww-map";
+import { LWWRegister } from "./kinds/lww-register";
+import { RGA } from "./kinds/rga";
 
 describe("Codec", () => {
 	const codec = new Codec();

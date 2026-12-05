@@ -1,11 +1,11 @@
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Codec } from "./codec";
-import type { Entity } from "./entity";
-import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
-import { RGAItemsUnplacedError } from "./errors/rga-items-unplaced-error";
+import { Codec } from "../codec";
+import type { Entity } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
+import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 import { RGA } from "./rga";

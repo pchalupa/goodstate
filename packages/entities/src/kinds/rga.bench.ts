@@ -1,8 +1,8 @@
 import { Time } from "@goodstate/time";
 import { describe, it } from "vitest";
 
-import { Codec } from "./codec";
-import type { Entity } from "./entity";
+import { Codec } from "../codec";
+import type { Entity } from "../entity";
 import { LWWRegister } from "./lww-register";
 import { RGA } from "./rga";
 

@@ -3,10 +3,6 @@ import { isString } from "@goodstate/guards/is-string";
 
 import type { Entity } from "./entity";
 import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
-import { EntityKindUnknownError } from "./errors/entity-kind-unknown-error";
-import { LWWMap } from "./lww-map";
-import { LWWRegister } from "./lww-register";
-import { RGA } from "./rga";
 
 /**
  * Encoded form of an entity, as stored and sent between replicas.
@@ -33,13 +29,6 @@ export interface Decodable<Instance extends Entity = Entity> {
 	decode(encoded: Encoded, decoder: Decoder): Instance;
 }
 
-/** Entity classes `Codec` can decode, keyed by `metadata.kind`. Register new kinds here. */
-export const entities: { LWWRegister: typeof LWWRegister; LWWMap: typeof LWWMap; RGA: typeof RGA } = {
-	LWWRegister,
-	LWWMap,
-	RGA,
-};
-
 export function assertEncoded(value: unknown): asserts value is Encoded {
 	if (
 		!isObject(value) ||
@@ -50,8 +39,4 @@ export function assertEncoded(value: unknown): asserts value is Encoded {
 	) {
 		throw new EncodedEntityMalformedError();
 	}
-}
-
-export function assertDecodable(kind: string): asserts kind is keyof typeof entities {
-	if (!Object.hasOwn(entities, kind)) throw new EntityKindUnknownError(kind, Object.keys(entities));
 }

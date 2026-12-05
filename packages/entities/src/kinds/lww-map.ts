@@ -1,10 +1,10 @@
 import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 
-import type { Decoder, Encoded } from "./codable";
-import { Entity, type EntityDelegate } from "./entity";
-import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import type { Decoder, Encoded } from "../codable";
+import { Entity, type EntityDelegate } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
  * Map of named child entities. Each field merges with the remote field of the same name.

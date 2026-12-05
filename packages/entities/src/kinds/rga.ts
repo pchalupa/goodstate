@@ -4,11 +4,11 @@ import { isObject } from "@goodstate/guards/is-object";
 import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
 
-import type { Decoder, Encoded } from "./codable";
-import { Entity, type EntityDelegate } from "./entity";
-import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
-import { RGAItemsUnplacedError } from "./errors/rga-items-unplaced-error";
+import type { Decoder, Encoded } from "../codable";
+import { Entity, type EntityDelegate } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
+import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
 
 /** One time a key was put in the list: when, and after which earlier position. */
 interface Position {

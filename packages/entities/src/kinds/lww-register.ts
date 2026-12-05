@@ -1,10 +1,10 @@
 import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
 
-import type { Encoded } from "./codable";
-import { Entity } from "./entity";
-import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import type { Encoded } from "../codable";
+import { Entity } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
  * Single value where the write with the later {@link Time} wins.

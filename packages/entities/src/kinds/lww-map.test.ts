@@ -1,7 +1,7 @@
 import { Time } from "@goodstate/time";
 import { describe, expect, it, vi } from "vitest";
 
-import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 

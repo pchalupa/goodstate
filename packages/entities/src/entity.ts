@@ -4,8 +4,6 @@ import type { Delegatable } from "@goodstate/observable";
 import type { Encodable, Encoded } from "./codable";
 import { EntityMismatchError } from "./errors/entity-mismatch-error";
 
-export type { Encoded } from "./codable";
-
 export type InferValueType<Value> =
 	Value extends Entity<infer Current>
 		? Current extends object

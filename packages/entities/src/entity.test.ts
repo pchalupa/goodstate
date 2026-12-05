@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { type Encoded, Entity, type InferValueType } from "./entity";
+import type { Encoded } from "./codable";
+import { Entity, type InferValueType } from "./entity";
 import { EntityMismatchError } from "./errors/entity-mismatch-error";
-import type { LWWRegister } from "./lww-register";
+import type { LWWRegister } from "./kinds/lww-register";
 
 describe("Entity", () => {
 	afterEach(() => vi.restoreAllMocks());
