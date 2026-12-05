@@ -41,10 +41,10 @@ export class Time extends GlobalTime {
 	 */
 	public toString(): string {
 		return this.cachedTimeString.ensure(() => {
-			const time = new Date(this.time).toISOString();
+			const time = GlobalTime.toISOString(this.time);
 			const counter = this.counter.toString(16).padStart(COUNTER_DIGITS, "0");
 
-			return [time, counter, this.replicaId].join(TIMESTAMP_DELIMITER);
+			return `${time}${TIMESTAMP_DELIMITER}${counter}${TIMESTAMP_DELIMITER}${this.replicaId}`;
 		});
 	}
 

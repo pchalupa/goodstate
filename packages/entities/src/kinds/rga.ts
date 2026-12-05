@@ -74,7 +74,6 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 	/** Makes the list hold exactly `items` in that order, moving as few items as possible. */
 	public set current(items: Value[]) {
 		const before = this.current;
-		const indexes = new Map(before.map((item, index) => [item.key, index]));
 		const wanted = new Set<string>();
 
 		for (const item of items) {
@@ -88,31 +87,34 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 
 		for (const item of removed) this.bury(item.key);
 
-		const tails: number[] = [];
-		const previous = new Map<number, number | undefined>();
-
-		for (const key of wanted) {
-			const index = indexes.get(key);
-
-			if (index === undefined) continue;
-
-			let length = 0;
-			let high = tails.length;
-
-			while (length < high) {
-				const middle = (length + high) >> 1;
-
-				if (tails[middle] < index) length = middle + 1;
-				else high = middle;
-			}
-
-			tails[length] = index;
-			previous.set(index, tails[length - 1]);
-		}
-
 		const stable = new Set<string>();
 
-		for (let index = tails.at(-1); index !== undefined; index = previous.get(index)) stable.add(before[index].key);
+		if (before.length > 0) {
+			const indexes = new Map(before.map((item, index) => [item.key, index]));
+			const tails: number[] = [];
+			const previous = new Map<number, number | undefined>();
+
+			for (const key of wanted) {
+				const index = indexes.get(key);
+
+				if (index === undefined) continue;
+
+				let length = 0;
+				let high = tails.length;
+
+				while (length < high) {
+					const middle = (length + high) >> 1;
+
+					if (tails[middle] < index) length = middle + 1;
+					else high = middle;
+				}
+
+				tails[length] = index;
+				previous.set(index, tails[length - 1]);
+			}
+
+			for (let index = tails.at(-1); index !== undefined; index = previous.get(index)) stable.add(before[index].key);
+		}
 
 		let changed = removed.length > 0;
 		let after: Time | undefined;
@@ -241,12 +243,14 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 	private adopt(item: Value): void {
 		const live = this.items.get(item.key);
 
-		if (live && live !== item) {
-			live.merge(item);
-		} else if (!this.tombstones.has(item.key)) {
-			this.items.set(item.key, item);
-			item.delegate = this;
-			this.cachedItems.invalidate();
+		if (live !== item) {
+			if (live) {
+				live.merge(item);
+			} else if (!this.tombstones.has(item.key)) {
+				this.items.set(item.key, item);
+				item.delegate = this;
+				this.cachedItems.invalidate();
+			}
 		}
 	}
 
