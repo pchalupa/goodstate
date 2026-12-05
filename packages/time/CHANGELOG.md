@@ -1,5 +1,13 @@
 # @goodstate/time
 
+## 9.0.0
+
+### Patch Changes
+
+- 3538fa4: `Time.toString()` is faster when many times are minted in the same millisecond.
+- @goodstate/cache@9.0.0
+  - @goodstate/id@9.0.0
+
 ## 8.0.0
 
 ### Patch Changes
