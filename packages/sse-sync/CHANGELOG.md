@@ -1,5 +1,13 @@
 # @goodstate/sse-sync
 
+## 9.0.0
+
+### Patch Changes
+
+- @goodstate/sync-engine@9.0.0
+  - @goodstate/guards@9.0.0
+  - @goodstate/observable@9.0.0
+
 ## 8.0.0
 
 ### Patch Changes

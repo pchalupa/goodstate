@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/broadcast-sync",
-	"version": "8.0.0",
+	"version": "9.0.0",
 	"description": "Sync engine that shares a store between browsing contexts over a broadcast channel",
 	"keywords": [
 		"broadcast-channel",
