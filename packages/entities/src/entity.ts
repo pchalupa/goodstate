@@ -2,6 +2,7 @@ import { ID } from "@goodstate/id";
 import type { Delegatable } from "@goodstate/observable";
 
 import type { Encodable, Encoded } from "./codable";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
 
 export type { Encoded } from "./codable";
 
@@ -79,6 +80,6 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	}
 
 	public static assert(entity: unknown): asserts entity is Entity {
-		if (!Entity.is(entity)) throw new TypeError("Invalid entity.");
+		if (!Entity.is(entity)) throw new EntityMismatchError("Entity");
 	}
 }

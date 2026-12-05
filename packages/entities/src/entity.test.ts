@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { type Encoded, Entity, type InferValueType } from "./entity";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
 import type { LWWRegister } from "./lww-register";
 
 describe("Entity", () => {
@@ -95,9 +96,9 @@ describe("Entity", () => {
 
 	it("asserts any entity type", () => {
 		expect(() => Entity.assert(new TestEntity("value"))).not.toThrow();
-		expect(() => Entity.assert({ key: "key", current: "value" })).toThrow(new TypeError("Invalid entity."));
-		expect(() => Entity.assert(undefined)).toThrow(TypeError);
-		expect(() => Entity.assert(null)).toThrow(TypeError);
+		expect(() => Entity.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
+		expect(() => Entity.assert(undefined)).toThrow(EntityMismatchError);
+		expect(() => Entity.assert(null)).toThrow(EntityMismatchError);
 	});
 
 	it("infers entity values", () => {

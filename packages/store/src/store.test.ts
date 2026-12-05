@@ -1,6 +1,7 @@
 import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
+import { EncodedEntityMalformedError } from "@goodstate/entities/errors/encoded-entity-malformed-error";
 import { LWWMap } from "@goodstate/entities/kinds/lww-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
@@ -1108,7 +1109,7 @@ describe("Store", () => {
 		});
 
 		it("throws when merging a value that can't be decoded", () => {
-			expect(() => new Store(ticketsSchema).merge("language", { nope: true })).toThrow("Invalid encoded entity.");
+			expect(() => new Store(ticketsSchema).merge("language", { nope: true })).toThrow(EncodedEntityMalformedError);
 		});
 
 		it("ignores a merge into an unknown or inherited field or with another field's value", () => {

@@ -167,14 +167,14 @@ describe("LocalStorageSync", () => {
 	});
 
 	it.each([
-		["isn't JSON", "{", SyntaxError],
-		["isn't an encoded entity", "{}", TypeError],
-	])("reports a write from another tab that %s and stays connected", async (_reason, value, errorType) => {
+		["isn't JSON", "{", expect.any(SyntaxError)],
+		["isn't an encoded entity", "{}", expect.objectContaining({ name: "EncodedEntityMalformedError" })],
+	])("reports a write from another tab that %s and stays connected", async (_reason, value, error) => {
 		const { store, sync, onError } = await connect();
 
 		writeFromAnotherTab("goodstate-default:language", value);
 
-		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(errorType));
+		expect(onError).toHaveBeenCalledExactlyOnceWith(error);
 		expect(sync.connected).toBe(true);
 		expect(store.query((state) => state).language).toBe("");
 	});

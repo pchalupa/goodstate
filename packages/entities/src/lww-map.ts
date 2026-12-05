@@ -3,6 +3,8 @@ import { isObject } from "@goodstate/guards/is-object";
 
 import type { Decoder, Encoded } from "./codable";
 import { Entity, type EntityDelegate } from "./entity";
+import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
 
 /**
  * Map of named child entities. Each field merges with the remote field of the same name.
@@ -107,14 +109,14 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	}
 
 	public static override assert(entity: unknown): asserts entity is LWWMap<Record<string, Entity>> {
-		if (!LWWMap.is(entity)) throw new TypeError("Invalid LWWMap.");
+		if (!LWWMap.is(entity)) throw new EntityMismatchError("LWWMap");
 	}
 
 	private static assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
 		const { data } = encoded;
 
 		if (!isObject(data) || isArray(data)) {
-			throw new TypeError("Invalid encoded LWWMap.");
+			throw new EncodedEntityMalformedError("LWWMap");
 		}
 	}
 }

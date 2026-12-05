@@ -1,6 +1,7 @@
 import { Time } from "@goodstate/time";
 import { describe, expect, it, vi } from "vitest";
 
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 
@@ -15,10 +16,10 @@ describe("LWWMap", () => {
 
 	it("asserts a map", () => {
 		expect(() => LWWMap.assert(new LWWMap({ title: new LWWRegister("Ticket") }))).not.toThrow();
-		expect(() => LWWMap.assert(new LWWRegister("value"))).toThrow(new TypeError("Invalid LWWMap."));
-		expect(() => LWWMap.assert({ key: "key", current: {} })).toThrow(TypeError);
-		expect(() => LWWMap.assert(undefined)).toThrow(TypeError);
-		expect(() => LWWMap.assert(null)).toThrow(TypeError);
+		expect(() => LWWMap.assert(new LWWRegister("value"))).toThrow(EntityMismatchError);
+		expect(() => LWWMap.assert({ key: "key", current: {} })).toThrow(EntityMismatchError);
+		expect(() => LWWMap.assert(undefined)).toThrow(EntityMismatchError);
+		expect(() => LWWMap.assert(null)).toThrow(EntityMismatchError);
 	});
 
 	it("derives by replacing fields and leaving out the ones the transform drops", () => {

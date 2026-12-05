@@ -6,12 +6,15 @@ import { Time } from "@goodstate/time";
 
 import type { Decoder, Encoded } from "./codable";
 import { Entity, type EntityDelegate } from "./entity";
+import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import { RGAItemsUnplacedError } from "./errors/rga-items-unplaced-error";
 
 /** One time a key was put in the list: when, and after which earlier position. */
 interface Position {
-	readonly key: string;
-	readonly at: Time;
-	readonly after: Time | undefined;
+	key: string;
+	at: Time;
+	after: Time | undefined;
 }
 
 /**
@@ -24,30 +27,16 @@ interface Position {
  * tags.current = [backend, new LWWRegister("api"), urgent];
  */
 export class RGA<Value extends Entity> extends Entity<Value[]> implements EntityDelegate {
-	private readonly items = new Map<string, Value>();
-	private readonly positions = new Map<string, Position>();
-	/** Position each key currently sits at, including removed keys. */
-	private readonly currentPositions = new Map<string, Position>();
-	private readonly tombstones = new Set<string>();
-	private readonly cachedItems = new InvalidatableCache<Value[]>();
+	private items = new Map<string, Value>();
+	private cachedItems = new InvalidatableCache<Value[]>();
+	private positions = new Map<string, Position>();
+	private currentPositions = new Map<string, Position>();
+	private tombstones = new Set<string>();
 
 	constructor(items: Value[] = [], key?: string) {
 		super("RGA", key);
 
-		let after: Time | undefined;
-
-		for (const item of items) {
-			if (!this.adopt(item)) continue;
-
-			const at = Time.now();
-
-			this.record({ key: item.key, at, after });
-			after = at;
-		}
-	}
-
-	public entityDidChange(child: Entity): void {
-		this.didChange(child);
+		this.current = items;
 	}
 
 	/** Live items, each at its newest position; every position is followed by the ones made after it, newest first. */
@@ -100,7 +89,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		for (const item of removed) this.bury(item.key);
 
 		const tails: number[] = [];
-		const lengths = new Map<string, number>();
+		const previous = new Map<number, number | undefined>();
 
 		for (const key of wanted) {
 			const index = indexes.get(key);
@@ -118,18 +107,12 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 			}
 
 			tails[length] = index;
-			lengths.set(key, length);
+			previous.set(index, tails[length - 1]);
 		}
 
 		const stable = new Set<string>();
-		let length = tails.length - 1;
 
-		for (const key of [...wanted].reverse()) {
-			if (lengths.get(key) !== length) continue;
-
-			stable.add(key);
-			length -= 1;
-		}
+		for (let index = tails.at(-1); index !== undefined; index = previous.get(index)) stable.add(before[index].key);
 
 		let changed = removed.length > 0;
 		let after: Time | undefined;
@@ -178,14 +161,9 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 
 	public merge(other: RGA<Value>): this {
 		const before = this.current;
-		let buried = false;
+		const removed = this.tombstones.size;
 
-		for (const key of other.tombstones) {
-			if (this.tombstones.has(key)) continue;
-
-			this.bury(key);
-			buried = true;
-		}
+		for (const key of other.tombstones) this.bury(key);
 
 		for (const position of other.positions.values()) this.record(position);
 
@@ -194,9 +172,13 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		const after = this.current;
 		const reordered = after.length !== before.length || after.some((item, index) => item !== before[index]);
 
-		if (buried || reordered) this.didChange();
+		if (reordered || this.tombstones.size > removed) this.didChange();
 
 		return this;
+	}
+
+	public entityDidChange(child: Entity): void {
+		this.didChange(child);
 	}
 
 	public encode(): Encoded<
@@ -237,15 +219,12 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 			list.record({ key: position.key, at, after });
 		}
 
-		for (const { at, after } of list.positions.values()) {
-			if (after !== undefined && (!list.positions.has(after.toString()) || !at.isAfter(after))) {
-				throw new TypeError("Invalid encoded RGA.");
-			}
-		}
-
-		if (items.some((item) => !list.currentPositions.has(item.key))) throw new TypeError("Invalid encoded RGA.");
-
 		for (const item of items) list.adopt(item);
+
+		const placed = new Set(list.current.map((item) => item.key));
+		const unplaced = [...list.items.keys()].filter((key) => !placed.has(key));
+
+		if (unplaced.length > 0) throw new RGAItemsUnplacedError(unplaced);
 
 		return list;
 	}
@@ -255,41 +234,35 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 	}
 
 	public static override assert(entity: unknown): asserts entity is RGA<Entity> {
-		if (!RGA.is(entity)) throw new TypeError("Invalid RGA.");
+		if (!RGA.is(entity)) throw new EntityMismatchError("RGA");
 	}
 
-	/** Makes the item live, or merges it into the live one with its key; returns whether it was added. */
-	private adopt(item: Value): boolean {
+	/** Makes `item` live, or merges it into the live item with its key; ignores removed keys. */
+	private adopt(item: Value): void {
 		const live = this.items.get(item.key);
 
-		if (live !== undefined) {
-			if (live !== item) live.merge(item);
-
-			return false;
+		if (live && live !== item) {
+			live.merge(item);
+		} else if (!this.tombstones.has(item.key)) {
+			this.items.set(item.key, item);
+			item.delegate = this;
+			this.cachedItems.invalidate();
 		}
-
-		if (this.tombstones.has(item.key)) return false;
-
-		this.items.set(item.key, item);
-		item.delegate = this;
-		this.cachedItems.invalidate();
-
-		return true;
 	}
 
 	/** Stores `position` unless known. */
 	private record(position: Position): void {
 		const id = position.at.toString();
 
-		if (this.positions.has(id)) return;
+		if (!this.positions.has(id)) {
+			this.positions.set(id, position);
 
-		this.positions.set(id, position);
+			const current = this.currentPositions.get(position.key);
 
-		const current = this.currentPositions.get(position.key);
+			if (!current || position.at.isAfter(current.at)) this.currentPositions.set(position.key, position);
 
-		if (current === undefined || position.at.isAfter(current.at)) this.currentPositions.set(position.key, position);
-
-		this.cachedItems.invalidate();
+			this.cachedItems.invalidate();
+		}
 	}
 
 	/** Detaches the item under `key` and marks the key removed. */
@@ -327,7 +300,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 					(!("after" in position) || position.after === undefined || isString(position.after)),
 			)
 		) {
-			throw new TypeError("Invalid encoded RGA.");
+			throw new EncodedEntityMalformedError("RGA");
 		}
 	}
 }

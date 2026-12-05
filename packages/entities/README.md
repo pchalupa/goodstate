@@ -34,10 +34,15 @@ import { RGA } from "@goodstate/entities/kinds/rga";
 
 const todos = new RGA([new LWWMap({ title: new LWWRegister("Write README") })]);
 
-todos.push(new LWWMap({ title: new LWWRegister("Publish") }));
+const [write] = todos.current;
+const review = new LWWMap({ title: new LWWRegister("Review") });
+const publish = new LWWMap({ title: new LWWRegister("Publish") });
+
+todos.current = [write, review, publish];
+todos.current = [publish, write];
 ```
 
-Items you take out with `remove` stay removed when replicas merge, and a removed key can't be added again.
+Assigning `current` makes the list hold exactly the items you pass, in that order, moving as few items as it can. Items you leave out are removed. They stay removed when replicas merge, and a removed key can't be added again. The order of items converges when replicas merge.
 
 ### Encoding and decoding
 

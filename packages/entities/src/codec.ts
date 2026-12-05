@@ -16,7 +16,9 @@ export class Codec {
 	/**
 	 * Decodes an untrusted value into a new entity tree.
 	 *
-	 * @throws {TypeError} When the value isn't a valid encoded entity.
+	 * @throws {EncodedEntityMalformedError} When the value isn't a valid encoded entity.
+	 * @throws {EntityKindUnknownError} When `metadata.kind` names no registered entity class.
+	 * @throws {RGAItemsUnplacedError} When an encoded RGA has items its positions don't order.
 	 * @throws {TimestampMalformedError} When a timestamp can't be parsed.
 	 */
 	public decode(value: unknown): Entity {

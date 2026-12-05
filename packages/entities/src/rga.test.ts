@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Codec } from "./codec";
 import type { Entity } from "./entity";
+import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
+import { RGAItemsUnplacedError } from "./errors/rga-items-unplaced-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 import { RGA } from "./rga";
@@ -86,7 +89,7 @@ describe("RGA", () => {
 
 	it("asserts an RGA", () => {
 		expect(() => RGA.assert(new RGA([new LWWRegister("value")]))).not.toThrow();
-		expect(() => RGA.assert(new LWWMap({}))).toThrow(new TypeError("Invalid RGA."));
+		expect(() => RGA.assert(new LWWMap({}))).toThrow(EntityMismatchError);
 	});
 
 	it("encodes its items in order", () => {
@@ -147,7 +150,6 @@ describe("RGA", () => {
 		const encoded = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")], "items").encode();
 		const [headAt, head] = positionOf(encoded, "a");
 		const [tailAt, tail] = positionOf(encoded, "b");
-		const invalid = new TypeError("Invalid encoded RGA.");
 		const withoutPositions = { ...encoded, metadata: { kind: "RGA", tombstones: [] } };
 		const withoutTombstones = { ...encoded, metadata: { kind: "RGA", positions: encoded.metadata.positions } };
 		const unknownAnchor = {
@@ -158,21 +160,20 @@ describe("RGA", () => {
 			},
 		};
 
-		expect(() => RGA.decode(withoutPositions, new Codec())).toThrow(invalid);
-		expect(() => RGA.decode(withoutTombstones, new Codec())).toThrow(invalid);
-		expect(() => RGA.decode(unknownAnchor, new Codec())).toThrow(invalid);
+		expect(() => RGA.decode(withoutPositions, new Codec())).toThrow(EncodedEntityMalformedError);
+		expect(() => RGA.decode(withoutTombstones, new Codec())).toThrow(EncodedEntityMalformedError);
+		expect(() => RGA.decode(unknownAnchor, new Codec())).toThrow(new RGAItemsUnplacedError(["b"]));
 	});
 
-	it("rejects an encoding whose anchor is newer than its position", () => {
+	it("rejects an encoding whose positions loop without reaching the head", () => {
 		const encoded = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")], "items").encode();
 		const [headAt, head] = positionOf(encoded, "a");
-		const older = { key: "b", after: headAt };
-		const edited = {
-			...encoded,
-			metadata: { ...encoded.metadata, positions: { [headAt]: head, [new Time(1, 0, "other").toString()]: older } },
-		};
+		const first = new Time(1, 0, "other").toString();
+		const second = new Time(2, 0, "other").toString();
+		const positions = { [headAt]: head, [first]: { key: "b", after: second }, [second]: { key: "x", after: first } };
+		const looped = { ...encoded, metadata: { ...encoded.metadata, positions } };
 
-		expect(() => RGA.decode(edited, new Codec())).toThrow(new TypeError("Invalid encoded RGA."));
+		expect(() => RGA.decode(looped, new Codec())).toThrow(new RGAItemsUnplacedError(["b"]));
 	});
 
 	it("receives every decoded position timestamp and mints later ones", () => {
@@ -198,14 +199,15 @@ describe("RGA", () => {
 		const [tailAt, tail] = positionOf(encoded, "b");
 		const withPositions = (positions: unknown) => ({ ...encoded, metadata: { ...encoded.metadata, positions } });
 		const numericTombstones = { ...encoded, metadata: { ...encoded.metadata, tombstones: [1] } };
-		const invalid = new TypeError("Invalid encoded RGA.");
 
-		expect(() => RGA.decode(withPositions({ [headAt]: head }), new Codec())).toThrow(invalid);
-		expect(() => RGA.decode(withPositions({ [headAt]: { key: 1 }, [tailAt]: tail }), new Codec())).toThrow(invalid);
-		expect(() => RGA.decode(withPositions({ [headAt]: head, [tailAt]: { ...tail, after: 1 } }), new Codec())).toThrow(
-			invalid,
+		expect(() => RGA.decode(withPositions({ [headAt]: head }), new Codec())).toThrow(new RGAItemsUnplacedError(["b"]));
+		expect(() => RGA.decode(withPositions({ [headAt]: { key: 1 }, [tailAt]: tail }), new Codec())).toThrow(
+			EncodedEntityMalformedError,
 		);
-		expect(() => RGA.decode(numericTombstones, new Codec())).toThrow(invalid);
+		expect(() => RGA.decode(withPositions({ [headAt]: head, [tailAt]: { ...tail, after: 1 } }), new Codec())).toThrow(
+			EncodedEntityMalformedError,
+		);
+		expect(() => RGA.decode(numericTombstones, new Codec())).toThrow(EncodedEntityMalformedError);
 	});
 
 	it("derives by leaving out items without tombstoning them, keeping tombstones and positions", () => {
@@ -590,12 +592,14 @@ describe("RGA", () => {
 			const local = new RGA([new LWWRegister("local", "a")]);
 			const callback = vi.fn();
 
+			const { revision } = local;
+
 			local.delegate = { entityDidChange: callback };
 
 			local.merge(new RGA<LWWRegister<string>>());
 			local.merge(new RGA([older]));
 			expect(local.current.map((item) => item.current)).toStrictEqual(["local"]);
-			expect(local.revision).toBe(0);
+			expect(local.revision).toBe(revision);
 			expect(callback).not.toHaveBeenCalled();
 		});
 

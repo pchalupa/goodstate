@@ -96,7 +96,7 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	 * Merges an encoded entry from another replica into the root property `name`. An entry whose kind doesn't match the
 	 * schema is ignored.
 	 *
-	 * @throws {TypeError} When `value` isn't a valid encoded entity.
+	 * @throws {EncodedEntityMalformedError} When `value` isn't a valid encoded entity.
 	 * @throws {TimestampMalformedError} When a timestamp can't be parsed.
 	 *
 	 * @example

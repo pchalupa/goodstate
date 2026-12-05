@@ -2,6 +2,8 @@ import { isObject } from "@goodstate/guards/is-object";
 import { isString } from "@goodstate/guards/is-string";
 
 import type { Entity } from "./entity";
+import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
+import { EntityKindUnknownError } from "./errors/entity-kind-unknown-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 import { RGA } from "./rga";
@@ -46,10 +48,10 @@ export function assertEncoded(value: unknown): asserts value is Encoded {
 		!isObject(value.metadata) ||
 		!isString(value.metadata.kind)
 	) {
-		throw new TypeError("Invalid encoded entity.");
+		throw new EncodedEntityMalformedError();
 	}
 }
 
 export function assertDecodable(kind: string): asserts kind is keyof typeof entities {
-	if (!Object.hasOwn(entities, kind)) throw new TypeError(`Unknown entity kind "${kind}".`);
+	if (!Object.hasOwn(entities, kind)) throw new EntityKindUnknownError(kind, Object.keys(entities));
 }
