@@ -24,6 +24,6 @@ export class RegisterStrategy implements Strategy {
 	}
 
 	public conform(remote: Entity): Entity | undefined {
-		if (LWWRegister.is(remote)) return remote;
+		if (LWWRegister.is(remote)) return remote.derive();
 	}
 }

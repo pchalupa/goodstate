@@ -31,7 +31,7 @@ export class ListStrategy implements Strategy {
 
 	/**
 	 * Reconciles only changed items when the list itself wasn't written. Otherwise it matches items, objects by
-	 * identity within this list and primitives by index, then removes, appends and reconciles.
+	 * identity within this list and primitives by index, then arranges the rows in target order and reconciles the matched ones.
 	 */
 	public reconcile(entity: Entity, value: unknown, context: ReconcileContext): void {
 		const tracker = context.inspect(value);
@@ -48,33 +48,25 @@ export class ListStrategy implements Strategy {
 				context.fill(entity);
 
 				const matches = this.match(entity, target, context);
-				const kept = new Set<string>();
+				const rows: Entity[] = [];
 
-				for (const match of matches) {
-					if (match) kept.add(match.key);
-				}
+				for (let index = 0; index < matches.length; index++) {
+					const match = matches[index];
 
-				if (kept.size !== entity.size) {
-					const removed: string[] = [];
-
-					for (const key of entity.keys()) {
-						if (!kept.has(key)) removed.push(key);
-					}
-
-					for (const key of removed) {
-						entity.remove(key);
+					if (match) {
+						rows.push(match);
+					} else {
+						rows.push(this.items.create(context.resolve(target[index], value, index), ID.create()));
 					}
 				}
+
+				entity.current = rows;
 
 				for (let index = 0; index < matches.length; index++) {
 					const match = matches[index];
 					const item = target[index];
 
-					if (!match) {
-						entity.push(this.items.create(context.resolve(item, value, index), ID.create()));
-					} else if (match !== item) {
-						this.items.reconcile(match, item, context);
-					}
+					if (match && match !== item) this.items.reconcile(match, item, context);
 				}
 			}
 		}
@@ -82,17 +74,7 @@ export class ListStrategy implements Strategy {
 
 	/** Drops items whose kind doesn't fit the item schema */
 	public conform(remote: Entity): Entity | undefined {
-		if (!RGA.is(remote)) return undefined;
-
-		const items: Entity[] = [];
-
-		for (const item of remote) {
-			const conformed = this.items.conform(item);
-
-			if (conformed) items.push(conformed);
-		}
-
-		return new RGA(items, remote.key, remote.tombstones);
+		if (RGA.is(remote)) return remote.derive((item) => this.items.conform(item));
 	}
 
 	private match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {

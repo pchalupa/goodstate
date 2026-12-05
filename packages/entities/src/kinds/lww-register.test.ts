@@ -1,7 +1,8 @@
 import { Time } from "@goodstate/time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Codec } from "./codec";
+import { Codec } from "../codec";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
 
@@ -37,10 +38,10 @@ describe("LWWRegister", () => {
 
 	it("asserts a register", () => {
 		expect(() => LWWRegister.assert(new LWWRegister("value"))).not.toThrow();
-		expect(() => LWWRegister.assert(new LWWMap({}))).toThrow(new TypeError("Invalid LWWRegister."));
-		expect(() => LWWRegister.assert({ key: "key", current: "value" })).toThrow(TypeError);
-		expect(() => LWWRegister.assert(undefined)).toThrow(TypeError);
-		expect(() => LWWRegister.assert(null)).toThrow(TypeError);
+		expect(() => LWWRegister.assert(new LWWMap({}))).toThrow(EntityMismatchError);
+		expect(() => LWWRegister.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
+		expect(() => LWWRegister.assert(undefined)).toThrow(EntityMismatchError);
+		expect(() => LWWRegister.assert(null)).toThrow(EntityMismatchError);
 	});
 
 	it("encodes its key, value and timestamp", () => {
@@ -110,6 +111,12 @@ describe("LWWRegister", () => {
 		restored.current = "Changed";
 
 		expect(restored.timestamp.isAfter(timestamp)).toBe(true);
+	});
+
+	it("derives itself", () => {
+		const register = new LWWRegister("value", "key");
+
+		expect(register.derive()).toBe(register);
 	});
 
 	describe("merge", () => {

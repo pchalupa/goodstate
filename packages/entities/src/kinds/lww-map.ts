@@ -1,8 +1,10 @@
 import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 
-import type { Decoder, Encoded } from "./codable";
-import { Entity, type EntityDelegate } from "./entity";
+import type { Decoder, Encoded } from "../codable";
+import { Entity, type EntityDelegate } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
  * Map of named child entities. Each field merges with the remote field of the same name.
@@ -18,10 +20,13 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	constructor(fields: Fields, key?: string) {
 		super("LWWMap", key);
 
-		this.fields = fields;
+		const copy = { ...fields };
 
-		for (const name in fields) {
-			fields[name].delegate = this;
+		Object.freeze(copy);
+		this.fields = copy;
+
+		for (const name in copy) {
+			copy[name].delegate = this;
 		}
 	}
 
@@ -33,21 +38,24 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		return "LWWMap";
 	}
 
+	/** Fields by name, as a frozen object. */
 	public get current(): Fields {
 		return this.fields;
 	}
 
 	public set current(fields: Fields) {
 		for (const key in fields) {
-			const field = fields[key];
 			const previous = this.get(key);
 
 			if (previous) previous.delegate = undefined;
 
-			field.delegate = this;
-			this.fields[key] = field;
+			fields[key].delegate = this;
 		}
 
+		const next = { ...this.fields, ...fields };
+
+		Object.freeze(next);
+		this.fields = next;
 		this.didChange();
 	}
 
@@ -67,10 +75,32 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		return this;
 	}
 
+	/** Returns a copy with each field replaced by `transform`'s result, leaving out fields it returns `undefined` for */
+	public derive(transform: (field: Entity, name: string) => Entity | undefined): LWWMap<Record<string, Entity>> {
+		const fields: Record<string, Entity> = {};
+
+		for (const name in this.fields) {
+			const field = transform(this.fields[name], name);
+
+			if (field) {
+				Object.defineProperty(fields, name, { value: field, enumerable: true, writable: true, configurable: true });
+			}
+		}
+
+		return new LWWMap(fields, this.key);
+	}
+
 	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
 		const data: Record<string, Encoded> = {};
 
-		for (const key in this.fields) data[key] = this.fields[key].encode();
+		for (const key in this.fields) {
+			Object.defineProperty(data, key, {
+				value: this.fields[key].encode(),
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
+		}
 
 		return { key: this.key, data, metadata: { kind: this.kind } };
 	}
@@ -83,7 +113,12 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		for (const key in encoded.data) {
 			const value = encoded.data[key];
 
-			fields[key] = decoder.decode(value);
+			Object.defineProperty(fields, key, {
+				value: decoder.decode(value),
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
 		}
 
 		return new LWWMap(fields, encoded.key);
@@ -94,14 +129,14 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	}
 
 	public static override assert(entity: unknown): asserts entity is LWWMap<Record<string, Entity>> {
-		if (!LWWMap.is(entity)) throw new TypeError("Invalid LWWMap.");
+		if (!LWWMap.is(entity)) throw new EntityMismatchError("LWWMap");
 	}
 
 	private static assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
 		const { data } = encoded;
 
 		if (!isObject(data) || isArray(data)) {
-			throw new TypeError("Invalid encoded LWWMap.");
+			throw new EncodedEntityMalformedError("LWWMap");
 		}
 	}
 }

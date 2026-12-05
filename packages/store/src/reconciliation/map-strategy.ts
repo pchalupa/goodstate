@@ -50,13 +50,11 @@ export class MapStrategy implements Strategy {
 	 */
 	public conform(remote: Entity): Entity | undefined {
 		if (LWWMap.is(remote)) {
+			const derived = remote.derive((field, name) => this.fields.get(name)?.conform(field));
 			const fields: Record<string, Entity> = {};
 
 			for (const [name, strategy] of this.fields) {
-				const remoteField = remote.get(name);
-				const conformed = remoteField ? strategy.conform(remoteField) : undefined;
-
-				fields[name] = conformed ?? strategy.create(undefined, name, Time.epoch());
+				fields[name] = derived.get(name) ?? strategy.create(undefined, name, Time.epoch());
 			}
 
 			return new LWWMap(fields, remote.key);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assertEncoded } from "./codable";
+import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
 
 describe("assertEncoded", () => {
 	it("accepts an entry with a string kind", () => {
@@ -14,6 +15,6 @@ describe("assertEncoded", () => {
 		{ key: "k", data: null, metadata: null },
 		{ key: "k", data: null, metadata: { kind: 1 } },
 	])("rejects %o", (value) => {
-		expect(() => assertEncoded(value)).toThrow("Invalid encoded entity.");
+		expect(() => assertEncoded(value)).toThrow(EncodedEntityMalformedError);
 	});
 });

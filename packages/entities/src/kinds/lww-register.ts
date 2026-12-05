@@ -1,8 +1,10 @@
 import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
 
-import type { Encoded } from "./codable";
-import { Entity } from "./entity";
+import type { Encoded } from "../codable";
+import { Entity } from "../entity";
+import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
+import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
  * Single value where the write with the later {@link Time} wins.
@@ -57,6 +59,11 @@ export class LWWRegister<Value> extends Entity<Value> {
 		return this;
 	}
 
+	/** Returns this register, which has no children to replace */
+	public derive(): this {
+		return this;
+	}
+
 	public encode(): Encoded<Value, { kind: string; timestamp: string }> {
 		return {
 			key: this.key,
@@ -80,7 +87,7 @@ export class LWWRegister<Value> extends Entity<Value> {
 	}
 
 	public static override assert(entity: unknown): asserts entity is LWWRegister<unknown> {
-		if (!LWWRegister.is(entity)) throw new TypeError("Invalid LWWRegister.");
+		if (!LWWRegister.is(entity)) throw new EntityMismatchError("LWWRegister");
 	}
 
 	private static assertEncoded(
@@ -89,7 +96,7 @@ export class LWWRegister<Value> extends Entity<Value> {
 		const { metadata } = encoded;
 
 		if (!("timestamp" in metadata) || !isString(metadata.timestamp)) {
-			throw new TypeError("Invalid encoded LWWRegister.");
+			throw new EncodedEntityMalformedError("LWWRegister");
 		}
 	}
 }

@@ -121,7 +121,7 @@ describe("BroadcastSync", () => {
 		channel.postMessage({ type: "entries", entries: { language: {} } });
 
 		await vi.waitFor(() => {
-			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: "Invalid encoded entity." }));
+			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
 		});
 		channel.close();
 

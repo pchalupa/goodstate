@@ -152,8 +152,10 @@ describe("View", () => {
 		const view = new View();
 		const before = view.read(items);
 
-		items.remove(first.key);
-		items.push(new LWWMap({ title: new LWWRegister("Replacement") }, "replacement"));
+		items.current = [
+			...items.current.filter((row) => row.key !== first.key),
+			new LWWMap({ title: new LWWRegister("Replacement") }, "replacement"),
+		];
 		const after = view.read(items);
 
 		assertArray(before);

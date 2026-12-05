@@ -2,8 +2,7 @@ import { ID } from "@goodstate/id";
 import type { Delegatable } from "@goodstate/observable";
 
 import type { Encodable, Encoded } from "./codable";
-
-export type { Encoded } from "./codable";
+import { EntityMismatchError } from "./errors/entity-mismatch-error";
 
 export type InferValueType<Value> =
 	Value extends Entity<infer Current>
@@ -51,6 +50,9 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	/** Merges a remote copy of this entity */
 	public abstract merge(remote: Entity): Entity;
 
+	/** Returns this entity with each child replaced by `transform`'s result, which keeps the child's key, leaving out children it returns `undefined` for */
+	public abstract derive(transform: (child: Entity, key: string) => Entity | undefined): Entity;
+
 	public abstract encode(): Encoded;
 
 	// TBD: this leans more towards Store/State concern.
@@ -76,6 +78,6 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	}
 
 	public static assert(entity: unknown): asserts entity is Entity {
-		if (!Entity.is(entity)) throw new TypeError("Invalid entity.");
+		if (!Entity.is(entity)) throw new EntityMismatchError("Entity");
 	}
 }
