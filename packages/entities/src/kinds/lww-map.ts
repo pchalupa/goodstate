@@ -20,10 +20,13 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	constructor(fields: Fields, key?: string) {
 		super("LWWMap", key);
 
-		this.fields = fields;
+		const copy = { ...fields };
 
-		for (const name in fields) {
-			fields[name].delegate = this;
+		Object.freeze(copy);
+		this.fields = copy;
+
+		for (const name in copy) {
+			copy[name].delegate = this;
 		}
 	}
 
@@ -35,21 +38,24 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		return "LWWMap";
 	}
 
+	/** Fields by name, as a frozen object. */
 	public get current(): Fields {
 		return this.fields;
 	}
 
 	public set current(fields: Fields) {
 		for (const key in fields) {
-			const field = fields[key];
 			const previous = this.get(key);
 
 			if (previous) previous.delegate = undefined;
 
-			field.delegate = this;
-			this.fields[key] = field;
+			fields[key].delegate = this;
 		}
 
+		const next = { ...this.fields, ...fields };
+
+		Object.freeze(next);
+		this.fields = next;
 		this.didChange();
 	}
 
@@ -87,7 +93,14 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
 		const data: Record<string, Encoded> = {};
 
-		for (const key in this.fields) data[key] = this.fields[key].encode();
+		for (const key in this.fields) {
+			Object.defineProperty(data, key, {
+				value: this.fields[key].encode(),
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
+		}
 
 		return { key: this.key, data, metadata: { kind: this.kind } };
 	}
@@ -100,7 +113,12 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		for (const key in encoded.data) {
 			const value = encoded.data[key];
 
-			fields[key] = decoder.decode(value);
+			Object.defineProperty(fields, key, {
+				value: decoder.decode(value),
+				enumerable: true,
+				writable: true,
+				configurable: true,
+			});
 		}
 
 		return new LWWMap(fields, encoded.key);

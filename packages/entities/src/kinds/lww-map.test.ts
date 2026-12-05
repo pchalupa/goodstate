@@ -1,6 +1,7 @@
 import { Time } from "@goodstate/time";
 import { describe, expect, it, vi } from "vitest";
 
+import { Codec } from "../codec";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { LWWMap } from "./lww-map";
 import { LWWRegister } from "./lww-register";
@@ -34,6 +35,59 @@ describe("LWWMap", () => {
 		expect(copy.key).toBe("item");
 		expect(copy.current).toStrictEqual({ title });
 		expect(title.delegate).toBe(copy);
+	});
+
+	it("rejects mutating its fields in place", () => {
+		const map = new LWWMap<Record<string, LWWRegister<string>>>({ title: new LWWRegister("Ticket") });
+		const callback = vi.fn();
+
+		map.delegate = { entityDidChange: callback };
+
+		expect(Object.isFrozen(map.current)).toBe(true);
+		expect(() => {
+			map.current.title = new LWWRegister("Changed");
+		}).toThrow(TypeError);
+		expect(map.get("title")?.current).toBe("Ticket");
+		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it("does not freeze the fields it was created from", () => {
+		const fields = { title: new LWWRegister("Ticket") };
+
+		const map = new LWWMap(fields);
+
+		expect(map.current).not.toBe(fields);
+		expect(Object.isFrozen(fields)).toBe(false);
+	});
+
+	it("replaces a field by assigning current and returns new fields", () => {
+		const previous = new LWWRegister("Ticket");
+		const next = new LWWRegister("Task");
+		const map = new LWWMap({ title: previous, done: new LWWRegister(false) });
+		const fields = map.current;
+
+		map.current = { ...map.current, title: next };
+
+		expect(map.current).not.toBe(fields);
+		expect(Object.isFrozen(map.current)).toBe(true);
+		expect(map.get("title")).toBe(next);
+		expect(next.delegate).toBe(map);
+		expect(previous.delegate).toBeUndefined();
+	});
+
+	it("encodes a __proto__ field as an own field", () => {
+		const { data } = new LWWMap({ ["__proto__"]: new LWWRegister("value") }).encode();
+
+		expect(Object.getPrototypeOf(data)).toBe(Object.prototype);
+		expect(Object.hasOwn(data, "__proto__")).toBe(true);
+	});
+
+	it("decodes a __proto__ field as an own field", () => {
+		const encoded = JSON.parse(JSON.stringify(new LWWMap({ ["__proto__"]: new LWWRegister("value") }).encode()));
+		const decoded = LWWMap.decode(encoded, new Codec());
+
+		expect(Object.getPrototypeOf(decoded.current)).toBe(Object.prototype);
+		expect(decoded.get("__proto__")?.current).toBe("value");
 	});
 
 	it("derives a __proto__ field as an own field", () => {

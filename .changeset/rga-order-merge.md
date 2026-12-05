@@ -11,7 +11,7 @@ Removed from `RGA`: `push`, `remove`, `keys()`, the `tombstones` getter and the 
 
 The encoded form of `RGA` changes. `metadata.tombstones` is now a sorted array of removed row keys, and the new `metadata.positions` records every place a row has been put, as `{ key, after? }` under the position's timestamp. Decoding the earlier form throws `EncodedEntityMalformedError`, and there is no migration. Re-encode stored data from a replica that already runs this version, or discard and resync it.
 
-Assigning `current` no longer notifies when nothing changes. `RGA.current` returns a frozen array, so mutating it in place throws a `TypeError`. Return a new array from `set`, such as `list.set((rows) => [...rows].reverse())`.
+Assigning `current` no longer notifies when nothing changes. `RGA.current` returns a frozen array and `LWWMap.current` a frozen object, so mutating them in place throws a `TypeError`. Return a new array or object from `set`, such as `list.set((rows) => [...rows].reverse())`. `LWWMap` copies the fields it's created from and assigning `current` replaces the fields object, so an object read from `current` earlier no longer reflects later assignments.
 
 Merging an `RGA` notifies whenever it learns a new position, even when the visible order stays the same, so a snapshot saved on change keeps every move.
 
