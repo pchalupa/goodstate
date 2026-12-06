@@ -1,10 +1,12 @@
 import type { Unsubscribe } from "@goodstate/observable/observable";
 
+import type { Entries } from "./connector";
+
 /** State a `SyncEngine` keeps in sync. */
 export interface Replica {
 	readonly schema: { readonly properties: Readonly<Record<string, unknown>> };
 
-	encode(): { data: Readonly<Record<string, unknown>> };
-	merge(name: string, value: unknown): void;
-	onChange(listener: (changes: Readonly<Record<string, unknown>>) => void): Unsubscribe;
+	encode(): { data: Entries };
+	merge(entries: Entries): void;
+	onChange(listener: (changes: Entries) => void): Unsubscribe;
 }

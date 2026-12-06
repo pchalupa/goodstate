@@ -1,0 +1,81 @@
+import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engine/connector";
+
+import { IndexDb } from "./index-db";
+
+/**
+ * Persists entries in IndexedDB, one object store per root, and loads them back on open.
+ *
+ * @example
+ * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
+ */
+export class IndexDbConnector implements Connector {
+	public delegate?: ConnectorDelegate;
+	private readonly indexDb: IndexDb;
+	private roots: readonly string[] = [];
+	private signal?: AbortSignal;
+	private reopening?: Promise<void>;
+
+	constructor(name = "goodstate-default") {
+		this.indexDb = new IndexDb(name);
+		this.indexDb.delegate = {
+			indexDbDidChangeVersion: () => {
+				this.reopening = this.reopen().finally(() => {
+					this.reopening = undefined;
+				});
+			},
+			indexDbDidDelete: () => this.delegate?.connectorDidClose(),
+		};
+	}
+
+	/** Creates a store for every missing root, then hands every stored entry to `connectorDidReceive` in one batch. */
+	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
+		this.roots = roots;
+		this.signal = signal;
+
+		const entries = await this.load();
+
+		if (signal.aborted) this.indexDb.close();
+		else this.delegate?.connectorDidReceive(entries);
+	}
+
+	/** Writes the batch in one transaction, after a reopen in progress. */
+	public async send(entries: Entries): Promise<void> {
+		if (this.reopening) await this.reopening;
+
+		await this.indexDb.set(entries);
+	}
+
+	public close(): void {
+		this.indexDb.close();
+	}
+
+	/** Opens the database at its current version and reads every root. */
+	private async load(): Promise<Record<string, unknown>> {
+		await this.indexDb.init(this.roots);
+
+		return this.indexDb.getEntries(this.roots);
+	}
+
+	/** Reloads after another connection changed the database version, or gives up when that fails. */
+	private async reopen(): Promise<void> {
+		const signal = this.signal;
+
+		if (!signal || signal.aborted) return;
+
+		try {
+			const entries = await this.load();
+
+			if (signal.aborted) {
+				this.indexDb.close();
+			} else {
+				this.delegate?.connectorDidReceive(entries);
+				this.delegate?.connectorDidReconnect();
+			}
+		} catch (error) {
+			if (!signal.aborted) {
+				this.delegate?.connectorDidFail(error);
+				this.delegate?.connectorDidClose();
+			}
+		}
+	}
+}

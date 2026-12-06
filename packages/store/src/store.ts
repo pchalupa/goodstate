@@ -93,25 +93,30 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	}
 
 	/**
-	 * Merges an encoded entry from another replica into the root property `name`. An entry whose kind doesn't match the
-	 * schema is ignored.
+	 * Merges encoded entries from another replica, keyed by root property, in one change. Names that aren't in the
+	 * schema and entries whose kind or key doesn't match it are ignored.
 	 *
-	 * @throws {EncodedEntityMalformedError} When `value` isn't a valid encoded entity.
-	 * @throws {TimestampMalformedError} When a timestamp can't be parsed.
+	 * @throws {EncodedEntityMalformedError} When an entry isn't a valid encoded entity. Nothing is merged then.
+	 * @throws {TimestampMalformedError} When a timestamp can't be parsed. Nothing is merged then.
 	 *
 	 * @example
-	 * worker.onmessage = (event) => store.merge(event.data.name, event.data.entry);
+	 * worker.onmessage = (event) => store.merge(event.data.entries);
 	 */
-	public merge(name: string, value: unknown): void {
-		const remote = this.codec.decode(value);
+	public merge(entries: Readonly<Record<string, unknown>>): void {
+		const remotes = new Map<string, Entity>();
+
+		for (const [name, value] of Object.entries(entries)) {
+			if (this.reconciliationStrategy.get(name)) remotes.set(name, this.codec.decode(value));
+		}
 
 		this.commit(() => {
-			const entity = this.root.get(name);
-			const strategy = this.reconciliationStrategy.get(name);
-			const conformed = strategy?.conform(remote);
+			for (const [name, remote] of remotes) {
+				const entity = this.root.get(name);
+				const conformed = this.reconciliationStrategy.get(name)?.conform(remote);
 
-			if (entity && conformed && remote.key === entity.key) {
-				entity.merge(conformed);
+				if (entity && conformed && remote.key === entity.key) {
+					entity.merge(conformed);
+				}
 			}
 		});
 	}

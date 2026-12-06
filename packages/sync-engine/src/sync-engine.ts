@@ -1,42 +1,34 @@
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 
+import type { Entries, Connector } from "./connector";
 import type { Replica } from "./replica";
 import { Session, type SessionState } from "./session";
 
 /**
- * Base class for sync engines.
+ * Keeps a replica in sync with storage, another tab or a remote peer through a `Connector`.
  *
  * @example
- * const remote = new SseSync(store, new URL("/sync", location.origin));
+ * const remote = new SyncEngine(store, new SseConnector(new URL("/sync", location.origin)));
  *
  * remote.onError((error) => console.error(error));
  * addEventListener("online", () => remote.retry());
  * remote.connect();
  */
-export abstract class SyncEngine {
-	protected readonly session: Session = new Session();
-	protected readonly errors: Observable<[unknown]> = new Observable();
-	protected readonly replica: Replica;
+export class SyncEngine {
+	private session: Session = new Session();
+	private errors: Observable<[unknown]> = new Observable();
+	private replica: Replica;
+	private connector: Connector;
 
-	constructor(replica: Replica) {
+	constructor(replica: Replica, connector: Connector) {
 		this.replica = replica;
-
-		let unsubscribeFromReplicaChanges: () => void | undefined;
+		this.connector = connector;
 
 		this.session.delegate = {
 			sessionOpen: async (_session, signal) => {
 				try {
-					await this.open(signal);
-
-					if (!signal.aborted && this.pull) {
-						for (const name in this.replica.schema.properties) {
-							const value = await this.pull(name);
-
-							if (signal.aborted) break;
-
-							if (value !== undefined) this.replica.merge(name, value);
-						}
-					}
+					// TODO: There could be method on schema to return its keys
+					await this.connector.open(signal, Object.keys(this.replica.schema.properties));
 				} catch (error) {
 					if (!signal.aborted) {
 						this.errors.notify(error);
@@ -44,15 +36,31 @@ export abstract class SyncEngine {
 					}
 				}
 			},
-			sessionDidConnect: () => {
+			sessionDidConnect: (_session, signal) => {
 				void this.send(this.replica.encode().data);
 
-				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => void this.send(changes));
+				const unsubscribe = this.replica.onChange((changes) => void this.send(changes));
+
+				signal.addEventListener("abort", unsubscribe, { once: true });
 			},
-			sessionClose: () => {
-				unsubscribeFromReplicaChanges?.();
-				this.close();
+			sessionClose: () => this.connector.close(),
+		};
+
+		this.connector.delegate = {
+			connectorDidReceive: (entries) => {
+				if (this.connecting || this.connected) {
+					try {
+						this.merge(entries);
+					} catch (error) {
+						this.errors.notify(error);
+					}
+				}
 			},
+			connectorDidReconnect: () => {
+				if (this.connected) void this.send(this.replica.encode().data);
+			},
+			connectorDidFail: (error) => this.errors.notify(error),
+			connectorDidClose: () => this.session.drop(),
 		};
 	}
 
@@ -147,32 +155,23 @@ export abstract class SyncEngine {
 		return this.errors.subscribe(listener);
 	}
 
-	protected abstract open(signal: AbortSignal): Promise<void>;
+	/** Merges the received entries the schema declares in one change. */
+	private merge(entries: Entries): void {
+		const known: Record<string, unknown> = {};
 
-	protected abstract close(): void;
-
-	protected pull?(name: string): Promise<unknown>;
-
-	protected abstract push(name: string, entry: unknown): Promise<void>;
-
-	/** Merges received entries. Unknown names are ignored. */
-	protected receive(entries: Record<string, unknown>): void {
-		for (const name in this.replica.schema.properties) {
-			if (Object.hasOwn(entries, name)) {
-				this.replica.merge(name, entries[name]);
-			}
+		for (const name of Object.keys(this.replica.schema.properties)) {
+			if (Object.hasOwn(entries, name)) known[name] = entries[name];
 		}
+
+		if (Object.keys(known).length > 0) this.replica.merge(known);
 	}
 
-	private async send(entries: Readonly<Record<string, unknown>>): Promise<void> {
-		await Promise.all(
-			Object.entries(entries).map(async ([name, entry]) => {
-				try {
-					await this.push(name, entry);
-				} catch (error) {
-					this.errors.notify(error);
-				}
-			}),
-		);
+	/** Sends one batch, reading lazily encoded entries first, and reports a rejected send. */
+	private async send(entries: Entries): Promise<void> {
+		try {
+			await this.connector.send({ ...entries });
+		} catch (error) {
+			this.errors.notify(error);
+		}
 	}
 }
