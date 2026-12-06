@@ -15,7 +15,7 @@ describe("IndexDb", () => {
 		const indexDb = new IndexDb();
 
 		await expect(indexDb.get("language")).rejects.toThrow("Index DB is not initialized.");
-		await expect(indexDb.set("language", entry)).rejects.toThrow("Index DB is not initialized.");
+		await expect(indexDb.set({ language: entry })).rejects.toThrow("Index DB is not initialized.");
 	});
 
 	const delegateMock = () => ({
@@ -30,8 +30,8 @@ describe("IndexDb", () => {
 
 		indexDb.delegate = delegate;
 
-		await indexDb.init({ language: {} });
-		await newer.init({ language: {}, posts: {} });
+		await indexDb.init(["language"]);
+		await newer.init(["language", "posts"]);
 
 		newer.close();
 
@@ -46,7 +46,7 @@ describe("IndexDb", () => {
 
 		indexDb.delegate = delegate;
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 		await new Promise((resolve, reject) => {
 			const request = indexedDB.deleteDatabase("shared");
 
@@ -63,14 +63,14 @@ describe("IndexDb", () => {
 		const indexDb = new IndexDb("shared");
 		const newer = new IndexDb("shared");
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
 		indexDb.delegate = {
-			indexDbDidChangeVersion: () => void indexDb.init({ language: {} }),
+			indexDbDidChangeVersion: () => void indexDb.init(["language"]),
 			indexDbDidDelete: vi.fn(),
 		};
 
-		await newer.init({ language: {}, posts: {} });
+		await newer.init(["language", "posts"]);
 		newer.close();
 
 		await vi.waitFor(async () => {
@@ -81,7 +81,7 @@ describe("IndexDb", () => {
 	it("creates a store for every key in the schema", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ users: {}, posts: {} });
+		await indexDb.init(["users", "posts"]);
 
 		expect(await indexDb.getAll("users")).toStrictEqual([]);
 		expect(await indexDb.getAll("posts")).toStrictEqual([]);
@@ -90,11 +90,11 @@ describe("IndexDb", () => {
 	it("rejects an unfinished write when a newer write to the same name starts", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
 		const abort = vi.spyOn(IDBTransaction.prototype, "abort");
-		const first = indexDb.set("language", entry);
-		const second = indexDb.set("language", { ...entry, data: "en" });
+		const first = indexDb.set({ language: entry });
+		const second = indexDb.set({ language: { ...entry, data: "en" } });
 
 		await expect(first).rejects.toMatchObject({ name: "AbortError" });
 		await expect(second).resolves.toBeUndefined();
@@ -102,12 +102,54 @@ describe("IndexDb", () => {
 		expect(await indexDb.get("language")).toStrictEqual({ ...entry, data: "en" });
 	});
 
+	it("keeps an unfinished write that a newer write replaces only in part", async () => {
+		const indexDb = new IndexDb();
+		const theme = { ...entry, key: "theme", data: "dark" };
+
+		await indexDb.init(["language", "theme"]);
+
+		const first = indexDb.set({ language: entry, theme });
+		const second = indexDb.set({ language: { ...entry, data: "en" } });
+
+		await expect(first).resolves.toBeUndefined();
+		await expect(second).resolves.toBeUndefined();
+		expect(await indexDb.get("language")).toStrictEqual({ ...entry, data: "en" });
+		expect(await indexDb.get("theme")).toStrictEqual(theme);
+	});
+
+	it("stores every entry of a batch in one transaction", async () => {
+		const indexDb = new IndexDb();
+		const theme = { ...entry, key: "theme", data: "dark" };
+
+		await indexDb.init(["language", "theme"]);
+
+		const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
+
+		await indexDb.set({ language: entry, theme });
+
+		expect(transaction).toHaveBeenCalledExactlyOnceWith(["language", "theme"], "readwrite");
+		expect(await indexDb.get("language")).toStrictEqual(entry);
+		expect(await indexDb.get("theme")).toStrictEqual(theme);
+	});
+
+	it("writes nothing for an empty batch", async () => {
+		const indexDb = new IndexDb();
+
+		await indexDb.init(["language"]);
+
+		const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
+
+		await indexDb.set({});
+
+		expect(transaction).not.toHaveBeenCalled();
+	});
+
 	it("adds a missing store to an existing database via a version upgrade", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {} });
-		await indexDb.set("language", entry);
-		await indexDb.init({ language: {}, posts: {} });
+		await indexDb.init(["language"]);
+		await indexDb.set({ language: entry });
+		await indexDb.init(["language", "posts"]);
 
 		expect(await indexDb.get("language")).toStrictEqual(entry);
 		expect(await indexDb.getAll("posts")).toStrictEqual([]);
@@ -116,14 +158,14 @@ describe("IndexDb", () => {
 	it("reopens an existing database once to add a missing store", async () => {
 		const previous = new IndexDb();
 
-		await previous.init({ language: {} });
-		await previous.init({ language: {}, theme: {} });
+		await previous.init(["language"]);
+		await previous.init(["language", "theme"]);
 		previous.close();
 
 		const indexDb = new IndexDb();
 		const open = vi.spyOn(indexedDB, "open");
 
-		await indexDb.init({ language: {}, theme: {}, posts: {} });
+		await indexDb.init(["language", "theme", "posts"]);
 
 		expect(open).toHaveBeenCalledTimes(2);
 		expect(await indexDb.getAll("posts")).toStrictEqual([]);
@@ -132,14 +174,14 @@ describe("IndexDb", () => {
 	it("stores, reads back and overwrites an entry under its name", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
-		await indexDb.set("language", entry);
+		await indexDb.set({ language: entry });
 		const stored = await indexDb.get("language");
 
 		expect(stored).toStrictEqual(entry);
 
-		await indexDb.set("language", { ...entry, data: "en" });
+		await indexDb.set({ language: { ...entry, data: "en" } });
 
 		expect(await indexDb.getAll("language")).toStrictEqual([{ ...entry, data: "en" }]);
 	});
@@ -147,13 +189,13 @@ describe("IndexDb", () => {
 	it("requires initialization again after closing and keeps what was stored", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {} });
-		await indexDb.set("language", entry);
+		await indexDb.init(["language"]);
+		await indexDb.set({ language: entry });
 		indexDb.close();
 
 		await expect(indexDb.get("language")).rejects.toThrow("Index DB is not initialized.");
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
 		expect(await indexDb.get("language")).toStrictEqual(entry);
 	});
@@ -161,23 +203,50 @@ describe("IndexDb", () => {
 	it("finishes a write that started before closing", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
-		const write = indexDb.set("language", entry);
+		const write = indexDb.set({ language: entry });
 
 		indexDb.close();
 		await write;
-		await indexDb.init({ language: {} });
+		await indexDb.init(["language"]);
 
 		expect(await indexDb.get("language")).toStrictEqual(entry);
+	});
+
+	it("reads the entry stored under each name in one transaction and leaves out missing ones", async () => {
+		const indexDb = new IndexDb();
+
+		await indexDb.init(["language", "theme"]);
+		await indexDb.set({ language: entry });
+
+		const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
+
+		expect(await indexDb.getEntries(["language", "theme"])).toStrictEqual({ language: entry });
+		expect(transaction).toHaveBeenCalledExactlyOnceWith(["language", "theme"], "readonly");
+	});
+
+	it("reads nothing for no names", async () => {
+		const indexDb = new IndexDb();
+
+		await indexDb.init(["language"]);
+
+		const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
+
+		expect(await indexDb.getEntries([])).toStrictEqual({});
+		expect(transaction).not.toHaveBeenCalled();
+	});
+
+	it("requires initialization before reading entries", async () => {
+		await expect(new IndexDb().getEntries(["language"])).rejects.toThrow("Index DB is not initialized.");
 	});
 
 	it("deletes the entry stored under a key and keeps the others", async () => {
 		const indexDb = new IndexDb();
 
-		await indexDb.init({ language: {}, theme: {} });
-		await indexDb.set("language", entry);
-		await indexDb.set("theme", { ...entry, key: "theme", data: "dark" });
+		await indexDb.init(["language", "theme"]);
+		await indexDb.set({ language: entry });
+		await indexDb.set({ theme: { ...entry, key: "theme", data: "dark" } });
 
 		await indexDb.delete("language", "language");
 

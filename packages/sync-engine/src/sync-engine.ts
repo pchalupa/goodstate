@@ -25,6 +25,8 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.replica = replica;
 		this.connector = connector;
 
+		let unsubscribeFromReplicaChanges: Unsubscribe;
+
 		this.session.delegate = {
 			sessionOpen: async (_session, signal) => {
 				try {
@@ -37,14 +39,15 @@ export class SyncEngine<Wire extends Connector = Connector> {
 					}
 				}
 			},
-			sessionDidConnect: (_session, signal) => {
+			sessionDidConnect: () => {
 				void this.send(this.replica.encode().data);
 
-				const unsubscribe = this.replica.onChange((changes) => void this.send(changes));
-
-				signal.addEventListener("abort", unsubscribe, { once: true });
+				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => void this.send(changes));
 			},
-			sessionClose: () => this.connector.close(),
+			sessionClose: () => {
+				unsubscribeFromReplicaChanges?.();
+				this.connector.close();
+			},
 		};
 
 		this.connector.delegate = {

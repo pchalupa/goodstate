@@ -1,7 +1,7 @@
 {
-	"name": "@goodstate/indexdb-sync",
+	"name": "@goodstate/indexdb-connector",
 	"version": "9.0.0",
-	"description": "Sync engine that persists a store to IndexedDB",
+	"description": "Connector that persists a store to IndexedDB",
 	"keywords": [
 		"indexeddb",
 		"local-first",
@@ -9,7 +9,7 @@
 		"persistence",
 		"sync"
 	],
-	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-sync#readme",
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-connector#readme",
 	"bugs": {
 		"url": "https://github.com/pchalupa/goodstate/issues"
 	},
@@ -18,14 +18,14 @@
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/pchalupa/goodstate.git",
-		"directory": "packages/indexdb-sync"
+		"directory": "packages/indexdb-connector"
 	},
 	"files": [
 		"dist"
 	],
 	"type": "module",
 	"exports": {
-		".": "./src/index-db-sync.ts",
+		".": "./src/index-db-connector.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {

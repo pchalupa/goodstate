@@ -121,7 +121,7 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 		});
 	}
 
-	// TODO: Changes are there only for sse-sync to push only changed root
+	// TODO: Changes are there only for sse-connector to push only changed root
 	/**
 	 * Calls `listener` after each change with the changed root properties as encoded entries.
 	 *

@@ -1,4 +1,4 @@
-# @goodstate/indexdb-sync
+# @goodstate/indexdb-connector
 
 ## 9.0.0
 
