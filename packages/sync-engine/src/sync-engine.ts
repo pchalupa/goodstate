@@ -14,13 +14,14 @@ import { Session, type SessionState } from "./session";
  * addEventListener("online", () => remote.retry());
  * remote.connect();
  */
-export class SyncEngine {
+export class SyncEngine<Wire extends Connector = Connector> {
+	/** The connector this engine drives, typed as the one passed to the constructor. */
+	public readonly connector: Wire;
 	private session: Session = new Session();
 	private errors: Observable<[unknown]> = new Observable();
 	private replica: Replica;
-	private connector: Connector;
 
-	constructor(replica: Replica, connector: Connector) {
+	constructor(replica: Replica, connector: Wire) {
 		this.replica = replica;
 		this.connector = connector;
 
