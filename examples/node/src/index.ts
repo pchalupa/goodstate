@@ -3,27 +3,42 @@ import { readFileSync, watch } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SseSync } from "@goodstate/sse-sync";
+import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
+import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
 import { logger } from "./modules/logger";
 
 const store = new Store(schema);
-const sseSync = new SseSync(store, new URL(process.env.REMOTE_URL ?? ""));
+const sseSync = new SyncEngine(
+	store,
+	new SseConnector(new URL(process.env.REMOTE_URL ?? "http://localhost:3001/sync")),
+);
 
 const todoBoardId = createHash("md5").update("board:todo").digest("hex");
 
 const root = fileURLToPath(new URL("../../../packages", import.meta.url));
 
 sseSync.onError((error) => logger.error({ err: error }, "Sync failed"));
-sseSync.onStateChange((state) => logger.info(`Sync ${state}`));
+sseSync.onStateChange((state) => {
+	logger.info(`Sync ${state}`);
+
+	if (state === "disconnected") setTimeout(() => sseSync.retry(), 5_000);
+});
 
 sseSync.connect();
 
 try {
+	await sseSync.ready();
+} catch (error) {
+	logger.fatal({ err: error }, "Sync failed to connect, is example-server running?");
+	process.exit(1);
+}
+
+try {
 	watch(root, { recursive: true }, (_event, file) => {
-		if (file && !/(?:^|[/\\])(?:node_modules|dist)(?:[/\\]|$)/.test(file) && sseSync.connected) {
+		if (file && !/(?:^|[/\\])(?:node_modules|dist)(?:[/\\]|$)/.test(file)) {
 			try {
 				const lines = readFileSync(join(root, file), "utf8").split("\n");
 

@@ -4,8 +4,6 @@ import { Store } from "@goodstate/store";
 import { serve } from "@hono/node-server";
 import { test as base, type Page } from "@playwright/test";
 import { type Board, schema } from "example-schema";
-import { createMemoryDatabase } from "example-server/memory-database";
-import { createMemoryEventBus } from "example-server/memory-event-bus";
 import { createServer } from "example-server/server";
 
 export { expect } from "@playwright/test";
@@ -18,9 +16,9 @@ export type SeedBoards = (boards: Board[]) => Promise<void>;
 
 export const test = base.extend<{ seedBoards: SeedBoards }>({
 	seedBoards: async ({ context }, use) => {
-		const db = createMemoryDatabase();
+		const store = new Store(schema);
 		const server = serve({
-			fetch: createServer(db, createMemoryEventBus()).fetch,
+			fetch: createServer(store).fetch,
 			port: 0,
 			hostname: "127.0.0.1",
 		});
@@ -41,13 +39,9 @@ export const test = base.extend<{ seedBoards: SeedBoards }>({
 		});
 
 		await use(async (boards) => {
-			const store = new Store(schema);
-
 			store.mutate((draft) => {
 				draft.boards.push(...boards);
 			});
-
-			await db.update(store.encode().data);
 		});
 
 		if ("closeAllConnections" in server) server.closeAllConnections();

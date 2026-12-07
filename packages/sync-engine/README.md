@@ -1,6 +1,8 @@
 # @goodstate/sync-engine
 
-Base class for sync engines.
+Keeps a store in sync with storage, another tab or a server through a connector.
+
+Apps install this package next to a connector package, such as [`@goodstate/indexdb-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-connector) or [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector), and build each engine with `new SyncEngine(store, connector)`. Use it to write your own connector too.
 
 ## Installation
 
@@ -10,18 +12,120 @@ npm install @goodstate/sync-engine
 
 ## Usage
 
-A sync engine keeps a replica in sync with something outside it, such as storage, another tab, or a server. Extend `SyncEngine` and implement four hooks: `open` and `close` for the connection, `push` for a changed entry, and the optional `pull` to load saved state. Call `receive` with incoming entries to merge them into the replica.
+A `SyncEngine` keeps a replica in sync with something outside it, such as storage, another tab, or a server. It takes the replica and a `Connector`, which moves batches of encoded entries over one wire. The engine handles connecting, merging and pushing, so every kind of sync is one engine class with a different connector. A new engine is idle, so add listeners before you call `connect()`.
 
-Start from the built-in engine closest to your transport. Each one is a single short file:
+```ts
+import { SseConnector } from "@goodstate/sse-connector";
+import { SyncEngine } from "@goodstate/sync-engine";
 
-| Engine                                                                                                                      | Transport                                                                                             | What it shows                                                                                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`BroadcastSync`](https://github.com/pchalupa/goodstate/blob/main/packages/broadcast-sync/src/broadcast-sync.ts)            | [`BroadcastChannel`](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel)               | Push only, with no `pull`. Checks each incoming message before passing it to `receive`.                                                                                                       |
-| [`IndexDbSync`](https://github.com/pchalupa/goodstate/blob/main/packages/indexdb-sync/src/index-db-sync.ts)                 | [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)                           | `pull` restores saved state. The storage code lives in its own class with a delegate. Calls `session.reopen()` when another tab upgrades the database and `session.drop()` when it's deleted. |
-| [`LocalStorageSync`](https://github.com/pchalupa/goodstate/blob/main/packages/local-storage-sync/src/local-storage-sync.ts) | [`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)                | `pull` restores saved state, and `storage` events merge what other tabs write. The listener is removed through the `signal` that `open` receives, so `close` has nothing to do.               |
-| [`SseSync`](https://github.com/pchalupa/goodstate/blob/main/packages/sse-sync/src/sse-sync.ts)                              | [Server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) and `fetch` | `open` waits for the server's first event and passes on the `signal`. Calls `session.drop()` when the stream closes.                                                                          |
+const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
 
-Each package's tests show how to test an engine in Node, with a fake or in-process transport.
+remote.onError((error) => console.error(error));
+remote.connect();
+```
+
+`remote.connector` is the connector you passed in, typed as `SseConnector`. The engine sets its `delegate`, so don't replace it, and let the engine call `open`, `send` and `close`.
+
+### Writing a connector
+
+To sync with a new kind of storage or wire, write a `Connector` and pass it to `SyncEngine`. Don't extend `SyncEngine`.
+
+[`SseConnector`](https://github.com/pchalupa/goodstate/blob/main/packages/sse-connector/src/sse-connector.ts) from `@goodstate/sse-connector` is a complete one over server-sent events and `fetch`. Its `open` resolves on the server's first event, it reconnects dropped streams itself and calls `connectorDidClose` only when it gives up. A smaller sketch over a `WebSocket`:
+
+```ts
+import { SyncEngine } from "@goodstate/sync-engine";
+import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engine/connector";
+
+class WebSocketConnector implements Connector {
+	public delegate?: ConnectorDelegate;
+	private readonly url: URL;
+	private socket?: WebSocket;
+
+	constructor(url: URL) {
+		this.url = url;
+	}
+
+	public open(signal: AbortSignal): Promise<void> {
+		return new Promise((resolve, reject) => {
+			const socket = new WebSocket(this.url);
+			let opened = false;
+
+			this.socket = socket;
+			socket.onmessage = (event) => {
+				this.delegate?.connectorDidReceive(JSON.parse(event.data));
+
+				if (!opened) {
+					opened = true;
+					resolve();
+				}
+			};
+			socket.onclose = () => {
+				if (opened) this.delegate?.connectorDidClose();
+				else reject(new Error("The socket closed before the first state arrived"));
+			};
+			signal.addEventListener("abort", () => socket.close(), { once: true });
+		});
+	}
+
+	public async send(entries: Entries): Promise<void> {
+		this.socket?.send(JSON.stringify(entries));
+	}
+
+	public close(): void {
+		this.socket?.close();
+	}
+}
+
+const remote = new SyncEngine(store, new WebSocketConnector(new URL("wss://example.com/sync")));
+```
+
+A storage connector reads the saved state in `open` and writes each batch in `send`. `open` receives the names of the replica's roots, so it knows what to read. This one keeps each root under its own `localStorage` key and merges what other tabs write:
+
+```ts
+class LocalStorageConnector implements Connector {
+	public delegate?: ConnectorDelegate;
+
+	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
+		const saved: Record<string, unknown> = {};
+
+		for (const name of roots) {
+			const item = localStorage.getItem(name);
+
+			if (item !== null) saved[name] = JSON.parse(item);
+		}
+
+		this.delegate?.connectorDidReceive(saved);
+
+		addEventListener(
+			"storage",
+			(event) => {
+				if (event.key !== null && event.newValue !== null && roots.includes(event.key)) {
+					this.delegate?.connectorDidReceive({ [event.key]: JSON.parse(event.newValue) });
+				}
+			},
+			{ signal },
+		);
+	}
+
+	public async send(entries: Entries): Promise<void> {
+		for (const [name, entry] of Object.entries(entries)) localStorage.setItem(name, JSON.stringify(entry));
+	}
+
+	public close(): void {}
+}
+```
+
+The listener is removed through the `signal` that `open` receives, so `close` has nothing to do.
+
+- `open(signal, roots)` hands any initial state to `connectorDidReceive` and then resolves. It rejects when the connector can't connect. `signal` aborts when the engine closes the connection, and `roots` names the replica's schema roots. A network connector can ignore `roots`.
+- `send(entries)` sends one batch: the full state after connecting, then the entries each change touched. It rejects when the batch doesn't get through.
+- `close()` ends the connection. The engine calls it when it disconnects or is disposed.
+- `connectorDidReceive(entries)` merges a batch in one change. A batch that can't be decoded goes to `onError`, and the engine stays connected. That includes the state delivered during `open`, so the engine then pushes its own state over it.
+- `connectorDidReconnect()` tells the engine the connector reconnected or reloaded by itself and delivered its state again, so the engine pushes its full state. Changes that failed to send while the connection was down reach the far side this way. A storage connector calls it after it reopens a database that another tab upgraded.
+- `connectorDidFail(error)` reports a problem the connector recovered from to `onError`.
+- `connectorDidClose()` means the connector gave up, so the engine moves to `"disconnected"`. Don't call it from `close()`.
+
+Each package's tests show how to test a connector in Node, with a fake or in-process wire.
 
 ### Replica
 
@@ -33,33 +137,30 @@ import type { Unsubscribe } from "@goodstate/observable/observable";
 interface Replica {
 	readonly schema: { readonly properties: Readonly<Record<string, unknown>> };
 	encode(): { readonly data: Readonly<Record<string, unknown>> };
-	merge(name: string, value: unknown): void;
+	merge(entries: Readonly<Record<string, unknown>>): void;
 	onChange(listener: (changes: Readonly<Record<string, unknown>>) => void): Unsubscribe;
 }
 ```
 
-- `schema.properties` names the top-level entries the engine pulls and accepts. Only the keys are read.
+- `schema.properties` names the roots the engine passes to `open` and accepts. Only the keys are read.
 - `encode().data` holds every entry, keyed by name, for the first push after connecting.
-- `merge(name, value)` applies an entry that was pulled or received.
+- `merge(entries)` applies received entries, keyed by name, as one change.
 - `onChange(listener)` reports changed entries, keyed by name, so the engine can push them.
 
 ### Lifecycle
 
 `connect()` runs these steps in order:
 
-1. `open(signal)` sets up the connection. `signal` aborts when the connection closes, so pass it on to anything that waits.
-2. `pull(name)` runs for each property in the replica's schema, and each value it returns is merged into it.
-3. The engine is connected. It pushes every entry of `encode().data` once, then pushes each entry that changes.
+1. `connector.open(signal, roots)` sets up the connection. The initial state it hands to `connectorDidReceive` is merged with one `merge` call.
+2. The engine is connected. It calls `connector.send(entries)` once with `encode().data`, then once for each change with the entries that change touched.
 
-`close()` runs when the connection ends or the engine is disposed. `receive(entries)` merges entries keyed by name and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
+`connector.close()` runs when the connection ends or the engine is disposed. The engine merges received entries keyed by name with one `merge` call and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
 
-If `open` or `pull` throws, the engine reports the error to `onError` and moves to the `"disconnected"` state. If `push` throws, the engine reports the error and stays connected.
-
-A subclass whose transport goes away calls `this.session.drop()`, which moves the engine to `"disconnected"`. A subclass whose transport can open again calls `this.session.reopen()`, which closes the connection and runs `connect()`'s steps again.
+If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state. If `send` rejects, the engine reports the error once for the whole batch and stays connected.
 
 ### Waiting for the initial state
 
-Code without a reactive UI, such as a script or a server render, awaits `ready()` to know the pulled state is merged:
+Code without a reactive UI, such as a script or a server render, awaits `ready()` to know the initial state is merged:
 
 ```ts
 sync.connect();

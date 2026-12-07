@@ -4,12 +4,13 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "tsx --experimental-eventsource --env-file=.env.development --env-file-if-exists=.env.development.local src/index.ts",
+		"dev": "tsx --env-file=.env.development --env-file-if-exists=.env.development.local src/index.ts",
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/sse-sync": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"ai": "^7.0.177",
 		"example-schema": "workspace:^",

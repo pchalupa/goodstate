@@ -1,35 +1,52 @@
-import { SseSync } from "@goodstate/sse-sync";
+import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
+import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
 import { descriptionReviewer } from "./agents/description-reviewer";
 import logger from "./logger";
 
+const agentId = "example-description-reviewer";
+const agentName = "Description reviewer";
+
 const store = new Store(schema);
-const sync = new SseSync(store, new URL(process.env.REMOTE_URL ?? "http://localhost:3001/sync"));
+const sync = new SyncEngine(store, new SseConnector(new URL(process.env.REMOTE_URL ?? "http://localhost:3001/sync")));
 
 sync.onError((error) => logger.error({ err: error }, "Agent error"));
-sync.onStateChange((state) => logger.debug({ state }, "Sync state changed"));
+sync.onStateChange((state) => {
+	logger.debug({ state }, "Sync state changed");
+
+	if (state === "disconnected") setTimeout(() => sync.retry(), 5_000);
+});
 sync.connect();
 
-store.onChange(review);
+try {
+	await sync.ready();
+} catch (error) {
+	logger.fatal({ err: error }, "Sync failed to connect, is example-server running?");
+	process.exit(1);
+}
 
+if (!store.query((state) => state.users.some(({ id }) => id === agentId))) {
+	store.mutate((draft) => {
+		draft.users.push({ id: agentId, name: agentName, passkeys: [] });
+	});
+}
+
+store.onChange(() => void review());
+void review();
+
+/** Reviews every ticket assigned to the agent. */
 async function review() {
-	const agentId = "example-description-reviewer";
-	const agentName = "Description reviewer";
-	const agentUser = store.query((state) => state.users.find(({ id }) => id === agentId));
 	const assigned = store.query((state) =>
-		state.boards.flatMap((board) => board.tickets).filter(({ assignee }) => assignee === agentId),
+		state.boards
+			.flatMap((board) => board.tickets)
+			.filter(({ assignee }) => assignee === agentId)
+			.map(({ id, description }) => ({ id, description })),
 	);
 
-	if (sync.connected) {
-		if (!agentUser) {
-			store.mutate((draft) => {
-				draft.users.push({ id: agentId, name: agentName, passkeys: [] });
-			});
-		}
-
-		for await (const { id, description } of assigned) {
+	for (const { id, description } of assigned) {
+		try {
 			const { text } = await descriptionReviewer.generate({ prompt: description.trim() });
 
 			store.mutate((draft) => {
@@ -45,6 +62,8 @@ async function review() {
 					});
 				}
 			});
+		} catch (error) {
+			logger.error({ err: error, ticket: id }, "Review failed");
 		}
 	}
 }

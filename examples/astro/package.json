@@ -12,8 +12,9 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/sse-sync": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
 		"example-schema": "workspace:^"
 	},
 	"devDependencies": {

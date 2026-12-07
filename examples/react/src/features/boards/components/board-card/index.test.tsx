@@ -85,7 +85,7 @@ describe("BoardCard", () => {
 	it("drops a ticket added elsewhere to a board deleted here", async () => {
 		const remote = createStore(schema);
 
-		remote.store.merge("boards", store.encode().data.boards);
+		remote.store.merge({ boards: store.encode().data.boards });
 		remote.store.mutate((data) => {
 			data.boards.find((board) => board.id === "b1")?.tickets.push(ticket("late", "todo"));
 		});
@@ -94,7 +94,7 @@ describe("BoardCard", () => {
 		await openMenu();
 		await user.click(screen.getByRole("menuitem", { name: "Delete" }));
 		await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-		await act(async () => store.merge("boards", remote.store.encode().data.boards));
+		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
 
 		expect(store.query((data) => data.boards.map(({ id }) => id))).toStrictEqual(["b2"]);
 		expect(store.query((data) => data.boards.flatMap((board) => board.tickets.map(({ id }) => id)))).toStrictEqual([

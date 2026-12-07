@@ -1,5 +1,6 @@
-import { SseSync } from "@goodstate/sse-sync";
+import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
+import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
 const status = document.getElementById("status");
@@ -8,7 +9,7 @@ const boards = document.getElementById("boards");
 if (!status || !boards) throw new Error("The page is missing #status or #boards");
 
 const store = new Store(schema);
-const remote = new SseSync(store, new URL(import.meta.env.PUBLIC_REMOTE_URL, location.origin));
+const remote = new SyncEngine(store, new SseConnector(new URL(import.meta.env.PUBLIC_REMOTE_URL, location.origin)));
 
 remote.connect();
 

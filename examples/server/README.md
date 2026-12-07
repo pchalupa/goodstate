@@ -1,6 +1,8 @@
 # example-server
 
-Sync server for the examples. `example-react`, `example-node` and `example-agent` push changes to it and receive everyone else's over server-sent events. It uses Hono.
+Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it through `SseServer` from `@goodstate/sse-connector/server`, mounted in Hono at `/sync` behind `cors()`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
+
+The server is a replica, not a relay. It merges what each client pushes into its own store and streams every change to every client, so a client that connects later gets the merged state.
 
 ## Running
 
@@ -9,14 +11,24 @@ pnpm install
 pnpm --filter example-server dev
 ```
 
-This starts the server on http://localhost:3001. The local server keeps data in memory, so it resets on restart.
+This starts the server on http://localhost:3001/sync. The local server keeps the store in memory, so it resets on restart.
 
 ## Deployment
 
-The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. It keeps data in Upstash Redis. Production uses the `goodstate-example` key and channel, and every preview deployment shares `goodstate-example-preview`.
+The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. On Vercel the store lives in Upstash Redis:
+
+- An engine over `RedisStorageConnector` loads the stored state when a function instance starts and writes every change back with compare-and-set.
+- An engine over `RedisPubSubConnector` passes each change to the other instances over Redis pub/sub.
+- Every request waits for the stored state to finish loading before it's served.
+- Streams end after 55 seconds (`maxStreamDuration`), under the function's 60-second `maxDuration`, and clients reconnect a second later.
+
+Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys are new because `RedisStorageConnector` stores entries with versions, which the old per-root values don't have. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
 
 ## Configuration
 
-| Variable | Default | Description                |
-| -------- | ------- | -------------------------- |
-| `PORT`   | `3001`  | Port the local server uses |
+| Variable                   | Default | Description                        |
+| -------------------------- | ------- | ---------------------------------- |
+| `PORT`                     | `3001`  | Port the local server uses         |
+| `LOG_LEVEL`                | `info`  | Log level                          |
+| `UPSTASH_REDIS_REST_URL`   | none    | Upstash REST URL, on Vercel only   |
+| `UPSTASH_REDIS_REST_TOKEN` | none    | Upstash REST token, on Vercel only |

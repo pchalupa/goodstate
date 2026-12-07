@@ -1,6 +1,6 @@
 # @goodstate/local-storage-connector
 
-Connector that persists a store to [`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) through a `SyncEngine` and shares it between tabs.
+Connector that persists a store to [`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) through a sync engine and shares it between tabs.
 
 ## Installation
 
@@ -10,7 +10,7 @@ npm install @goodstate/local-storage-connector @goodstate/sync-engine @goodstate
 
 ## Usage
 
-Pass a `LocalStorageConnector` to a `SyncEngine`. The engine loads saved state into the store when it connects and saves every change after that. Other tabs on the same origin that use the same name merge each change through the [`storage` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event).
+Pass a `LocalStorageConnector` to a `SyncEngine` from [`@goodstate/sync-engine`](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine). The engine starts idle, so add listeners, then call `connect()`. It loads saved state into the store when it connects and saves every change after that. Other tabs on the same origin that use the same name merge each change through the [`storage` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event).
 
 ```ts
 import { LocalStorageConnector } from "@goodstate/local-storage-connector";

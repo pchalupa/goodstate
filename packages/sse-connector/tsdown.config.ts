@@ -1,7 +1,7 @@
 import { libraryConfig, type UserConfig } from "@goodstate/build-config/tsdown";
 
 const config: UserConfig = libraryConfig({
-	index: "src/sse-sync.ts",
+	index: "src/sse-connector.ts",
 });
 
 export default config;

@@ -1,6 +1,6 @@
 # example-astro
 
-Astro page that lists the boards from the sync server. It has no UI framework, so its script waits for `SseSync.ready()` before it renders the synced state once. It uses `@goodstate/store` and `@goodstate/sse-sync`.
+Astro page that lists the boards from the sync server. It has no UI framework, so its script waits for `ready()` on a `SyncEngine` over an `SseConnector` before it renders the synced state once. It uses `@goodstate/store`, `@goodstate/sync-engine` and `@goodstate/sse-connector`.
 
 ## Running
 

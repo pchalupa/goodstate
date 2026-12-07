@@ -55,7 +55,7 @@ describe("TicketModal", () => {
 	it("keeps a label added remotely while adding another", async () => {
 		const remote = createStore(schema);
 
-		remote.store.merge("boards", store.encode().data.boards);
+		remote.store.merge({ boards: store.encode().data.boards });
 		remote.store.mutate((data) => {
 			data.boards[0]?.tickets.find((entry) => entry.id === "commented")?.labels.push("docs");
 		});
@@ -74,7 +74,7 @@ describe("TicketModal", () => {
 		);
 
 		await user.type(await screen.findByRole("textbox", { name: "Labels" }), "bug{Enter}");
-		await act(async () => store.merge("boards", remote.store.encode().data.boards));
+		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
 
 		expect(
 			screen.getByRole("status", { name: "labels", hidden: true }).textContent?.split("|").toSorted(),
