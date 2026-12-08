@@ -209,7 +209,6 @@ describe("SseConnector", () => {
 			expect(pushes()).toHaveLength(2);
 		});
 		sources[0]?.reconnect();
-		sources[0]?.emit("{}");
 
 		await vi.waitFor(() => {
 			expect(pushes()[2]?.body).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));

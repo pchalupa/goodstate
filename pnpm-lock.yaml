@@ -915,16 +915,25 @@ importers:
       '@goodstate/guards':
         specifier: workspace:^
         version: link:../guards
+      '@goodstate/observable':
+        specifier: workspace:^
+        version: link:../observable
       '@goodstate/sync-engine':
         specifier: workspace:^
         version: link:../sync-engine
-      eventsource-parser:
-        specifier: ^4.1.3
-        version: 4.1.3
     devDependencies:
       '@goodstate/build-config':
         specifier: workspace:^
         version: link:../build-config
+      '@goodstate/entities':
+        specifier: workspace:^
+        version: link:../entities
+      '@goodstate/schema':
+        specifier: workspace:^
+        version: link:../schema
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../store
       '@goodstate/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
@@ -5362,10 +5371,6 @@ packages:
   eventsource-parser@3.1.1:
     resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
     engines: {node: '>=18.0.0'}
-
-  eventsource-parser@4.1.3:
-    resolution: {integrity: sha512-jZVIVilXZfAx6H20ZKKEj5dabbpD9ETmMj3uHsjMmgBzBHB6tsHrmdWB4mAiy3amtN6MOoVkfXRQu4wf1n88Rw==}
-    engines: {node: '>=22.12'}
 
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
@@ -11578,8 +11583,6 @@ snapshots:
   eta@4.6.0: {}
 
   eventsource-parser@3.1.1: {}
-
-  eventsource-parser@4.1.3: {}
 
   expect-type@1.4.0: {}
 
