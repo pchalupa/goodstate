@@ -13,10 +13,8 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/redis-connector": "workspace:^",
-		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/guards": "workspace:^",
 		"@goodstate/store": "workspace:^",
-		"@goodstate/sync-engine": "workspace:^",
 		"@hono/node-server": "^2.1.9",
 		"@hono/vercel": "^1.0.1",
 		"@upstash/redis": "^1.41.0",

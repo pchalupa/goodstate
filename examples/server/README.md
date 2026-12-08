@@ -1,6 +1,6 @@
 # example-server
 
-Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it through `SseServer` from `@goodstate/sse-connector/server`, mounted in Hono at `/sync` behind `cors()`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
+Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it at `/sync` from two [Hono](https://hono.dev) routes behind `cors()`. `GET` streams the store's entries as server-sent events, and `POST` merges a pushed batch. [`src/server.ts`](src/server.ts) holds both routes, and they follow the [protocol](../../packages/sse-connector#protocol) of `@goodstate/sse-connector`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
 
 The server is a replica, not a relay. It merges what each client pushes into its own store and streams every change to every client, so a client that connects later gets the merged state.
 

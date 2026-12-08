@@ -1,4 +1,4 @@
-# @goodstate/sse-sync
+# @goodstate/sse-connector
 
 ## 9.0.0
 

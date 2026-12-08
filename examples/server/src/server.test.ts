@@ -1,8 +1,6 @@
 import { once } from "node:events";
 
-import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
-import { SyncEngine } from "@goodstate/sync-engine";
 import { serve } from "@hono/node-server";
 import { schema } from "example-schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -11,8 +9,6 @@ import { readFirstEvent } from "./read-first-event.js";
 import { createServer, type ServerOptions } from "./server.js";
 
 const url = "http://localhost/sync";
-
-const engines: Array<SyncEngine<SseConnector>> = [];
 
 const createApp = (options?: ServerOptions) => {
 	const store = new Store(schema);
@@ -39,24 +35,6 @@ const push = (app: App, body: string) =>
 		body,
 	});
 
-/** A client store that dials the app in process. */
-const connect = (app: App) => {
-	const client = new Store(schema);
-	const engine = new SyncEngine(
-		client,
-		new SseConnector(new URL(url), {
-			fetch: async (input, init) => app.request(input, init),
-		}),
-	);
-	const onError = vi.fn();
-
-	engines.push(engine);
-	engine.onError(onError);
-	engine.connect();
-
-	return { client, engine, onError };
-};
-
 /** Collects the text of a stream until it ends. */
 const readText = (response: Response) => {
 	const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
@@ -78,8 +56,6 @@ const readText = (response: Response) => {
 
 describe("createServer", () => {
 	afterEach(() => {
-		for (const engine of engines.splice(0)) engine.dispose();
-
 		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
@@ -100,6 +76,24 @@ describe("createServer", () => {
 			event: "entries",
 			data: JSON.parse(JSON.stringify(store.encode().data)),
 		});
+	});
+
+	it("streams a push to an open stream as the next event", async () => {
+		const { app } = createApp();
+		const stream = readText(await app.request(url));
+		const events = () => stream.read.text.split("\n\n").filter((event) => event.startsWith("event: entries"));
+
+		await vi.waitFor(() => {
+			expect(events()).toHaveLength(1);
+		});
+		await push(app, JSON.stringify(encodedLanguage("cs")));
+
+		await vi.waitFor(() => {
+			expect(events()).toHaveLength(2);
+		});
+		expect(events()[1]).toContain('"cs"');
+
+		await stream.cancel();
 	});
 
 	it("sends a heartbeat every 5 s", async () => {
@@ -250,60 +244,5 @@ describe("createServer", () => {
 		resolve();
 
 		expect((await response).status).toBe(204);
-	});
-
-	it("syncs edits between clients", async () => {
-		const { store, app } = createApp();
-		const first = connect(app);
-		const second = connect(app);
-
-		await Promise.all([first.engine.ready(), second.engine.ready()]);
-
-		first.client.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(second.client.query((state) => state.language)).toBe("cs");
-		});
-		expect(store.query((state) => state.language)).toBe("cs");
-	});
-
-	it("streams a change the server makes itself to every client", async () => {
-		const { store, app } = createApp();
-		const clients = [connect(app), connect(app)];
-
-		await Promise.all(clients.map(({ engine }) => engine.ready()));
-
-		store.mutate((draft) => {
-			draft.boards.push({ id: "roadmap", name: "Roadmap", description: "", tickets: [] });
-		});
-
-		await vi.waitFor(() => {
-			for (const { client } of clients) {
-				expect(client.query((state) => state.boards.map((board) => board.name))).toStrictEqual(["Roadmap"]);
-			}
-		});
-	});
-
-	it("converges three clients after concurrent edits", async () => {
-		const { store, app } = createApp();
-		const clients = [connect(app), connect(app), connect(app)];
-		const snapshot = (replica: Store<typeof schema>) => replica.query((state) => state);
-
-		await Promise.all(clients.map(({ engine }) => engine.ready()));
-
-		for (const [index, { client }] of clients.entries()) {
-			client.mutate((draft) => {
-				draft.boards.push({ id: `board-${index}`, name: `Board ${index}`, description: "", tickets: [] });
-			});
-		}
-
-		await vi.waitFor(() => {
-			expect(snapshot(store).boards).toHaveLength(3);
-
-			for (const { client } of clients) expect(snapshot(client)).toStrictEqual(snapshot(store));
-		});
-		expect(clients.every(({ onError }) => onError.mock.calls.length === 0)).toBe(true);
 	});
 });

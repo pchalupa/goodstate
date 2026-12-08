@@ -1,27 +1,32 @@
-# @goodstate/sse-sync
+# @goodstate/sse-connector
 
-Sync engine that keeps a store in sync with a server over [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events).
+Connector that keeps a store in sync with a server over [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events).
 
 ## Installation
 
 ```sh
-npm install @goodstate/sse-sync @goodstate/store
+npm install @goodstate/sse-connector @goodstate/sync-engine @goodstate/store
 ```
 
 ## Usage
 
 ```ts
-import { SseSync } from "@goodstate/sse-sync";
+import { SseConnector } from "@goodstate/sse-connector";
+import { SyncEngine } from "@goodstate/sync-engine";
 
-const sync = new SseSync(store, new URL("https://example.com/sync"));
+const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
 
-sync.onError((error) => console.error(error));
-sync.connect();
+remote.onError((error) => console.error(error));
+remote.connect();
 ```
+
+The connector uses the global `EventSource`, which reconnects a dropped stream by itself. In Node, run with `--experimental-eventsource`.
 
 ### Server endpoints
 
-The engine talks to two endpoints under the URL you pass:
+The connector talks to one URL:
 
-- `GET /sync/subscribe` streams server-sent events. Each event's data is a JSON object of encoded entries keyed by state property name.
-- `POST /sync/push` receives a JSON object with one changed entry keyed by its property name.
+- `GET` streams server-sent events named `entries`. Each event's data is a JSON object of encoded entries keyed by root name. The first event carries the full state, and each later one carries the roots a change touched.
+- `POST` receives a JSON object of changed entries keyed by root name and answers with a `2xx` status.
+
+[`examples/server`](https://github.com/pchalupa/goodstate/tree/main/examples/server) serves both from a `Store` with [Hono](https://hono.dev).

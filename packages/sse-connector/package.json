@@ -1,7 +1,7 @@
 {
-	"name": "@goodstate/sse-sync",
+	"name": "@goodstate/sse-connector",
 	"version": "9.0.0",
-	"description": "Sync engine that keeps a store in sync with a server over server-sent events",
+	"description": "Server-sent events connector that keeps a store in sync with a server",
 	"keywords": [
 		"eventsource",
 		"local-first",
@@ -10,7 +10,7 @@
 		"sse",
 		"sync"
 	],
-	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/sse-sync#readme",
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector#readme",
 	"bugs": {
 		"url": "https://github.com/pchalupa/goodstate/issues"
 	},
@@ -19,14 +19,14 @@
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/pchalupa/goodstate.git",
-		"directory": "packages/sse-sync"
+		"directory": "packages/sse-connector"
 	},
 	"files": [
 		"dist"
 	],
 	"type": "module",
 	"exports": {
-		".": "./src/sse-sync.ts",
+		".": "./src/sse-connector.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
