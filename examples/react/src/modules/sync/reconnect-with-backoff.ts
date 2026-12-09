@@ -1,34 +1,64 @@
 import type { SyncEngine } from "@goodstate/sync-engine";
 
-/** Delays of `retryWithBackoff` in milliseconds. */
+/** Delays of `reconnectWithBackoff` in milliseconds. */
 export interface BackoffOptions {
 	initialDelay?: number;
 	maxDelay?: number;
 }
 
-/** Retries a disconnected engine after a jittered delay that doubles with each failed attempt until it connects. */
-export function retryWithBackoff(
+/**
+ * Reconnects an engine that disconnects or reports an error while connected, after a jittered delay that doubles with
+ * each failure. The delay starts over once a connection stays up for `maxDelay` without an error.
+ */
+export function reconnectWithBackoff(
 	engine: SyncEngine,
 	{ initialDelay = 1_000, maxDelay = 30_000 }: BackoffOptions = {},
 ): () => void {
-	let failedAttempts = 0;
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	let failures = 0;
+	let pending: ReturnType<typeof setTimeout> | undefined;
+	let settling: ReturnType<typeof setTimeout> | undefined;
 
-	const unsubscribe = engine.onStateChange((state) => {
-		clearTimeout(timer);
+	const cancel = () => {
+		clearTimeout(pending);
+		clearTimeout(settling);
+		pending = undefined;
+	};
 
-		if (state === "connected") failedAttempts = 0;
+	const schedule = () => {
+		clearTimeout(settling);
 
-		if (state === "disconnected") {
-			const ceiling = Math.min(maxDelay, initialDelay * 2 ** failedAttempts);
+		if (pending === undefined) {
+			const ceiling = Math.min(maxDelay, initialDelay * 2 ** failures);
 
-			failedAttempts += 1;
-			timer = setTimeout(() => engine.retry(), ceiling / 2 + (Math.random() * ceiling) / 2);
+			failures += 1;
+			pending = setTimeout(
+				() => {
+					pending = undefined;
+					engine.reconnect();
+				},
+				ceiling / 2 + (Math.random() * ceiling) / 2,
+			);
 		}
+	};
+
+	const unsubscribeFromState = engine.onStateChange((state) => {
+		if (state === "connecting") cancel();
+
+		if (state === "connected") {
+			settling = setTimeout(() => {
+				failures = 0;
+			}, maxDelay);
+		}
+
+		if (state === "disconnected") schedule();
+	});
+	const unsubscribeFromErrors = engine.onError(() => {
+		if (engine.connected) schedule();
 	});
 
 	return () => {
-		clearTimeout(timer);
-		unsubscribe();
+		cancel();
+		unsubscribeFromState();
+		unsubscribeFromErrors();
 	};
 }
