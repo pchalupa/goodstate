@@ -4,6 +4,7 @@ import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SsePushError } from "./errors/sse-push-error";
 import { SseConnector } from "./sse-connector";
 
 const schema = object({ tickets: array(object({ title: string() })), language: string() });
@@ -172,8 +173,9 @@ describe("SseConnector", () => {
 		const { syncEngineDidFail } = await connect();
 
 		await vi.waitFor(() => {
-			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(Error));
+			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.objectContaining({ name: "SsePushError", status: 500 }));
 		});
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toBeInstanceOf(SsePushError);
 	});
 
 	it("reports each failed push once", async () => {

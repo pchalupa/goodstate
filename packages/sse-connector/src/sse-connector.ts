@@ -2,6 +2,7 @@ import { assertPlainObject } from "@goodstate/guards/assert-plain-object";
 import { assertString } from "@goodstate/guards/assert-string";
 import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
 
+import { SsePushError } from "./errors/sse-push-error";
 import { EventStream } from "./event-stream";
 
 /**
@@ -17,6 +18,7 @@ export class SseConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	private readonly url: URL;
 	private stream: EventStream;
+	private signal?: AbortSignal;
 
 	constructor(url: URL) {
 		this.url = url;
@@ -37,7 +39,9 @@ export class SseConnector implements Connector {
 		};
 	}
 
+	/** Opens the stream and keeps `signal` for pushes, so closing the connection aborts the ones in flight. */
 	public async open(signal: AbortSignal): Promise<void> {
+		this.signal = signal;
 		await this.stream.open(signal);
 	}
 
@@ -50,8 +54,9 @@ export class SseConnector implements Connector {
 			method: "POST",
 			headers: { "Content-Type": "application/json", Accept: "application/json" },
 			body: JSON.stringify(entries),
+			signal: this.signal,
 		});
 
-		if (!response.ok) throw new Error(`Failed to push to ${this.url}`);
+		if (!response.ok) throw new SsePushError(this.url, response.status);
 	}
 }

@@ -27,11 +27,15 @@
 	"type": "module",
 	"exports": {
 		".": "./src/sse-connector.ts",
+		"./errors/sse-connector-error": "./src/errors/sse-connector-error.ts",
+		"./errors/sse-push-error": "./src/errors/sse-push-error.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./errors/sse-connector-error": "./dist/errors/sse-connector-error.js",
+			"./errors/sse-push-error": "./dist/errors/sse-push-error.js",
 			"./package.json": "./package.json"
 		}
 	},
