@@ -30,21 +30,22 @@ store.mutate((draft) => {
 Adopt the rest one package at a time. Add React hooks, persistence on the device, and sync with a server when you need them. `createStore` creates the same store and returns hooks bound to it.
 
 ```sh
-npm install @goodstate/react @goodstate/indexdb-sync @goodstate/sse-sync
+npm install @goodstate/react @goodstate/sync-engine @goodstate/indexdb-connector @goodstate/sse-connector
 ```
 
 ```ts
-import { IndexDbSync } from "@goodstate/indexdb-sync";
+import { IndexDbConnector } from "@goodstate/indexdb-connector";
 import { createStore } from "@goodstate/react";
 import { array, object, string } from "@goodstate/schema";
-import { SseSync } from "@goodstate/sse-sync";
+import { SseConnector } from "@goodstate/sse-connector";
+import { SyncEngine } from "@goodstate/sync-engine";
 
 const schema = object({ todos: array(object({ id: string(), title: string() })) });
 
 export const { store, useQuery, useMutation } = createStore(schema);
 
-const persistence = new IndexDbSync(store);
-const remote = new SseSync(store, new URL("https://example.com/sync"));
+const persistence = new SyncEngine(store, new IndexDbConnector("my-app"));
+const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
 
 remote.onError((error) => console.error(error));
 
@@ -52,10 +53,21 @@ persistence.connect();
 remote.connect();
 ```
 
-`IndexDbSync` saves the state on the device and `SseSync` syncs it with a server. Use either one or both. For small state, [`@goodstate/local-storage-sync`](packages/local-storage-sync) saves it to `localStorage` and shares it between tabs in one engine.
+Each `SyncEngine` links the store to one connector. `IndexDbConnector` saves the state on the device and `SseConnector` syncs it with a server. Use either one or both. For small state, [`@goodstate/local-storage-connector`](packages/local-storage-connector) saves it to `localStorage` and shares it between tabs. To write your own connector, see [`@goodstate/sync-engine`](packages/sync-engine#writing-a-connector).
 
 > [!NOTE]
 > Engines start idle, so you can add listeners before calling `connect()`.
+
+## Run a server
+
+A server is another replica with its own store. There is no server package. Add two routes to the backend you already have:
+
+- `GET` streams `store.encode().data` as the first server-sent event, then every change from `store.onChange`.
+- `POST` merges the pushed batch with `store.merge`.
+
+[`@goodstate/sse-connector`](packages/sse-connector#server-endpoints) describes these endpoints, and [`examples/server`](examples/server) serves them on [Hono](https://hono.dev). Changes the backend makes with `store.mutate` reach the clients too.
+
+To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
 
 ## How it works
 
@@ -64,6 +76,8 @@ The store carries all state on board, like a spacecraft that keeps flying withou
 ## Examples
 
 - [`examples/react`](examples/react) is a kanban board that works offline, syncs between tabs, and merges edits from other devices through a server.
-- [`examples/server`](examples/server) is the sync server the board and the Node examples connect to.
+- [`examples/server`](examples/server) is the sync server the other examples connect to. It runs in memory locally and on Upstash Redis on Vercel.
+- [`examples/astro`](examples/astro) lists the boards on an Astro page without a UI framework.
 - [`examples/node`](examples/node) watches this repository for `TODO` comments and adds them to the board as tickets over server-sent events.
-- [`examples/schema`](examples/schema) holds the schema both apps share.
+- [`examples/agent`](examples/agent) is an AI agent that reviews the descriptions of tickets assigned to it.
+- [`examples/schema`](examples/schema) holds the schema all the examples share.
