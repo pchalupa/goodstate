@@ -14,7 +14,9 @@
 	},
 	"dependencies": {
 		"@goodstate/guards": "workspace:^",
+		"@goodstate/redis-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
 		"@hono/node-server": "^2.1.9",
 		"@hono/vercel": "^1.0.1",
 		"@upstash/redis": "^1.41.0",

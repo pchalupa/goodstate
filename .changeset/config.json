@@ -14,6 +14,7 @@
 			"@goodstate/observable",
 			"@goodstate/react",
 			"@goodstate/react-devtools",
+			"@goodstate/redis-connector",
 			"@goodstate/schema",
 			"@goodstate/sse-connector",
 			"@goodstate/store",

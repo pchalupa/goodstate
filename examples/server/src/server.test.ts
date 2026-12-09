@@ -5,7 +5,6 @@ import { serve } from "@hono/node-server";
 import { schema } from "example-schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readFirstEvent } from "./read-first-event.js";
 import { createServer, type ServerOptions } from "./server.js";
 
 const url = "http://localhost/sync";
@@ -72,10 +71,19 @@ describe("createServer", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("Content-Type")).toBe("text/event-stream");
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
-		expect(await readFirstEvent(response)).toStrictEqual({
-			event: "entries",
-			data: JSON.parse(JSON.stringify(store.encode().data)),
+
+		const stream = readText(response);
+
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: entries");
 		});
+
+		const event = stream.read.text.split("\n\n")[0];
+		const data = event?.split("\ndata: ")[1];
+
+		expect(data).toBeDefined();
+		expect(JSON.parse(data ?? "null")).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
+		await stream.cancel();
 	});
 
 	it("streams a push to an open stream as the next event", async () => {
@@ -127,7 +135,12 @@ describe("createServer", () => {
 		const unsubscribe = vi.fn();
 
 		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
-		await readFirstEvent(await app.request(url));
+		const stream = readText(await app.request(url));
+
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: entries");
+		});
+		await stream.cancel();
 
 		await vi.waitFor(() => {
 			expect(unsubscribe).toHaveBeenCalledOnce();
