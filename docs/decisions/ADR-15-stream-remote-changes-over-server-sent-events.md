@@ -5,6 +5,8 @@ date: 2026-11-04
 
 # ADR-15: Stream remote changes over server-sent events
 
+Amended by [ADR-22](ADR-22-make-servers-merging-replicas.md), [ADR-23](ADR-23-put-a-transport-under-sync-engines.md) and [ADR-24](ADR-24-rework-the-sse-protocol.md): the server merges as a full replica, `SseSync` is replaced by `RemoteSync` over `SseTransport`, and the protocol moves to one URL with named `entries` events and one push per commit.
+
 Amended by [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md): when the browser closes the stream for good, `SseSync` disconnects and waits for the app to call `session.retry()`, instead of reopening after three seconds.
 
 ## Context

@@ -5,6 +5,8 @@ date: 2026-11-04
 
 # ADR-16: Give sync engines a connection lifecycle
 
+Amended by [ADR-23](ADR-23-put-a-transport-under-sync-engines.md): `push` takes one batch of entries per commit instead of one property.
+
 Amended by [ADR-18](ADR-18-expose-store-and-sync-engines-through-listener-methods.md): the lifecycle getters, `retry`, `detach`, `onStateChange` and `onError` live on the engine. `session` is protected and `syncEngineDidFail` is replaced by `onError`.
 
 Amended by [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md): `retry` leaves `disconnected` for a new attempt, `session.changes` notifies observers of every transition, and `session` is public.

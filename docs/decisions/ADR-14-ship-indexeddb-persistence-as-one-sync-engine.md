@@ -5,6 +5,8 @@ date: 2026-11-03
 
 # ADR-14: Ship IndexedDB persistence as one sync engine
 
+Amended by [ADR-27](ADR-27-compose-sync-engines-from-connectors.md): IndexedDB persistence ships as `IndexDbTransport` under a concrete `SyncEngine` instead of the `IndexDbSync` subclass.
+
 Amends [ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md).
 
 Amended by [ADR-16](ADR-16-give-sync-engines-a-connection-lifecycle.md): `IndexDbSync` reconnects when the database closes or fails to open, and `IndexDb` reports a closed database to its delegate.

@@ -5,6 +5,8 @@ date: 2026-10-04
 
 # ADR-09: Stamp times with a replica identity
 
+Amended by [ADR-21](ADR-21-keep-one-clock-per-process.md): every `Store` in a process shares one clock, and the identity is minted fresh on every start instead of being adopted from storage. `Time.setReplicaId` and `Time.getReplicaId` no longer exist.
+
 ## Context
 
 [`Time`](../../packages/time/src/time.ts) implements a Hybrid Logical Clock as a pair of physical milliseconds and a logical counter. Ordering two of those pairs is a partial order: when two replicas stamp the same instant and the same counter, neither is after the other.
