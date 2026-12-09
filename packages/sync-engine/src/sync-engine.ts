@@ -32,7 +32,9 @@ export class SyncEngine<Wire extends Connector = Connector> {
 
 		this.outbox.delegate = {
 			outboxWillSend: (entries) => this.connector.send(entries),
-			outboxDidFail: (error) => this.errors.notify(error),
+			outboxDidFail: (error) => {
+				if (this.connected) this.errors.notify(error);
+			},
 		};
 
 		this.session.delegate = {
@@ -178,8 +180,11 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * await redis.flush();
 	 */
 	public async flush(): Promise<void> {
-		if (this.connected) await this.outbox.flush();
-		else throw new SyncEngineNotConnectedError();
+		if (!this.connected) throw new SyncEngineNotConnectedError();
+
+		await this.outbox.flush();
+
+		if (!this.connected) throw new SyncEngineNotConnectedError();
 	}
 
 	/**

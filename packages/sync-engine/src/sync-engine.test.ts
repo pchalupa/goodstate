@@ -202,6 +202,7 @@ describe("SyncEngine", () => {
 				draft.language = "cs";
 			}),
 		).toThrow("ui bug");
+		await flush();
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ data: "cs" }) });
 	});
 
@@ -240,6 +241,7 @@ describe("SyncEngine", () => {
 			store.mutate((draft) => {
 				draft.language = language;
 			});
+			await flush();
 		}
 
 		expect(connector.send.mock.calls).toStrictEqual([[{ language: expect.objectContaining({ data: "cs" }) }]]);
@@ -264,6 +266,7 @@ describe("SyncEngine", () => {
 			draft.language = "cs";
 			draft.tickets.push({ title: "First" });
 		});
+		await flush();
 
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith({
 			tickets: expect.objectContaining({ key: "tickets" }),
@@ -293,6 +296,7 @@ describe("SyncEngine", () => {
 		store.mutate((draft) => {
 			draft.language = "en";
 		});
+		await flush();
 
 		expect(connector.send).toHaveBeenCalledTimes(2);
 		expect(connector.send).toHaveBeenNthCalledWith(2, {
@@ -332,6 +336,7 @@ describe("SyncEngine", () => {
 		createEngine(connector, store);
 		await flush();
 		connector.deliver(encodedLanguage("de"));
+		await flush();
 
 		expect(store.query((state) => state.language)).toBe("de");
 		expect(connector.send).toHaveBeenLastCalledWith({ language: expect.objectContaining({ data: "de" }) });
@@ -389,6 +394,7 @@ describe("SyncEngine", () => {
 		await flush();
 		connector.send.mockClear();
 		connector.reconnect();
+		await flush();
 
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith(store.encode().data);
 	});
@@ -420,7 +426,9 @@ describe("SyncEngine", () => {
 		store.mutate((draft) => {
 			draft.language = "cs";
 		});
+		await flush();
 		connector.reconnect();
+		await flush();
 
 		expect(connector.send).toHaveBeenCalledOnce();
 
@@ -446,6 +454,7 @@ describe("SyncEngine", () => {
 		store.mutate((draft) => {
 			draft.language = "cs";
 		});
+		await flush();
 		sync.reconnect();
 		await flush();
 
@@ -459,18 +468,21 @@ describe("SyncEngine", () => {
 		expect(sync.connected).toBe(true);
 	});
 
-	it("drops pending roots when the connection closes", async () => {
+	it("drops pending roots and doesn't report a batch that fails after the connection closes", async () => {
 		const pushing = deferred<void>();
 		const connector = new MemoryConnector();
 		const store = new Store(schema);
 		const sync = createEngine(connector, store);
+		const onError = vi.fn();
 
 		await flush();
+		sync.onError(onError);
 		connector.send.mockClear();
 		connector.send.mockReturnValueOnce(pushing.promise);
 		store.mutate((draft) => {
 			draft.language = "cs";
 		});
+		await flush();
 		store.mutate((draft) => {
 			draft.language = "en";
 		});
@@ -479,6 +491,7 @@ describe("SyncEngine", () => {
 		await flush();
 
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ data: "cs" }) });
+		expect(onError).not.toHaveBeenCalled();
 	});
 
 	it("pushes nothing for a reconnect before it connects", async () => {
@@ -626,6 +639,7 @@ describe("SyncEngine", () => {
 			store.mutate((draft) => {
 				draft.language = "en";
 			});
+			await flush();
 
 			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ data: "en" }) });
 		});
@@ -702,6 +716,7 @@ describe("SyncEngine", () => {
 
 			connector.send.mockClear();
 			change({ label: "", count: 2 });
+			await flush();
 
 			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ label: "", count: 2 });
 		});
@@ -718,6 +733,7 @@ describe("SyncEngine", () => {
 			connector.send.mockClear();
 			change(changes);
 			label = "second";
+			await flush();
 
 			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ label: "first" });
 		});
@@ -780,6 +796,7 @@ describe("SyncEngine", () => {
 			await flush();
 			connector.send.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 			setLanguage(store, "cs");
+			await flush();
 			setLanguage(store, "en");
 			void sync.flush().then(onFlushed);
 			first.resolve();
@@ -863,6 +880,7 @@ describe("SyncEngine", () => {
 			await flush();
 			connector.send.mockReturnValueOnce(sending.promise);
 			setLanguage(store, "cs");
+			await flush();
 			setLanguage(store, "en");
 
 			const flushed = sync.flush();
@@ -870,7 +888,7 @@ describe("SyncEngine", () => {
 			sync.dispose();
 			sending.resolve();
 
-			await expect(flushed).rejects.toThrow("Pending roots were cleared before they were delivered");
+			await expect(flushed).rejects.toThrow(SyncEngineNotConnectedError);
 		});
 
 		it("rejects when a reconnect replaces the connection before pending roots are delivered", async () => {
@@ -884,6 +902,7 @@ describe("SyncEngine", () => {
 			connector.send.mockReturnValueOnce(sending.promise);
 			connector.open.mockReturnValueOnce(opening.promise);
 			setLanguage(store, "cs");
+			await flush();
 			setLanguage(store, "en");
 
 			const flushed = sync.flush();
@@ -891,7 +910,7 @@ describe("SyncEngine", () => {
 			sync.reconnect();
 			sending.resolve();
 
-			await expect(flushed).rejects.toThrow("Pending roots were cleared before they were delivered");
+			await expect(flushed).rejects.toThrow(SyncEngineNotConnectedError);
 
 			opening.resolve();
 			await flush();

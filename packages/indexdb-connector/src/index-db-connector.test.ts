@@ -328,6 +328,7 @@ describe("SyncEngine with an IndexDbConnector", () => {
 			draft.language = "cs";
 			draft.tickets.push({ title: "First" });
 		});
+		await engine.flush();
 
 		expect(set).toHaveBeenCalledExactlyOnceWith({
 			tickets: expect.objectContaining({ key: "tickets" }),

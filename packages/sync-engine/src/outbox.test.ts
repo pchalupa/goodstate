@@ -30,18 +30,33 @@ const createOutbox = () => {
 };
 
 describe("Outbox", () => {
-	it("sends pushed entries as one batch right away", () => {
+	it("sends pushed entries as one batch on the next microtask", async () => {
 		const { outbox, outboxWillSend } = createOutbox();
 
 		outbox.push({ a: 1, b: 2 });
 
+		expect(outboxWillSend).not.toHaveBeenCalled();
+
+		await settle();
+
 		expect(outboxWillSend).toHaveBeenCalledExactlyOnceWith({ a: 1, b: 2 });
 	});
 
-	it("sends a root named __proto__ as an entry", () => {
+	it("sends pushes made in the same tick as one batch", async () => {
+		const { outbox, sent } = createOutbox();
+
+		outbox.push({ a: 1 });
+		outbox.push({ a: 2, b: 1 });
+		await settle();
+
+		expect(sent()).toStrictEqual([{ a: 2, b: 1 }]);
+	});
+
+	it("sends a root named __proto__ as an entry", async () => {
 		const { outbox, sent } = createOutbox();
 
 		outbox.push(Object.fromEntries([["__proto__", 1]]));
+		await settle();
 
 		expect(sent()).toStrictEqual([Object.fromEntries([["__proto__", 1]])]);
 	});
@@ -61,8 +76,10 @@ describe("Outbox", () => {
 
 		outboxWillSend.mockReturnValueOnce(sending.promise);
 		outbox.push({ a: 1 });
+		await settle();
 		outbox.push({ a: 2, b: 1 });
 		outbox.push({ a: 3 });
+		await settle();
 
 		expect(sent()).toStrictEqual([{ a: 1 }]);
 
@@ -83,6 +100,7 @@ describe("Outbox", () => {
 		expect(outboxDidFail).toHaveBeenCalledExactlyOnceWith(error);
 
 		outbox.push({ a: 2 });
+		await settle();
 
 		expect(sent()).toStrictEqual([
 			{ a: 1, b: 1 },
@@ -97,6 +115,7 @@ describe("Outbox", () => {
 
 		outboxWillSend.mockReturnValueOnce(sending.promise);
 		outbox.push({ a: 1, b: 1 });
+		await settle();
 		outbox.push({ a: 2 });
 		sending.reject(error);
 		await settle();
@@ -123,6 +142,7 @@ describe("Outbox", () => {
 		expect(outboxDidFail).toHaveBeenCalledExactlyOnceWith(error);
 
 		outbox.push({ b: 1 });
+		await settle();
 
 		expect(sent()).toStrictEqual([{ a: 1 }, { a: 1, b: 1 }]);
 	});
@@ -137,6 +157,7 @@ describe("Outbox", () => {
 			return sending.promise;
 		});
 		outbox.push({ a: 1 });
+		await settle();
 
 		expect(sent()).toStrictEqual([{ a: 1 }]);
 
@@ -146,40 +167,58 @@ describe("Outbox", () => {
 		expect(sent()).toStrictEqual([{ a: 1 }, { echo: 1 }]);
 	});
 
-	it("neither keeps nor reports a batch from before clear that fails", async () => {
+	it("keeps and reports a batch from before clear that fails", async () => {
 		const sending = deferred<void>();
 		const error = new Error("send failed");
-		const { outbox, outboxWillSend, outboxDidFail } = createOutbox();
+		const { outbox, outboxWillSend, outboxDidFail, sent } = createOutbox();
 
 		outboxWillSend.mockReturnValueOnce(sending.promise);
 		outbox.push({ a: 1 });
+		await settle();
 		outbox.clear();
 		sending.reject(error);
 		await settle();
 
-		expect(outboxDidFail).not.toHaveBeenCalled();
+		expect(outboxDidFail).toHaveBeenCalledExactlyOnceWith(error);
 		await expect(outbox.flush()).resolves.toBeUndefined();
-		expect(outboxWillSend).toHaveBeenCalledOnce();
+		expect(sent()).toStrictEqual([{ a: 1 }, { a: 1 }]);
 	});
 
-	it.each([
-		["fails", (sending: ReturnType<typeof deferred<void>>) => sending.reject(new Error("send failed"))],
-		["succeeds", (sending: ReturnType<typeof deferred<void>>) => sending.resolve()],
-	])("sends entries pushed after clear when the batch from before %s", async (_outcome, settleSending) => {
+	it("drops roots queued behind a batch in flight on clear", async () => {
 		const sending = deferred<void>();
 		const { outbox, outboxWillSend, sent } = createOutbox();
 
 		outboxWillSend.mockReturnValueOnce(sending.promise);
 		outbox.push({ a: 1 });
+		await settle();
+		outbox.push({ b: 1 });
+		outbox.clear();
+		sending.resolve();
+		await settle();
+
+		expect(sent()).toStrictEqual([{ a: 1 }]);
+	});
+
+	it.each([
+		["fails", (sending: ReturnType<typeof deferred<void>>) => sending.reject(new Error("send failed")), { b: 1, a: 1 }],
+		["succeeds", (sending: ReturnType<typeof deferred<void>>) => sending.resolve(), { b: 1 }],
+	])("sends entries pushed after clear when the batch from before %s", async (_outcome, settleSending, next) => {
+		const sending = deferred<void>();
+		const { outbox, outboxWillSend, sent } = createOutbox();
+
+		outboxWillSend.mockReturnValueOnce(sending.promise);
+		outbox.push({ a: 1 });
+		await settle();
 		outbox.clear();
 		outbox.push({ b: 1 });
+		await settle();
 
 		expect(sent()).toStrictEqual([{ a: 1 }]);
 
 		settleSending(sending);
 		await settle();
 
-		expect(sent()).toStrictEqual([{ a: 1 }, { b: 1 }]);
+		expect(sent()).toStrictEqual([{ a: 1 }, next]);
 	});
 
 	describe("flush", () => {
@@ -198,6 +237,7 @@ describe("Outbox", () => {
 			outboxWillSend.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 			outbox.push({ a: 1 });
 			void outbox.flush().then(onFlushed);
+			await settle();
 			outbox.push({ a: 2 });
 			first.resolve();
 			await settle();
@@ -209,25 +249,6 @@ describe("Outbox", () => {
 			await settle();
 
 			expect(onFlushed).toHaveBeenCalledOnce();
-		});
-
-		it.each([
-			["resolves", (sending: ReturnType<typeof deferred<void>>) => sending.resolve()],
-			["rejects", (sending: ReturnType<typeof deferred<void>>) => sending.reject(new Error("send failed"))],
-		])("rejects when clear drops roots it waits for and the batch in flight %s", async (_outcome, settleSending) => {
-			const sending = deferred<void>();
-			const { outbox, outboxWillSend } = createOutbox();
-
-			outboxWillSend.mockReturnValueOnce(sending.promise);
-			outbox.push({ a: 1 });
-			outbox.push({ b: 1 });
-
-			const flushed = outbox.flush();
-
-			outbox.clear();
-			settleSending(sending);
-
-			await expect(flushed).rejects.toThrow("Pending roots were cleared before they were delivered");
 		});
 
 		it("resends roots left from a failed batch", async () => {

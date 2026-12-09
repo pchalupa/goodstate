@@ -152,13 +152,13 @@ interface Replica {
 `connect()` runs these steps in order:
 
 1. `connector.open(signal, roots)` sets up the connection. The initial state it hands to `connectorDidReceive` is merged with one `merge` call.
-2. The engine is connected. It calls `connector.send(entries)` once with `encode().data`, then once for each change with the entries that change touched.
+2. The engine is connected. It calls `connector.send(entries)` with `encode().data`, then with the entries changed since, on the microtask after each change.
 
 `connector.close()` runs when the connection ends or the engine is disposed. The engine merges received entries keyed by name with one `merge` call and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
 
 If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state.
 
-The engine sends one batch at a time. Changes made while a batch is in flight go out together as the next batch, which keeps only the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch sent on a connection that has since closed is neither reported nor resent, because the next connection pushes the full state.
+The engine sends one batch at a time. Changes made in the same tick, or while a batch is in flight, go out together as the next batch, which keeps only the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch that fails while the engine isn't connected isn't reported. Its roots can still go out on the next connection, which is harmless because each entry is a root's full state.
 
 ### Waiting for the initial state
 
@@ -182,7 +182,7 @@ store.merge(entries);
 await sync.flush();
 ```
 
-`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. Every error the engine raises extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
+`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. Every error the engine raises extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
 
 ### Observing the connection
 

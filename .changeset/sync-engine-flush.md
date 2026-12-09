@@ -9,4 +9,4 @@ store.merge(entries);
 await sync.flush();
 ```
 
-It rejects when a batch fails and nothing newer is queued, when the connection closes before the pending roots are delivered, and right away with a `SyncEngineNotConnectedError` when the engine isn't connected. `SyncEngineNotConnectedError` extends `SyncEngineError`, the new base class of the engine's errors, and both are exported from `@goodstate/sync-engine/errors/*`.
+It rejects when a batch fails and nothing newer is queued, when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` when the engine isn't connected. `SyncEngineNotConnectedError` extends `SyncEngineError`, the new base class of the engine's errors, and both are exported from `@goodstate/sync-engine/errors/*`.

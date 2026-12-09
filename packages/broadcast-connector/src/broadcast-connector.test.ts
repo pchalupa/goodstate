@@ -190,6 +190,7 @@ describe("SyncEngine with a BroadcastConnector", () => {
 			draft.language = "cs";
 			draft.tickets.push({ title: "First" });
 		});
+		await sync.flush();
 
 		expect(postMessage).toHaveBeenCalledExactlyOnceWith({
 			type: "entries",
