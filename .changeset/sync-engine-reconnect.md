@@ -10,4 +10,4 @@ A connected engine closes its connector, opens it again, merges the initial stat
 addEventListener("online", () => remote.reconnect());
 ```
 
-The engine still only reports a rejected push. To recover from one, call `reconnect()` after a delay from `onError`, since reconnecting at once loops against a peer that rejects every push.
+A rejected push goes out again with the next change or `flush()`. When no later change comes, call `reconnect()` after a delay from `onError`, since reconnecting at once loops against a peer that rejects every push.

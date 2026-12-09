@@ -18,7 +18,7 @@ The new `@goodstate/sync-engine/connector` entry point exports the `Connector` a
 `SyncEngine` can no longer be extended: the `open`, `close`, `push` and `pull` hooks, `receive`, and the protected `session`, `errors` and `replica` are gone. Move a custom engine's code into a `Connector`:
 
 - `open(signal)` and `pull(name)` become `open(signal, roots)`, which reads every root and hands the saved state to `connectorDidReceive` in one batch before it resolves.
-- `push(entries)` becomes `send(entries)`, and `close()` stays `close()`.
+- `push(name, entry)` becomes `send(entries)`, which receives every changed root in one batch keyed by root name, and `close()` stays `close()`.
 - `this.receive(entries)` becomes `this.delegate?.connectorDidReceive(entries)`.
 - `this.session.drop()` becomes `this.delegate?.connectorDidClose()`.
 - `this.session.reopen()` becomes reloading the state, handing it to `connectorDidReceive`, then calling `this.delegate?.connectorDidReconnect()`.
@@ -31,8 +31,8 @@ class FileSync extends SyncEngine {
 	protected pull(name: string): Promise<unknown> {
 		return files.read(name);
 	}
-	protected async push(entries: Readonly<Record<string, unknown>>): Promise<void> {
-		for (const [name, entry] of Object.entries(entries)) await files.write(name, entry);
+	protected push(name: string, entry: unknown): Promise<void> {
+		return files.write(name, entry);
 	}
 }
 

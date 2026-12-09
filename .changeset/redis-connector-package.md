@@ -4,7 +4,7 @@
 
 New package with `RedisConnector`, a connector for a `SyncEngine` from `@goodstate/sync-engine` that lets several server instances serve one store, such as serverless functions.
 
-It persists the store in one Redis hash and publishes every write on a pub/sub channel of the same name. Other instances merge each write and may write and publish their resulting entries in response. When two instances write one root at once, the later write replaces the earlier one in Redis, and the overwritten instance writes the merged root back once it receives the other write.
+It persists the store in one Redis hash and publishes every write on a pub/sub channel of the same name. Other instances merge each write and may write and publish their resulting entries in response. The engine sends one batch at a time, so each instance's writes reach Redis in order. When two instances write one root at once, the later write replaces the earlier one in Redis, and the overwritten instance writes the merged root back once it receives the other write.
 
 ```ts
 import { RedisConnector } from "@goodstate/redis-connector";

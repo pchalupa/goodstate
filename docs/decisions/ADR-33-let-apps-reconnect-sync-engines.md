@@ -7,6 +7,8 @@ date: 2026-12-09
 
 Amends [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md) and [ADR-32](ADR-32-retry-the-example-remote-engine-with-backoff.md).
 
+Amended by [ADR-34](ADR-34-keep-undelivered-roots-pending-in-memory.md): the engine no longer skips a rejected push. Its roots go out with the next change or `flush()`, so `reconnect()` is needed only when no later change comes.
+
 ## Context
 
 [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md) leaves recovery to the app, which calls `retry()` on whatever signals it has. `retry()` only leaves `disconnected`, so an app can't act while the engine reports `connected`.

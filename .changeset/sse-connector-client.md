@@ -19,7 +19,7 @@ import { SyncEngine } from "@goodstate/sync-engine";
 const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
 ```
 
-The connector still reads the stream with `EventSource`. When `EventSource` reconnects a dropped stream by itself, the engine now pushes its full state again.
+The connector still reads the stream with `EventSource`. When `EventSource` reconnects a dropped stream by itself, the engine now pushes its full state again. Closing the connection aborts pushes in flight, so a stalled `POST` doesn't hold up the next connection.
 
 The protocol moves to one URL. Before, the client called `GET <url>/subscribe` for unnamed events and `POST <url>/push` per change. Now:
 
