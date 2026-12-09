@@ -11,7 +11,7 @@ import { Session, type SessionState } from "./session";
  * const remote = new SyncEngine(store, new SseConnector(new URL("/sync", location.origin)));
  *
  * remote.onError((error) => console.error(error));
- * addEventListener("online", () => remote.retry());
+ * addEventListener("online", () => remote.reconnect());
  * remote.connect();
  */
 export class SyncEngine<Wire extends Connector = Connector> {
@@ -98,6 +98,21 @@ export class SyncEngine<Wire extends Connector = Connector> {
 
 	public retry(): void {
 		this.session.retry();
+	}
+
+	/**
+	 * Replaces a connected or disconnected engine's connection with a new one, which merges the initial state and pushes
+	 * the full state. Does nothing while the engine is idle, connecting or disposed.
+	 *
+	 * @example
+	 * addEventListener("online", () => remote.reconnect());
+	 */
+	public reconnect(): void {
+		if (this.connected) {
+			this.session.reopen();
+		} else {
+			this.session.retry();
+		}
 	}
 
 	public dispose(): void {

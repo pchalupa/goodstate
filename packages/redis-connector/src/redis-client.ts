@@ -11,9 +11,11 @@ export interface RedisSubscription {
 	unsubscribe(): Promise<void>;
 }
 
-/** A Redis client that runs Lua scripts and publishes and subscribes, such as `@upstash/redis` created with `automaticDeserialization: false`. */
+/** A Redis client that reads and writes hashes and publishes and subscribes. */
 export interface RedisClient {
-	eval(script: string, keys: string[], args: string[]): Promise<unknown>;
+	/** Replies the hash as a flat `[field, value, ...]` array. */
+	hgetall(key: string): Promise<unknown>;
+	hset(key: string, values: Record<string, string>): Promise<unknown>;
 	publish(channel: string, message: string): Promise<unknown>;
 	subscribe(channel: string): RedisSubscription;
 }

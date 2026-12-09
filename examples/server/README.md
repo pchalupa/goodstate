@@ -17,12 +17,12 @@ This starts the server on http://localhost:3001/sync. The local server keeps the
 
 The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. On Vercel the store lives in [Upstash Redis](https://upstash.com/docs/redis/overall/getstarted). [`src/vercel-server.ts`](src/vercel-server.ts) puts a `RedisConnector` from [`@goodstate/redis-connector`](../../packages/redis-connector) under a `SyncEngine`:
 
-- It loads the stored state on the first request and writes every change back with compare-and-set. Each root is a field of one hash, next to a `<root>:version` field that counts its writes. When another instance wrote a root first, the connector merges the stored entry into the store and writes again.
-- After each write, it publishes the root on a Redis pub/sub channel of the same name, so the other instances merge it without writing it again.
+- It loads the stored state on the first request and writes every change back, with each root as a field of one hash.
+- After each write, it publishes the written roots on a Redis pub/sub channel of the same name, so the other instances merge them without writing them again. When two instances write one root at once and one overwrites the other, the overwritten instance writes the merged root back.
 - Every request reconnects the engine if it disconnected and waits for the stored state to finish loading before it's served. While Redis refuses the subscription, requests get a 500.
 - Streams end after 55 seconds (`maxStreamDuration`), under the function's 60-second `maxDuration`, and clients reconnect by themselves.
 
-Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys are new because the server stores entries with versions, which the old per-root values don't have. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
+Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys hold one hash per store. Their `<root>:version` fields are left over from an earlier version of the connector and are ignored. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
 
 ## Configuration
 

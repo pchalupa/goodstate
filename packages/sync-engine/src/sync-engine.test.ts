@@ -551,6 +551,65 @@ describe("SyncEngine", () => {
 		});
 	});
 
+	describe("reconnect", () => {
+		it("replaces a connected engine's connection, merges the initial state and pushes the full state", async () => {
+			const connector = new MemoryConnector();
+			const store = new Store(schema);
+			const sync = createEngine(connector, store);
+			const listener = vi.fn();
+
+			await sync.ready();
+			sync.onStateChange(listener);
+			connector.send.mockClear();
+			connector.open.mockImplementationOnce(async () => connector.deliver(encodedLanguage("cs")));
+			sync.reconnect();
+			await flush();
+
+			expect(listener.mock.calls).toStrictEqual([["connecting"], ["connected"]]);
+			expect(connector.close).toHaveBeenCalledOnce();
+			expect(connector.open).toHaveBeenCalledTimes(2);
+			expect(store.query((state) => state.language)).toBe("cs");
+			expect(connector.send).toHaveBeenCalledExactlyOnceWith(store.encode().data);
+		});
+
+		it("connects a disconnected engine again", async () => {
+			const connector = new MemoryConnector();
+			const sync = createEngine(connector);
+
+			await sync.ready();
+			connector.end();
+			sync.reconnect();
+			await sync.ready();
+
+			expect(connector.open).toHaveBeenCalledTimes(2);
+		});
+
+		it("does nothing while the engine is idle, connecting or disposed", async () => {
+			const opening = deferred<void>();
+			const connector = new MemoryConnector();
+			const sync = createEngine(connector, new Store(schema), false);
+
+			sync.reconnect();
+
+			expect(sync.idle).toBe(true);
+
+			connector.open.mockReturnValueOnce(opening.promise);
+			sync.connect();
+			sync.reconnect();
+			opening.resolve();
+			await flush();
+
+			expect(connector.open).toHaveBeenCalledOnce();
+			expect(sync.connected).toBe(true);
+
+			sync.dispose();
+			sync.reconnect();
+
+			expect(sync.disposed).toBe(true);
+			expect(connector.open).toHaveBeenCalledOnce();
+		});
+	});
+
 	describe("replicas", () => {
 		it("pushes the encoded state as one batch, then each change as one batch", async () => {
 			const connector = new MemoryConnector();

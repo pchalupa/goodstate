@@ -1,4 +1,4 @@
-import { MemoryRedis } from "@goodstate/redis-connector/memory-redis";
+import { MemoryRedis } from "@goodstate/redis-connector/tests/memory-redis";
 import { Store } from "@goodstate/store";
 import { schema } from "example-schema";
 import type { Hono } from "hono";
@@ -123,7 +123,6 @@ describe("createVercelServer", () => {
 		const error = vi.spyOn(logger, "error").mockReturnValue(undefined);
 
 		redis.set("board", "language", "{");
-		redis.set("board", "language:version", "1");
 
 		const response = await createVercelServer(redis, "board").request(url);
 
