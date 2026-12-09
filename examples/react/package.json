@@ -40,6 +40,7 @@
 	"devDependencies": {
 		"@babel/core": "catalog:",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/typescript-config": "workspace:^",
 		"@hono/node-server": "^2.1.9",
 		"@playwright/test": "^1.65.1",
 		"@rolldown/plugin-babel": "catalog:",

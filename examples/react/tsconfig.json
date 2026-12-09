@@ -1,12 +1,6 @@
 {
+	"extends": "@goodstate/typescript-config/react.json",
 	"compilerOptions": {
-		"strict": true,
-		"esModuleInterop": true,
-		"jsx": "react-jsx",
-		"target": "ES2022",
-		"module": "ES2022",
-		"moduleResolution": "Bundler",
-		"skipLibCheck": true,
 		"paths": {
 			"@/*": ["./src/*"]
 		}

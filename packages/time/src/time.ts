@@ -39,7 +39,7 @@ export class Time extends GlobalTime {
 	 * Returns the timestamp as a string
 	 * @example '2024-11-10T12:39:10.776Z+00002+9f1d0b07-7a3c-4d1e-9f52-6c2a4e8b1d30'
 	 */
-	public toString(): string {
+	public override toString(): string {
 		return this.cachedTimeString.ensure(() => {
 			const time = GlobalTime.toISOString(this.time);
 			const counter = this.counter.toString(16).padStart(COUNTER_DIGITS, "0");

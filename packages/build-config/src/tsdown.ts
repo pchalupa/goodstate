@@ -9,7 +9,7 @@ export function libraryConfig(entry: UserConfig["entry"]): UserConfig {
 		entry,
 		format: "esm",
 		platform: "neutral",
-		target: "es2022",
+		target: "es2024",
 		unbundle: true,
 		sourcemap: true,
 		dts: true,
