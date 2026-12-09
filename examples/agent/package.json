@@ -8,8 +8,9 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/sse-sync": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"ai": "^7.0.177",
 		"example-schema": "workspace:^",

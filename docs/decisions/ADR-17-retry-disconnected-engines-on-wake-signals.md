@@ -5,6 +5,10 @@ date: 2026-11-06
 
 # ADR-17: Retry disconnected engines on wake signals
 
+Amended by [ADR-33](ADR-33-let-apps-reconnect-sync-engines.md): `reconnect()` replaces a connected engine's connection as well, so apps can react to signals while the engine still reports `connected`.
+
+Amended by [ADR-32](ADR-32-retry-the-example-remote-engine-with-backoff.md): Firefox closes the stream for good on network errors, so the example app also retries on a backoff schedule and no longer retries on store changes.
+
 Amended by [ADR-18](ADR-18-expose-store-and-sync-engines-through-listener-methods.md): apps call `sync.retry()` and `sync.onStateChange(...)` instead of going through `session`.
 
 Amends [ADR-15](ADR-15-stream-remote-changes-over-server-sent-events.md) and [ADR-16](ADR-16-give-sync-engines-a-connection-lifecycle.md).

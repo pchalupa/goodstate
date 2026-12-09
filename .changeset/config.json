@@ -4,18 +4,19 @@
 	"commit": false,
 	"fixed": [
 		[
-			"@goodstate/broadcast-sync",
+			"@goodstate/broadcast-connector",
 			"@goodstate/cache",
 			"@goodstate/entities",
 			"@goodstate/guards",
 			"@goodstate/id",
-			"@goodstate/indexdb-sync",
-			"@goodstate/local-storage-sync",
+			"@goodstate/indexdb-connector",
+			"@goodstate/local-storage-connector",
 			"@goodstate/observable",
 			"@goodstate/react",
 			"@goodstate/react-devtools",
+			"@goodstate/redis-connector",
 			"@goodstate/schema",
-			"@goodstate/sse-sync",
+			"@goodstate/sse-connector",
 			"@goodstate/store",
 			"@goodstate/sync-engine",
 			"@goodstate/time"

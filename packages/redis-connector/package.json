@@ -1,0 +1,67 @@
+{
+	"name": "@goodstate/redis-connector",
+	"version": "9.0.0",
+	"description": "A connector that persists a store to Redis and keeps server instances in sync over pub/sub",
+	"keywords": [
+		"crdt",
+		"local-first",
+		"persistence",
+		"redis",
+		"serverless",
+		"sync",
+		"upstash"
+	],
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/redis-connector#readme",
+	"bugs": {
+		"url": "https://github.com/pchalupa/goodstate/issues"
+	},
+	"license": "MIT",
+	"author": "pchalupa <chalupa.petr93@gmail.com> (https://github.com/pchalupa)",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pchalupa/goodstate.git",
+		"directory": "packages/redis-connector"
+	},
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"exports": {
+		".": "./src/redis-connector.ts",
+		"./errors/redis-connector-error": "./src/errors/redis-connector-error.ts",
+		"./errors/redis-message-error": "./src/errors/redis-message-error.ts",
+		"./errors/redis-reply-error": "./src/errors/redis-reply-error.ts",
+		"./tests/memory-redis": "./tests/memory-redis.ts",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"exports": {
+			".": "./dist/index.js",
+			"./errors/redis-connector-error": "./dist/errors/redis-connector-error.js",
+			"./errors/redis-message-error": "./dist/errors/redis-message-error.js",
+			"./errors/redis-reply-error": "./dist/errors/redis-reply-error.js",
+			"./tests/memory-redis": "./dist/tests/memory-redis.js",
+			"./package.json": "./package.json"
+		}
+	},
+	"scripts": {
+		"build": "tsdown",
+		"ts:check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^",
+		"@goodstate/observable": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^"
+	},
+	"devDependencies": {
+		"@goodstate/build-config": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/typescript-config": "workspace:^",
+		"tsdown": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

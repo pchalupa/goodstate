@@ -9,8 +9,9 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/sse-sync": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
 		"example-schema": "workspace:^",
 		"pino": "^10.4.0",
 		"pino-pretty": "^13.2.0"

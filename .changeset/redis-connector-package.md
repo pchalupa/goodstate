@@ -1,0 +1,21 @@
+---
+"@goodstate/redis-connector": major
+---
+
+New package with `RedisConnector`, a connector for a `SyncEngine` from `@goodstate/sync-engine` that lets several server instances serve one store, such as serverless functions.
+
+It persists the store in one Redis hash and publishes every write on a pub/sub channel of the same name. Other instances merge each write and may write and publish their resulting entries in response. The engine sends one batch at a time, so each instance's writes reach Redis in order. When two instances write one root at once, the later write replaces the earlier one in Redis, and the overwritten instance writes the merged root back once it receives the other write.
+
+```ts
+import { RedisConnector } from "@goodstate/redis-connector";
+import { SyncEngine } from "@goodstate/sync-engine";
+import { Redis } from "@upstash/redis";
+
+const redis = Redis.fromEnv({ automaticDeserialization: false });
+const sync = new SyncEngine(store, new RedisConnector(redis, "board"));
+
+sync.connect();
+await sync.ready();
+```
+
+It takes a client in the shape of `@upstash/redis`. Errors it raises extend `RedisConnectorError`: `RedisReplyError` for a stored hash it can't read and `RedisMessageError` for a published message it can't read. `MemoryRedis` from `@goodstate/redis-connector/tests/memory-redis` stands in for Redis in tests.

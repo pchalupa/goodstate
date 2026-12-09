@@ -1,7 +1,7 @@
 {
 	"name": "@goodstate/sync-engine",
 	"version": "9.0.0",
-	"description": "Base class for sync engines",
+	"description": "Keeps a store in sync with storage, another tab or a server through a connector",
 	"keywords": [
 		"crdt",
 		"local-first",
@@ -26,12 +26,18 @@
 	"type": "module",
 	"exports": {
 		".": "./src/sync-engine.ts",
+		"./connector": "./src/connector.ts",
+		"./errors/sync-engine-error": "./src/errors/sync-engine-error.ts",
+		"./errors/sync-engine-not-connected-error": "./src/errors/sync-engine-not-connected-error.ts",
 		"./replica": "./src/replica.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./connector": "./dist/connector.js",
+			"./errors/sync-engine-error": "./dist/errors/sync-engine-error.js",
+			"./errors/sync-engine-not-connected-error": "./dist/errors/sync-engine-not-connected-error.js",
 			"./replica": "./dist/replica.js",
 			"./package.json": "./package.json"
 		}

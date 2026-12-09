@@ -30,7 +30,7 @@ describe("LWWMap", () => {
 			"item",
 		);
 
-		const copy = map.derive((field, name) => (name === "title" ? title : undefined));
+		const copy = map.derive((_field, name) => (name === "title" ? title : undefined));
 
 		expect(copy.key).toBe("item");
 		expect(copy.current).toStrictEqual({ title });

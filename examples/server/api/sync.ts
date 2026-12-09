@@ -1,17 +1,13 @@
 import { handle } from "@hono/vercel";
 import { Redis } from "@upstash/redis";
 
-import { createServer } from "../src/server.js";
-import { createRedisDatabase } from "../src/services/database/redis-database.js";
-import { createRedisEventBus } from "../src/services/database/redis-event-bus.js";
+import { createVercelServer } from "../src/vercel-server.js";
 
-const namespace = process.env.VERCEL_ENV === "preview" ? "goodstate-example-preview" : "goodstate-example";
+let namespace = "goodstate-example-v2";
 
-const redis = Redis.fromEnv({ automaticDeserialization: false });
+if (process.env.VERCEL_ENV === "preview") namespace = "goodstate-example-v2-preview";
 
-const server = createServer(createRedisDatabase(redis, namespace), createRedisEventBus(redis, namespace), {
-	streamDuration: 55_000,
-});
+const server = createVercelServer(Redis.fromEnv({ automaticDeserialization: false }), namespace);
 
 export const GET = handle(server);
 

@@ -41,7 +41,7 @@ export interface ReactStore<StoreSchema extends ObjectSchema<Record<string, Sche
  * @example
  * export const { store, useQuery, useMutation } = createStore(schema);
  *
- * new IndexDbSync(store, "my-app").connect();
+ * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
  */
 export function createStore<StoreSchema extends ObjectSchema<Record<string, Schema>>>(
 	schema: StoreSchema,

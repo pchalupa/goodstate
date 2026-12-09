@@ -1058,7 +1058,7 @@ describe("Store", () => {
 			remote.mutate((draft) => {
 				draft.language = "cs";
 			});
-			store.merge("language", remote.encode().data.language);
+			store.merge({ language: remote.encode().data.language });
 
 			expect(store.query((state) => state).language).toBe("cs");
 			expect(listener).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ key: "language" }) });
@@ -1071,7 +1071,7 @@ describe("Store", () => {
 			left.mutate((draft) => {
 				draft.tickets.push({ title: "A" }, { title: "B" }, { title: "C" }, { title: "D" });
 			});
-			right.merge("tickets", left.encode().data.tickets);
+			right.merge({ tickets: left.encode().data.tickets });
 			left.mutate((draft) => {
 				const [moved] = draft.tickets.splice(0, 1);
 
@@ -1086,8 +1086,8 @@ describe("Store", () => {
 			const leftData = left.encode().data.tickets;
 			const rightData = right.encode().data.tickets;
 
-			left.merge("tickets", rightData);
-			right.merge("tickets", leftData);
+			left.merge({ tickets: rightData });
+			right.merge({ tickets: leftData });
 
 			expect(left.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["D", "B", "C", "A"]);
 			expect(right.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["D", "B", "C", "A"]);
@@ -1097,19 +1097,55 @@ describe("Store", () => {
 			const store = new Store(object({ profile: object({ name: string(), score: number() }) }));
 			const listener = listen(store);
 
-			store.merge(
-				"profile",
-				new LWWMap(
+			store.merge({
+				profile: new LWWMap(
 					{ name: new LWWRegister("Ann", "name", Time.now()), score: new LWWRegister(5, "score", Time.now()) },
 					"profile",
 				).encode(),
-			);
+			});
 			expect(store.query((state) => state).profile).toStrictEqual({ name: "Ann", score: 5 });
 			expect(listener).toHaveBeenCalledOnce();
 		});
 
 		it("throws when merging a value that can't be decoded", () => {
-			expect(() => new Store(ticketsSchema).merge("language", { nope: true })).toThrow(EncodedEntityMalformedError);
+			expect(() => new Store(ticketsSchema).merge({ language: { nope: true } })).toThrow(EncodedEntityMalformedError);
+		});
+
+		it("merges a batch of fields in one change and notifies once", () => {
+			const remote = setup();
+			const store = new Store(assignedSchema);
+			const listener = listen(store);
+
+			remote.mutate((draft) => {
+				draft.language = "cs";
+			});
+			store.merge(remote.encode().data);
+
+			expect(store.query((state) => state)).toStrictEqual(remote.query((state) => state));
+			expect(listener).toHaveBeenCalledExactlyOnceWith({
+				tickets: expect.objectContaining({ key: "tickets" }),
+				language: expect.objectContaining({ key: "language" }),
+			});
+		});
+
+		it("merges nothing from a batch with an entry that can't be decoded", () => {
+			const store = new Store(ticketsSchema);
+			const before = store.query((state) => state);
+			const listener = listen(store);
+
+			expect(() =>
+				store.merge({ language: new LWWRegister("cs", "language", Time.now()).encode(), tickets: { nope: true } }),
+			).toThrow(EncodedEntityMalformedError);
+			expect(store.query((state) => state)).toBe(before);
+			expect(listener).not.toHaveBeenCalled();
+		});
+
+		it("ignores an unknown field even when its entry can't be decoded", () => {
+			const store = new Store(ticketsSchema);
+
+			store.merge({ missing: { nope: true }, language: new LWWRegister("cs", "language", Time.now()).encode() });
+
+			expect(store.query((state) => state).language).toBe("cs");
 		});
 
 		it("ignores a merge into an unknown or inherited field or with another field's value", () => {
@@ -1117,10 +1153,10 @@ describe("Store", () => {
 			const before = store.query((state) => state);
 			const listener = listen(store);
 
-			store.merge("missing", store.encode().data.language);
-			store.merge("constructor", new LWWRegister("x", "constructor", Time.now()).encode());
-			store.merge("language", store.encode().data.tickets);
-			store.merge("language", new LWWRegister("cs", "other", Time.now()).encode());
+			store.merge({ missing: store.encode().data.language });
+			store.merge({ constructor: new LWWRegister("x", "constructor", Time.now()).encode() });
+			store.merge({ language: store.encode().data.tickets });
+			store.merge({ language: new LWWRegister("cs", "other", Time.now()).encode() });
 
 			expect(listener).not.toHaveBeenCalled();
 			expect(store.query((state) => state)).toBe(before);
@@ -1135,7 +1171,7 @@ describe("Store", () => {
 			});
 			const listener = listen(store);
 
-			store.merge("language", new LWWRegister("de", "language", older).encode());
+			store.merge({ language: new LWWRegister("de", "language", older).encode() });
 			expect(store.query((state) => state).language).toBe("cs");
 			expect(listener).not.toHaveBeenCalled();
 		});
@@ -1145,7 +1181,7 @@ describe("Store", () => {
 			const remote = new RGA([new LWWMap({}, "item")], "tickets");
 			const now = vi.spyOn(Time, "now");
 
-			store.merge("tickets", remote.encode());
+			store.merge({ tickets: remote.encode() });
 
 			expect(store.query((state) => state).tickets).toStrictEqual([{ title: "", assignee: { name: "" } }]);
 			expect(now).not.toHaveBeenCalled();
@@ -1158,7 +1194,7 @@ describe("Store", () => {
 			store.mutate((draft) => {
 				draft.tickets = draft.tickets.filter((item) => item.title !== "First");
 			});
-			store.merge("tickets", stale);
+			store.merge({ tickets: stale });
 
 			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second"]);
 		});
@@ -1167,11 +1203,11 @@ describe("Store", () => {
 			const remote = setup();
 			const store = new Store(assignedSchema);
 
-			store.merge("tickets", remote.encode().data.tickets);
+			store.merge({ tickets: remote.encode().data.tickets });
 			remote.mutate((draft) => {
 				draft.tickets = draft.tickets.filter((item) => item.title !== "First");
 			});
-			store.merge("tickets", remote.encode().data.tickets);
+			store.merge({ tickets: remote.encode().data.tickets });
 
 			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second"]);
 		});
@@ -1187,7 +1223,7 @@ describe("Store", () => {
 				older.mutate((draft) => {
 					draft.tickets.push({ title: "Old" });
 				});
-				store.merge("tickets", older.encode().data.tickets);
+				store.merge({ tickets: older.encode().data.tickets });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "Old", comments: [] }]);
 			});
@@ -1201,7 +1237,7 @@ describe("Store", () => {
 				older.mutate((draft) => {
 					draft.tickets.push({ title: "Old", comments: [{ body: "Hi" }] });
 				});
-				store.merge("tickets", older.encode().data.tickets);
+				store.merge({ tickets: older.encode().data.tickets });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([
 					{ title: "Old", comments: [{ body: "Hi", author: "" }] },
@@ -1217,7 +1253,7 @@ describe("Store", () => {
 				newer.mutate((draft) => {
 					draft.tickets.push({ title: "New", comments: [], priority: 2 });
 				});
-				store.merge("tickets", newer.encode().data.tickets);
+				store.merge({ tickets: newer.encode().data.tickets });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "New", comments: [] }]);
 			});
@@ -1229,7 +1265,7 @@ describe("Store", () => {
 				older.mutate((draft) => {
 					draft.tickets.push({ title: "First", comments: "none" }, { title: "Second", comments: "none" });
 				});
-				store.merge("tickets", older.encode().data.tickets);
+				store.merge({ tickets: older.encode().data.tickets });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([
 					{ title: "First", comments: [] },
@@ -1246,8 +1282,8 @@ describe("Store", () => {
 				);
 				const stale = new LWWMap({ title: new LWWRegister("Stale", "title", older) }, "t1");
 
-				store.merge("tickets", new RGA([item], "tickets").encode());
-				store.merge("tickets", new RGA([stale], "tickets").encode());
+				store.merge({ tickets: new RGA([item], "tickets").encode() });
+				store.merge({ tickets: new RGA([stale], "tickets").encode() });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([
 					{ title: "New", comments: [{ body: "Hi", author: "Ann" }] },
@@ -1263,7 +1299,7 @@ describe("Store", () => {
 					"t1",
 				);
 
-				store.merge("tickets", new RGA([item], "tickets").encode());
+				store.merge({ tickets: new RGA([item], "tickets").encode() });
 
 				return store;
 			};
@@ -1276,7 +1312,7 @@ describe("Store", () => {
 				const before = store.query((state) => state);
 				const listener = listen(store);
 
-				expect(() => store.merge(name, entity.encode())).not.toThrow();
+				expect(() => store.merge({ [name]: entity.encode() })).not.toThrow();
 				expect(store.query((state) => state)).toBe(before);
 				expect(listener).not.toHaveBeenCalled();
 			});
@@ -1301,9 +1337,9 @@ describe("Store", () => {
 					"t1",
 				);
 
-				store.merge("tickets", new RGA([first], "tickets").encode());
+				store.merge({ tickets: new RGA([first], "tickets").encode() });
 
-				expect(() => store.merge("tickets", new RGA([second], "tickets").encode())).not.toThrow();
+				expect(() => store.merge({ tickets: new RGA([second], "tickets").encode() })).not.toThrow();
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "B", note: "m" }]);
 				expect(listener).toHaveBeenCalledTimes(2);
 			});
@@ -1311,7 +1347,7 @@ describe("Store", () => {
 			it("drops new list items of another kind", () => {
 				const store = new Store(assignedSchema);
 
-				store.merge("tickets", new RGA([new LWWRegister("oops", "r1", Time.now())], "tickets").encode());
+				store.merge({ tickets: new RGA([new LWWRegister("oops", "r1", Time.now())], "tickets").encode() });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([]);
 			});
@@ -1320,7 +1356,7 @@ describe("Store", () => {
 				const store = setupLocalItem();
 
 				expect(() =>
-					store.merge("tickets", new RGA([new LWWRegister("oops", "t1", Time.now())], "tickets").encode()),
+					store.merge({ tickets: new RGA([new LWWRegister("oops", "t1", Time.now())], "tickets").encode() }),
 				).not.toThrow();
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "Local", assignee: { name: "Ann" } }]);
 			});
@@ -1336,7 +1372,7 @@ describe("Store", () => {
 					"t1",
 				);
 
-				store.merge("tickets", new RGA([remote], "tickets").encode());
+				store.merge({ tickets: new RGA([remote], "tickets").encode() });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "Renamed", assignee: { name: "Ann" } }]);
 				expect(listener).toHaveBeenCalledOnce();

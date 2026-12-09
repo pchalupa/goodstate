@@ -1,0 +1,292 @@
+import { once } from "node:events";
+
+import { Store } from "@goodstate/store";
+import { serve } from "@hono/node-server";
+import { schema } from "example-schema";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createServer, type ServerOptions } from "./server.js";
+
+const url = "http://localhost/sync";
+
+const createApp = (options?: ServerOptions) => {
+	const store = new Store(schema);
+
+	return { store, app: createServer(store, options) };
+};
+
+type App = ReturnType<typeof createApp>["app"];
+
+const encodedLanguage = (language: "en" | "cs") => {
+	const source = new Store(schema);
+
+	source.mutate((draft) => {
+		draft.language = language;
+	});
+
+	return { language: source.encode().data.language };
+};
+
+const push = (app: App, body: string) =>
+	app.request(url, {
+		method: "POST",
+		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
+		body,
+	});
+
+/** Collects the text of a stream until it ends. */
+const readText = (response: Response) => {
+	const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+	const read = { text: "" };
+	const reading = (async () => {
+		if (!reader) return;
+
+		while (true) {
+			const { done, value } = await reader.read();
+
+			if (done) break;
+
+			read.text += value;
+		}
+	})();
+
+	return { read, reading, cancel: () => reader?.cancel() };
+};
+
+describe("createServer", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
+	it("streams the full state as the first event", async () => {
+		const { store, app } = createApp();
+
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		const response = await app.request(url, { headers: { Origin: "http://localhost:3000" } });
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Content-Type")).toBe("text/event-stream");
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+		const stream = readText(response);
+
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: entries");
+		});
+
+		const event = stream.read.text.split("\n\n")[0];
+		const data = event?.split("\ndata: ")[1];
+
+		expect(data).toBeDefined();
+		expect(JSON.parse(data ?? "null")).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
+		await stream.cancel();
+	});
+
+	it("streams a push to an open stream as the next event", async () => {
+		const { app } = createApp();
+		const stream = readText(await app.request(url));
+		const events = () => stream.read.text.split("\n\n").filter((event) => event.startsWith("event: entries"));
+
+		await vi.waitFor(() => {
+			expect(events()).toHaveLength(1);
+		});
+		await push(app, JSON.stringify(encodedLanguage("cs")));
+
+		await vi.waitFor(() => {
+			expect(events()).toHaveLength(2);
+		});
+		expect(events()[1]).toContain('"cs"');
+
+		await stream.cancel();
+	});
+
+	it("sends a heartbeat every 5 s", async () => {
+		vi.useFakeTimers();
+
+		const { app } = createApp();
+		const stream = readText(await app.request(url));
+
+		await vi.advanceTimersByTimeAsync(4_999);
+
+		expect(stream.read.text).not.toContain(": ping");
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(stream.read.text).toContain(": ping\n\n");
+
+		await stream.cancel();
+	});
+
+	it("ends a stream at its maximum duration", async () => {
+		const { app } = createApp({ maxStreamDuration: 20 });
+		const stream = readText(await app.request(url));
+
+		await stream.reading;
+
+		expect(stream.read.text).toContain("event: entries");
+	});
+
+	it("stops listening to the store once the client cancels the stream", async () => {
+		const { store, app } = createApp();
+		const unsubscribe = vi.fn();
+
+		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+		const stream = readText(await app.request(url));
+
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: entries");
+		});
+		await stream.cancel();
+
+		await vi.waitFor(() => {
+			expect(unsubscribe).toHaveBeenCalledOnce();
+		});
+	});
+
+	it("stops listening to the store once the request aborts", async () => {
+		const { store, app } = createApp();
+		const unsubscribe = vi.fn();
+		const controller = new AbortController();
+
+		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+		await app.request(url, { signal: controller.signal });
+
+		expect(unsubscribe).not.toHaveBeenCalled();
+
+		controller.abort();
+
+		await vi.waitFor(() => {
+			expect(unsubscribe).toHaveBeenCalledOnce();
+		});
+	});
+
+	it("stops listening to the store once the HTTP server closes its connections", async () => {
+		const { store, app } = createApp();
+		const unsubscribe = vi.fn();
+
+		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+
+		const server = serve({ fetch: app.fetch, port: 0, hostname: "127.0.0.1" });
+
+		await once(server, "listening");
+
+		const address = server.address();
+
+		if (!address || typeof address === "string") throw new Error("The server has no port.");
+
+		const stream = readText(await fetch(`http://127.0.0.1:${address.port}/sync`));
+		const ended = stream.reading.catch(() => undefined);
+
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: entries");
+		});
+
+		const closed = once(server, "close");
+
+		server.close();
+
+		if ("closeAllConnections" in server) server.closeAllConnections();
+
+		await Promise.all([closed, ended]);
+		await vi.waitFor(() => {
+			expect(unsubscribe).toHaveBeenCalledOnce();
+		});
+	});
+
+	it("merges a push into the store", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
+
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(store.query((state) => state.language)).toBe("cs");
+	});
+
+	it.each([
+		["isn't JSON", "nope"],
+		["isn't an object", "[1]"],
+		["has an entry that doesn't decode", JSON.stringify({ language: "garbage" })],
+	])("answers 400 with an error when a push %s", async (_reason, body) => {
+		const { store, app } = createApp();
+		const response = await push(app, body);
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("answers a CORS preflight", async () => {
+		const { app } = createApp();
+
+		const response = await app.request(url, {
+			method: "OPTIONS",
+			headers: {
+				Origin: "http://localhost:3000",
+				"Access-Control-Request-Method": "POST",
+				"Access-Control-Request-Headers": "Content-Type",
+			},
+		});
+
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
+		expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+		expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Content-Type");
+	});
+
+	it("waits for ready before it serves a request", async () => {
+		let resolve = () => {};
+		const ready = new Promise<void>((settle) => {
+			resolve = settle;
+		});
+		const { app } = createApp({ ready: () => ready });
+		let answered = false;
+
+		const response = Promise.resolve(push(app, JSON.stringify(encodedLanguage("cs")))).finally(() => {
+			answered = true;
+		});
+
+		await new Promise((settle) => setTimeout(settle, 10));
+
+		expect(answered).toBe(false);
+
+		resolve();
+
+		expect((await response).status).toBe(204);
+	});
+
+	it("answers a push once the merged state is flushed", async () => {
+		let resolve = () => {};
+		const flushed = new Promise<void>((settle) => {
+			resolve = settle;
+		});
+		const { store, app } = createApp({ flush: () => flushed });
+		let answered = false;
+
+		const response = Promise.resolve(push(app, JSON.stringify(encodedLanguage("cs")))).finally(() => {
+			answered = true;
+		});
+
+		await new Promise((settle) => setTimeout(settle, 10));
+
+		expect(store.query((state) => state.language)).toBe("cs");
+		expect(answered).toBe(false);
+
+		resolve();
+
+		expect((await response).status).toBe(204);
+	});
+
+	it("answers 503 with an error when the merged state can't be flushed", async () => {
+		const { app } = createApp({ flush: () => Promise.reject(new Error("Redis is unreachable.")) });
+
+		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toStrictEqual({ error: "Error: Redis is unreachable." });
+	});
+});

@@ -48,3 +48,15 @@ test("keeps changes from a device while it is offline", async ({ page, openDevic
 	await expect(tablet.getByRole("link", { name: /While away/ })).toBeVisible();
 	await expect(phone.getByRole("link", { name: /While away/ })).toHaveCount(0);
 });
+
+test("pushes changes a device made while its pushes failed", async ({ page, openDevice }) => {
+	const phone = await openDevice({ passkeysFrom: page, signedIn: true });
+
+	await createBoard(page, "Goodstate");
+	await openBoard(phone, "Goodstate");
+	await page.route("http://localhost:3002/**", (route) => route.abort());
+	await createTicket(page, "While throttled");
+	await page.unroute("http://localhost:3002/**");
+
+	await expect(phone.getByRole("link", { name: /While throttled/ })).toBeVisible({ timeout: 10_000 });
+});

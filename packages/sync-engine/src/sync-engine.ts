@@ -1,42 +1,47 @@
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 
+import type { Entries, Connector } from "./connector";
+import { SyncEngineNotConnectedError } from "./errors/sync-engine-not-connected-error";
+import { Outbox } from "./outbox";
 import type { Replica } from "./replica";
 import { Session, type SessionState } from "./session";
 
 /**
- * Base class for sync engines.
+ * Keeps a replica in sync with storage, another tab or a remote peer through a `Connector`.
  *
  * @example
- * const remote = new SseSync(store, new URL("/sync", location.origin));
+ * const remote = new SyncEngine(store, new SseConnector(new URL("/sync", location.origin)));
  *
  * remote.onError((error) => console.error(error));
- * addEventListener("online", () => remote.retry());
+ * addEventListener("online", () => remote.reconnect());
  * remote.connect();
  */
-export abstract class SyncEngine {
-	protected readonly session: Session = new Session();
-	protected readonly errors: Observable<[unknown]> = new Observable();
-	protected readonly replica: Replica;
+export class SyncEngine<Wire extends Connector = Connector> {
+	/** The connector this engine drives, typed as the one passed to the constructor. */
+	public readonly connector: Wire;
+	private outbox: Outbox = new Outbox();
+	private session: Session = new Session();
+	private errors: Observable<[unknown]> = new Observable();
+	private replica: Replica;
 
-	constructor(replica: Replica) {
+	constructor(replica: Replica, connector: Wire) {
 		this.replica = replica;
+		this.connector = connector;
 
-		let unsubscribeFromReplicaChanges: () => void | undefined;
+		let unsubscribeFromReplicaChanges: Unsubscribe;
+
+		this.outbox.delegate = {
+			outboxWillSend: (entries) => this.connector.send(entries),
+			outboxDidFail: (error) => {
+				if (this.connected) this.errors.notify(error);
+			},
+		};
 
 		this.session.delegate = {
-			sessionOpen: async (_session, signal) => {
+			sessionWillOpen: async (signal) => {
 				try {
-					await this.open(signal);
-
-					if (!signal.aborted && this.pull) {
-						for (const name in this.replica.schema.properties) {
-							const value = await this.pull(name);
-
-							if (signal.aborted) break;
-
-							if (value !== undefined) this.replica.merge(name, value);
-						}
-					}
+					// TODO: There could be method on schema to return its keys
+					await this.connector.open(signal, Object.keys(this.replica.schema.properties));
 				} catch (error) {
 					if (!signal.aborted) {
 						this.errors.notify(error);
@@ -45,14 +50,32 @@ export abstract class SyncEngine {
 				}
 			},
 			sessionDidConnect: () => {
-				void this.send(this.replica.encode().data);
+				this.outbox.push(this.replica.encode().data);
 
-				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => void this.send(changes));
+				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => this.outbox.push(changes));
 			},
-			sessionClose: () => {
+			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
-				this.close();
+				this.outbox.clear();
+				this.connector.close();
 			},
+		};
+
+		this.connector.delegate = {
+			connectorDidReceive: (entries) => {
+				if (this.connecting || this.connected) {
+					try {
+						this.merge(entries);
+					} catch (error) {
+						this.errors.notify(error);
+					}
+				}
+			},
+			connectorDidReconnect: () => {
+				if (this.connected) this.outbox.push(this.replica.encode().data);
+			},
+			connectorDidFail: (error) => this.errors.notify(error),
+			connectorDidClose: () => this.session.drop(),
 		};
 	}
 
@@ -86,6 +109,21 @@ export abstract class SyncEngine {
 
 	public retry(): void {
 		this.session.retry();
+	}
+
+	/**
+	 * Replaces a connected or disconnected engine's connection with a new one, which merges the initial state and pushes
+	 * the full state. Does nothing while the engine is idle, connecting or disposed.
+	 *
+	 * @example
+	 * addEventListener("online", () => remote.reconnect());
+	 */
+	public reconnect(): void {
+		if (this.connected) {
+			this.session.reopen();
+		} else {
+			this.session.retry();
+		}
 	}
 
 	public dispose(): void {
@@ -134,6 +172,22 @@ export abstract class SyncEngine {
 	}
 
 	/**
+	 * Resolves once every pending root has been delivered, resending roots from a failed batch. Rejects when a batch
+	 * fails and nothing newer is queued, or with `SyncEngineNotConnectedError` when the engine isn't connected.
+	 *
+	 * @example
+	 * store.merge(entries);
+	 * await redis.flush();
+	 */
+	public async flush(): Promise<void> {
+		if (!this.connected) throw new SyncEngineNotConnectedError();
+
+		await this.outbox.flush();
+
+		if (!this.connected) throw new SyncEngineNotConnectedError();
+	}
+
+	/**
 	 * @example
 	 * remote.onStateChange((state) => {
 	 * 	if (state === "disconnected") setTimeout(() => remote.retry(), 5_000);
@@ -147,32 +201,14 @@ export abstract class SyncEngine {
 		return this.errors.subscribe(listener);
 	}
 
-	protected abstract open(signal: AbortSignal): Promise<void>;
+	/** Merges the received entries the schema declares in one change. */
+	private merge(entries: Entries): void {
+		const known: Record<string, unknown> = {};
 
-	protected abstract close(): void;
-
-	protected pull?(name: string): Promise<unknown>;
-
-	protected abstract push(name: string, entry: unknown): Promise<void>;
-
-	/** Merges received entries. Unknown names are ignored. */
-	protected receive(entries: Record<string, unknown>): void {
-		for (const name in this.replica.schema.properties) {
-			if (Object.hasOwn(entries, name)) {
-				this.replica.merge(name, entries[name]);
-			}
+		for (const name of Object.keys(this.replica.schema.properties)) {
+			if (Object.hasOwn(entries, name)) known[name] = entries[name];
 		}
-	}
 
-	private async send(entries: Readonly<Record<string, unknown>>): Promise<void> {
-		await Promise.all(
-			Object.entries(entries).map(async ([name, entry]) => {
-				try {
-					await this.push(name, entry);
-				} catch (error) {
-					this.errors.notify(error);
-				}
-			}),
-		);
+		if (Object.keys(known).length > 0) this.replica.merge(known);
 	}
 }

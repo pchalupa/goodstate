@@ -41,16 +41,18 @@ unsubscribe();
 
 ### Merging replicas
 
-Each store that uses the same schema is a replica. `encode()` returns the whole state as one entry per top-level property under `data`, and `merge(name, entry)` merges one of those entries into another replica. Entries are plain JSON, so they can be sent over any transport. To bring two replicas up to date with each other, merge each one's entries into the other:
+Each store that uses the same schema is a replica. `encode()` returns the whole state as one entry per top-level property under `data`, and `merge(entries)` merges any set of those entries, keyed by property name, into another replica. Entries are plain JSON, so they can be sent over any transport. To bring two replicas up to date with each other, merge each one's entries into the other:
 
 ```ts
 const fromFirst = first.encode().data;
 const fromSecond = second.encode().data;
 
-for (const [name, entry] of Object.entries(fromSecond)) first.merge(name, entry);
-for (const [name, entry] of Object.entries(fromFirst)) second.merge(name, entry);
+first.merge(fromSecond);
+second.merge(fromFirst);
 ```
+
+`merge` applies the whole batch as one change, so `onChange` listeners hear about it once. It decodes every entry before it applies any, so an entry that can't be decoded throws and leaves the store unchanged. Names the schema doesn't declare are ignored.
 
 When both replicas write the same value, the later write wins. Arrays merge as a union keyed by item. An item one replica added appears on both, an item one replica removed stays removed, and the order of items converges across replicas. When replicas use different schemas, fields the local schema doesn't declare are dropped, a value that changed between an object, an array and a single value keeps its local value, and array items that changed the same way are skipped.
 
-To keep a store in sync continuously, use a sync engine such as [`@goodstate/broadcast-sync`](https://github.com/pchalupa/goodstate/tree/main/packages/broadcast-sync) or [`@goodstate/sse-sync`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-sync), or extend [`@goodstate/sync-engine`](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine).
+To keep a store in sync continuously, use a sync engine such as [`@goodstate/broadcast-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/broadcast-connector) or [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector), or write a connector for [`@goodstate/sync-engine`](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine).

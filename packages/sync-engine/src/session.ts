@@ -7,9 +7,9 @@ export type SessionState = "idle" | "connecting" | "connected" | "disconnected" 
 export type SessionEvent = "connect" | "succeed" | "fail" | "drop" | "reopen" | "retry" | "dispose";
 
 export interface SessionDelegate {
-	sessionOpen(session: Session, signal: AbortSignal): Promise<void>;
-	sessionClose(session: Session): void;
-	sessionDidConnect(session: Session): void;
+	sessionWillOpen(signal: AbortSignal): Promise<void>;
+	sessionDidClose(): void;
+	sessionDidConnect(): void;
 }
 
 /**
@@ -72,7 +72,7 @@ export class Session implements Delegatable<SessionDelegate> {
 
 		this.controller = controller;
 
-		Promise.resolve(this.delegate?.sessionOpen(this, controller.signal))
+		Promise.resolve(this.delegate?.sessionWillOpen(controller.signal))
 			.then(() => controller.signal.aborted || this.dispatch("succeed"))
 			.catch(() => controller.signal.aborted || this.dispatch("fail"));
 	}
@@ -81,7 +81,7 @@ export class Session implements Delegatable<SessionDelegate> {
 		if (this.controller) {
 			this.controller.abort();
 			this.controller = undefined;
-			this.delegate?.sessionClose(this);
+			this.delegate?.sessionDidClose();
 		}
 	}
 
@@ -103,7 +103,7 @@ export class Session implements Delegatable<SessionDelegate> {
 								this.open();
 								break;
 							case "connected":
-								this.delegate?.sessionDidConnect(this);
+								this.delegate?.sessionDidConnect();
 								break;
 							default:
 								this.close();

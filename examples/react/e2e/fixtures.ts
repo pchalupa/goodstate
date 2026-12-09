@@ -1,10 +1,10 @@
 import { once } from "node:events";
 import { createConnection, createServer as createTcpServer, type Socket } from "node:net";
 
+import { Store } from "@goodstate/store";
 import { serve } from "@hono/node-server";
 import { test as base, type BrowserContext, type CDPSession, expect, type Locator, type Page } from "@playwright/test";
-import { createMemoryDatabase } from "example-server/memory-database";
-import { createMemoryEventBus } from "example-server/memory-event-bus";
+import { schema } from "example-schema";
 import { createServer } from "example-server/server";
 
 export { expect, type Page } from "@playwright/test";
@@ -28,7 +28,7 @@ export const test = base.extend<{ signedIn: boolean; remote: { port: number }; o
 	signedIn: [true, { option: true }],
 	remote: async ({ browserName: _browserName }, use) => {
 		const server = serve({
-			fetch: createServer(createMemoryDatabase(), createMemoryEventBus()).fetch,
+			fetch: createServer(new Store(schema)).fetch,
 			port: 0,
 			hostname: "127.0.0.1",
 		});

@@ -5,6 +5,8 @@ date: 2026-11-28
 
 # ADR-20: Ship localStorage persistence as one sync engine
 
+Amended by [ADR-27](ADR-27-compose-sync-engines-from-connectors.md): `localStorage` persistence ships as `LocalStorageTransport` under a concrete `SyncEngine` instead of the `LocalStorageSync` subclass.
+
 ## Context
 
 [ADR-14](ADR-14-ship-indexeddb-persistence-as-one-sync-engine.md) settled that a new storage backend is a new engine package built on [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts), with the engine and its storage code shipped together. The [`@goodstate/sync-engine` README](../../packages/sync-engine/README.md) already uses a `localStorage` engine as its teaching example, but no package ships one.
