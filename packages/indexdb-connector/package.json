@@ -26,11 +26,15 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index-db-connector.ts",
+		"./errors/index-db-connector-error": "./src/errors/index-db-connector-error.ts",
+		"./errors/index-db-uninitialized-error": "./src/errors/index-db-uninitialized-error.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./errors/index-db-connector-error": "./dist/errors/index-db-connector-error.js",
+			"./errors/index-db-uninitialized-error": "./dist/errors/index-db-uninitialized-error.js",
 			"./package.json": "./package.json"
 		}
 	},

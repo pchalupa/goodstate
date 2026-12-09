@@ -1,6 +1,6 @@
 # example-server
 
-Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it at `/sync` from two [Hono](https://hono.dev) routes behind `cors()`. `GET` streams the store's entries as server-sent events, and `POST` merges a pushed batch. [`src/server.ts`](src/server.ts) holds both routes, and they follow the [protocol](../../packages/sse-connector#protocol) of `@goodstate/sse-connector`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
+Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it at `/sync` from two [Hono](https://hono.dev) routes behind `cors()`. `GET` streams the store's entries as server-sent events, and `POST` merges a pushed batch. [`src/server.ts`](src/server.ts) holds both routes, and they follow the [endpoints](../../packages/sse-connector#server-endpoints) of `@goodstate/sse-connector`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
 
 The server is a replica, not a relay. It merges what each client pushes into its own store and streams every change to every client, so a client that connects later gets the merged state.
 
@@ -15,14 +15,14 @@ This starts the server on http://localhost:3001/sync. The local server keeps the
 
 ## Deployment
 
-The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. On Vercel the store lives in Upstash Redis:
+The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. On Vercel the store lives in [Upstash Redis](https://upstash.com/docs/redis/overall/getstarted). The server handles Redis in its own code, with two functions built on `store.encode`, `store.merge` and `store.onChange`:
 
-- An engine over `RedisStorageConnector` loads the stored state when a function instance starts and writes every change back with compare-and-set.
-- An engine over `RedisPubSubConnector` passes each change to the other instances over Redis pub/sub.
+- `persistToRedis` in [`src/redis-storage.ts`](src/redis-storage.ts) loads the stored state on the first request and writes every change back with compare-and-set. Each root is a field of one hash, next to a `<root>:version` field that counts its writes. When another instance wrote a root first, the function merges the stored entry into the store and writes again.
+- `shareThroughRedis` in [`src/redis-bus.ts`](src/redis-bus.ts) passes each change to the other instances over Redis pub/sub.
 - Every request waits for the stored state to finish loading before it's served.
-- Streams end after 55 seconds (`maxStreamDuration`), under the function's 60-second `maxDuration`, and clients reconnect a second later.
+- Streams end after 55 seconds (`maxStreamDuration`), under the function's 60-second `maxDuration`, and clients reconnect by themselves.
 
-Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys are new because `RedisStorageConnector` stores entries with versions, which the old per-root values don't have. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
+Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys are new because the server stores entries with versions, which the old per-root values don't have. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
 
 ## Configuration
 

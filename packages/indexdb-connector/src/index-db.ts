@@ -1,5 +1,8 @@
 import type { Delegatable } from "@goodstate/observable";
 
+import { IndexDbUninitializedError } from "./errors/index-db-uninitialized-error";
+import { IndexDbTransaction } from "./index-db-transaction";
+
 export interface IndexDbDelegate {
 	indexDbDidChangeVersion(): void;
 	indexDbDidDelete(): void;
@@ -9,55 +12,51 @@ export interface IndexDbDelegate {
 export class IndexDb implements Delegatable<IndexDbDelegate> {
 	private name: string;
 	private indexDbDatabase?: IDBDatabase;
-	private transactions = new Map<string, IDBTransaction>();
 	public delegate?: IndexDbDelegate;
 
 	constructor(name = "goodstate-default") {
 		this.name = name;
 	}
 
-	public async set(name: string, entry: unknown): Promise<void> {
+	/** Stores each entry under its name in one transaction. */
+	public async set(entries: Readonly<Record<string, unknown>>): Promise<void> {
 		IndexDb.assertIndexDB(this.indexDbDatabase);
 
-		this.transactions.get(name)?.abort();
+		const names = Object.keys(entries);
 
-		const transaction = this.indexDbDatabase.transaction(name, "readwrite");
-		const request = transaction.objectStore(name).put(entry, name);
+		if (names.length) {
+			const transaction = this.transaction(names, "readwrite");
 
-		this.transactions.set(name, transaction);
+			for (const name in entries) {
+				const entry = entries[name];
 
-		queueMicrotask(() => {
-			if (this.transactions.get(name) !== transaction) return;
+				transaction.put(name, name, entry);
+			}
 
-			this.transactions.delete(name);
-			transaction.commit();
-		});
-
-		await this.processRequest(request);
+			await transaction.completion;
+		}
 	}
 
-	public async get(name: string): Promise<unknown> {
+	/** Reads the entry stored under each name in one transaction, leaving out names with nothing stored. */
+	public async get(names: readonly string[]): Promise<Record<string, unknown>> {
 		IndexDb.assertIndexDB(this.indexDbDatabase);
 
-		const transaction = this.indexDbDatabase.transaction(name, "readonly");
+		if (names.length) {
+			const transaction = this.transaction(names, "readonly");
+			const values = await Promise.all(names.map((name) => transaction.get(name, name)));
 
-		return await this.processRequest<unknown>(transaction.objectStore(name).get(name));
-	}
+			const entries: Record<string, unknown> = {};
 
-	public async delete(key: string, typeName: string): Promise<void> {
-		IndexDb.assertIndexDB(this.indexDbDatabase);
+			for (const [index, name] of names.entries()) {
+				const value = values[index];
 
-		const transaction = this.indexDbDatabase.transaction(typeName, "readwrite");
+				if (value !== undefined) entries[name] = value;
+			}
 
-		await this.processRequest(transaction.objectStore(typeName).delete(key));
-	}
+			return entries;
+		}
 
-	public async getAll(typeName: string): Promise<unknown[]> {
-		IndexDb.assertIndexDB(this.indexDbDatabase);
-
-		const transaction = this.indexDbDatabase.transaction(typeName, "readonly");
-
-		return this.processRequest(transaction.objectStore(typeName).getAll());
+		return {};
 	}
 
 	public close(): void {
@@ -65,25 +64,19 @@ export class IndexDb implements Delegatable<IndexDbDelegate> {
 		this.indexDbDatabase = undefined;
 	}
 
-	private processRequest<Result>(request: IDBRequest<Result>): Promise<Result> {
-		return new Promise<Result>((resolve, reject) => {
-			const { transaction } = request;
+	/** Starts a transaction over the named stores of the open database. */
+	private transaction(storeNames: readonly string[], mode: IDBTransactionMode): IndexDbTransaction {
+		IndexDb.assertIndexDB(this.indexDbDatabase);
 
-			request.onerror = () => reject(request.error);
-
-			if (transaction) {
-				transaction.onabort = () => reject(transaction.error);
-				transaction.oncomplete = () => resolve(request.result);
-			}
-		});
+		return new IndexDbTransaction(this.indexDbDatabase, storeNames, mode);
 	}
 
 	private static assertIndexDB(database: unknown): asserts database is IDBDatabase {
-		if (!(database instanceof IDBDatabase)) throw new TypeError("Index DB is not initialized.");
+		if (!(database instanceof IDBDatabase)) throw new IndexDbUninitializedError();
 	}
 
-	public async init(schema: Readonly<Record<string, unknown>>): Promise<void> {
-		const typeNames = Object.keys(schema);
+	/** Opens the database with an object store for every name, adding missing stores through a version upgrade. */
+	public async init(typeNames: readonly string[]): Promise<void> {
 		let indexDbDatabase = await this.open(typeNames);
 
 		while (typeNames.some((typeName) => !indexDbDatabase.objectStoreNames.contains(typeName))) {
@@ -101,7 +94,7 @@ export class IndexDb implements Delegatable<IndexDbDelegate> {
 		this.indexDbDatabase = indexDbDatabase;
 	}
 
-	private open(typeNames: string[], version?: number): Promise<IDBDatabase> {
+	private open(typeNames: readonly string[], version?: number): Promise<IDBDatabase> {
 		const openRequest = indexedDB.open(this.name, version);
 
 		return new Promise<IDBDatabase>((resolve, reject) => {

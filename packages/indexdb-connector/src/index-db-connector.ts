@@ -53,7 +53,7 @@ export class IndexDbConnector implements Connector {
 	private async load(): Promise<Record<string, unknown>> {
 		await this.indexDb.init(this.roots);
 
-		return this.indexDb.getEntries(this.roots);
+		return this.indexDb.get(this.roots);
 	}
 
 	/** Reloads after another connection changed the database version, or gives up when that fails. */

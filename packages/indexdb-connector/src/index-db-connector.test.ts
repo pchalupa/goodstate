@@ -6,6 +6,7 @@ import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { IndexDbUninitializedError } from "./errors/index-db-uninitialized-error";
 import { IndexDb } from "./index-db";
 import { IndexDbConnector } from "./index-db-connector";
 
@@ -18,7 +19,7 @@ const read = async (name: string, field: string) => {
 
 	await repository.init(roots);
 
-	const stored = await repository.get(field);
+	const { [field]: stored } = await repository.get([field]);
 
 	repository.close();
 
@@ -165,7 +166,7 @@ describe("IndexDbConnector", () => {
 
 		connector.close();
 
-		await expect(connector.send({ language: entry })).rejects.toThrow("Index DB is not initialized.");
+		await expect(connector.send({ language: entry })).rejects.toThrow(IndexDbUninitializedError);
 		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
 	});
 
@@ -206,7 +207,7 @@ describe("IndexDbConnector", () => {
 		const { delegate } = await open(name);
 		const failure = new Error("unreadable");
 
-		vi.spyOn(IndexDb.prototype, "getEntries").mockRejectedValueOnce(failure);
+		vi.spyOn(IndexDb.prototype, "get").mockRejectedValueOnce(failure);
 		delegate.connectorDidReceive.mockClear();
 		await write(name, {}, [...roots, "posts"]);
 

@@ -5,7 +5,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { streamSSE } from "hono/streaming";
 
-/** Milliseconds between heartbeat comments, under the client's 30 s idle timeout and Bun's 10 s. */
+/** Milliseconds between heartbeat comments, under Bun's 10 s idle limit. */
 const HEARTBEAT = 5_000;
 
 /** Options for `createServer`. */
