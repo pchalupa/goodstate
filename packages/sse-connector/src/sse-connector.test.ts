@@ -146,6 +146,26 @@ describe("SseConnector", () => {
 		});
 	});
 
+	it("aborts a push in flight when the engine reconnects, so the new connection can push", async () => {
+		fetchMock.mockImplementationOnce(
+			(_url, init) =>
+				new Promise((_resolve, reject) => {
+					init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+				}),
+		);
+
+		const { sync, syncEngineDidFail } = await connect();
+
+		sync.reconnect();
+		sources.at(-1)?.emit("{}");
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		});
+		expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+		expect(syncEngineDidFail).not.toHaveBeenCalled();
+	});
+
 	it("reports a failed push to error listeners", async () => {
 		fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
 

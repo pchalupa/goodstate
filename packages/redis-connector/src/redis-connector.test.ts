@@ -226,6 +226,36 @@ describe("RedisConnector", () => {
 			expect(stored(redis, "tickets")).toStrictEqual(store.encode().data.tickets);
 		});
 
+		it("keeps the latest change in Redis when an earlier write is slower", async () => {
+			const redis = new MemoryRedis();
+			let release = () => {};
+			const released = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			let writes = 0;
+			const { store, sync } = connect(
+				withOverrides(redis, {
+					hset: async (key, values) => {
+						writes += 1;
+
+						if (writes === 2) await released;
+
+						return redis.hset(key, values);
+					},
+				}),
+			);
+
+			await sync.ready();
+			await settle();
+			addTicket(store, "First");
+			addTicket(store, "Second");
+			await settle();
+			release();
+			await settle();
+
+			expect(stored(redis, "tickets")).toStrictEqual(store.encode().data.tickets);
+		});
+
 		it("reports a failed write and writes the next change", async () => {
 			const redis = new MemoryRedis();
 			let failures = 1;

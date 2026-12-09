@@ -318,8 +318,9 @@ describe("SyncEngine with an IndexDbConnector", () => {
 	it("stores every field changed by one commit in one transaction", async () => {
 		const name = crypto.randomUUID();
 		const store = new Store(schema);
+		const { engine } = await connect(store, name);
 
-		await connect(store, name);
+		await engine.flush();
 
 		const set = vi.spyOn(IndexDb.prototype, "set");
 

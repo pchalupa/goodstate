@@ -10,9 +10,9 @@ export interface Connector extends Delegatable<ConnectorDelegate> {
 	 * `signal` aborts when the engine closes the connection, and `roots` names the replica's schema roots.
 	 */
 	open(signal: AbortSignal, roots: readonly string[]): Promise<void>;
-	/** Sends one batch and rejects when it doesn't get through. */
+	/** Sends one batch and rejects when it doesn't get through. The engine waits for each batch to settle before it sends the next. */
 	send(entries: Entries): Promise<void>;
-	/** Ends the connection without calling `connectorDidClose`. */
+	/** Ends the connection without calling `connectorDidClose`, and settles sends in flight so the next connection can send. */
 	close(): void;
 }
 

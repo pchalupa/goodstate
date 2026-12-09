@@ -12,6 +12,8 @@ const HEARTBEAT = 5_000;
 export interface ServerOptions {
 	/** Awaited before each request is served, for example until the stored state has loaded. */
 	ready?: () => Promise<void>;
+	/** Awaited after a push merges. When it rejects, the push is answered with 503, so the client sends it again. */
+	flush?: () => Promise<void>;
 	/** Milliseconds after which a stream ends, so the client reconnects. Unlimited unless set. */
 	maxStreamDuration?: number;
 }
@@ -47,18 +49,26 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 		}),
 	);
 
-	server.post("/sync", async (c) => {
-		const entries: unknown = await c.req.json().catch(() => undefined);
+	server.post("/sync", async (context) => {
+		const entries: unknown = await context.req.json().catch(() => undefined);
 
-		if (!isPlainObject(entries)) return c.json({ error: "Expected a JSON object of entries keyed by root name." }, 400);
+		if (!isPlainObject(entries)) {
+			return context.json({ error: "Expected a JSON object of entries keyed by root name." }, 400);
+		}
 
 		try {
 			store.merge(entries);
 		} catch (error) {
-			return c.json({ error: String(error) }, 400);
+			return context.json({ error: String(error) }, 400);
 		}
 
-		return c.body(null, 204);
+		try {
+			await options.flush?.();
+		} catch (error) {
+			return context.json({ error: String(error) }, 503);
+		}
+
+		return context.body(null, 204);
 	});
 
 	return server;

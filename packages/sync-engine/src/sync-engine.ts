@@ -1,6 +1,8 @@
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 
 import type { Entries, Connector } from "./connector";
+import { SyncEngineNotConnectedError } from "./errors/sync-engine-not-connected-error";
+import { Outbox } from "./outbox";
 import type { Replica } from "./replica";
 import { Session, type SessionState } from "./session";
 
@@ -17,6 +19,7 @@ import { Session, type SessionState } from "./session";
 export class SyncEngine<Wire extends Connector = Connector> {
 	/** The connector this engine drives, typed as the one passed to the constructor. */
 	public readonly connector: Wire;
+	private outbox: Outbox = new Outbox();
 	private session: Session = new Session();
 	private errors: Observable<[unknown]> = new Observable();
 	private replica: Replica;
@@ -27,8 +30,13 @@ export class SyncEngine<Wire extends Connector = Connector> {
 
 		let unsubscribeFromReplicaChanges: Unsubscribe;
 
+		this.outbox.delegate = {
+			outboxWillSend: (entries) => this.connector.send(entries),
+			outboxDidFail: (error) => this.errors.notify(error),
+		};
+
 		this.session.delegate = {
-			sessionOpen: async (_session, signal) => {
+			sessionWillOpen: async (signal) => {
 				try {
 					// TODO: There could be method on schema to return its keys
 					await this.connector.open(signal, Object.keys(this.replica.schema.properties));
@@ -40,12 +48,13 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			sessionDidConnect: () => {
-				void this.send(this.replica.encode().data);
+				this.outbox.push(this.replica.encode().data);
 
-				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => void this.send(changes));
+				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => this.outbox.push(changes));
 			},
-			sessionClose: () => {
+			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
+				this.outbox.clear();
 				this.connector.close();
 			},
 		};
@@ -61,7 +70,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			connectorDidReconnect: () => {
-				if (this.connected) void this.send(this.replica.encode().data);
+				if (this.connected) this.outbox.push(this.replica.encode().data);
 			},
 			connectorDidFail: (error) => this.errors.notify(error),
 			connectorDidClose: () => this.session.drop(),
@@ -161,6 +170,19 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
+	 * Resolves once every pending root has been delivered, resending roots from a failed batch. Rejects when a batch
+	 * fails and nothing newer is queued, or with `SyncEngineNotConnectedError` when the engine isn't connected.
+	 *
+	 * @example
+	 * store.merge(entries);
+	 * await redis.flush();
+	 */
+	public async flush(): Promise<void> {
+		if (this.connected) await this.outbox.flush();
+		else throw new SyncEngineNotConnectedError();
+	}
+
+	/**
 	 * @example
 	 * remote.onStateChange((state) => {
 	 * 	if (state === "disconnected") setTimeout(() => remote.retry(), 5_000);
@@ -183,14 +205,5 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		}
 
 		if (Object.keys(known).length > 0) this.replica.merge(known);
-	}
-
-	/** Sends one batch, reading lazily encoded entries first, and reports a rejected send. */
-	private async send(entries: Entries): Promise<void> {
-		try {
-			await this.connector.send({ ...entries });
-		} catch (error) {
-			this.errors.notify(error);
-		}
 	}
 }

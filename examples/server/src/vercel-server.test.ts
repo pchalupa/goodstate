@@ -63,6 +63,7 @@ const firstEvent = async (server: Hono) => {
 
 describe("createVercelServer", () => {
 	afterEach(() => {
+		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
@@ -94,6 +95,39 @@ describe("createVercelServer", () => {
 			event: "entries",
 			data: expect.objectContaining(pushed),
 		});
+	});
+
+	it("answers a push with 503 when Redis can't store it", async () => {
+		const redis = new MemoryRedis();
+		const error = vi.spyOn(logger, "error").mockReturnValue(undefined);
+		const server = createVercelServer(redis, "board");
+
+		await firstEvent(server);
+		await settle();
+		vi.spyOn(redis, "hset").mockRejectedValueOnce(new Error("Redis is unreachable."));
+
+		const response = await push(server, encodedLanguage("cs"));
+
+		expect(response.status).toBe(503);
+		expect(error).toHaveBeenCalledExactlyOnceWith({ err: new Error("Redis is unreachable.") }, "Redis sync failed");
+		expect((await push(server, encodedLanguage("cs"))).status).toBe(204);
+	});
+
+	it("reloads the stored state on a request once its connection is a minute old", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+
+		const redis = new MemoryRedis();
+		const server = createVercelServer(redis, "board");
+		const missed = encodedLanguage("cs");
+
+		await firstEvent(server);
+		redis.set("board", "language", JSON.stringify(missed.language));
+
+		expect((await firstEvent(server)).data).not.toStrictEqual(expect.objectContaining(missed));
+
+		vi.setSystemTime(Date.now() + 60_000);
+
+		expect((await firstEvent(server)).data).toStrictEqual(expect.objectContaining(missed));
 	});
 
 	it("answers with an error while it can't subscribe and subscribes again on the next request", async () => {

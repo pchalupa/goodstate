@@ -258,4 +258,35 @@ describe("createServer", () => {
 
 		expect((await response).status).toBe(204);
 	});
+
+	it("answers a push once the merged state is flushed", async () => {
+		let resolve = () => {};
+		const flushed = new Promise<void>((settle) => {
+			resolve = settle;
+		});
+		const { store, app } = createApp({ flush: () => flushed });
+		let answered = false;
+
+		const response = Promise.resolve(push(app, JSON.stringify(encodedLanguage("cs")))).finally(() => {
+			answered = true;
+		});
+
+		await new Promise((settle) => setTimeout(settle, 10));
+
+		expect(store.query((state) => state.language)).toBe("cs");
+		expect(answered).toBe(false);
+
+		resolve();
+
+		expect((await response).status).toBe(204);
+	});
+
+	it("answers 503 with an error when the merged state can't be flushed", async () => {
+		const { app } = createApp({ flush: () => Promise.reject(new Error("Redis is unreachable.")) });
+
+		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
+
+		expect(response.status).toBe(503);
+		expect(await response.json()).toStrictEqual({ error: "Error: Redis is unreachable." });
+	});
 });

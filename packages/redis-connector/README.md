@@ -36,11 +36,11 @@ The store is kept in one [hash](https://redis.io/docs/latest/develop/data-types/
 
 The client needs `hgetall`, `hset`, `publish` and `subscribe` in the shape of [`@upstash/redis`](https://upstash.com/docs/redis/sdks/ts/overview). Create the Upstash client with `automaticDeserialization: false`, because the connector parses the JSON itself.
 
-Writes don't check what is stored, so when two instances write the same property at once, the later write wins in Redis. The overwritten instance receives the other change, merges it and writes the result back. If that instance is gone, clients repair Redis, because every sync engine sends its full state when it connects.
+The sync engine sends one batch at a time, so each instance's writes reach Redis in the order it made them. Writes don't check what is stored, so when two instances write the same property at once, the later write wins in Redis. The overwritten instance receives the other change, merges it and writes the result back. If that instance is gone, clients repair Redis, because every sync engine sends its full state when it connects.
 
 Errors extend `RedisConnectorError`. `RedisReplyError` reports a stored hash the connector can't read, and `RedisMessageError` a message it can't read. The engine passes both to `onError`.
 
-Upstash's subscriber stops delivering messages without an error when its stream breaks. That's fine for short-lived serverless instances, because the next one loads everything. A long-lived process should reconnect on a timer.
+Upstash's subscriber stops delivering messages without an error when its stream breaks. An instance that lives longer than a few requests should call `reconnect()` once its connection gets old, which subscribes again and reloads the stored state.
 
 ## Testing
 

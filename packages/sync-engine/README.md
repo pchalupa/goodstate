@@ -118,8 +118,8 @@ class LocalStorageConnector implements Connector {
 The listener is removed through the `signal` that `open` receives, so `close` has nothing to do.
 
 - `open(signal, roots)` hands any initial state to `connectorDidReceive` and then resolves. It rejects when the connector can't connect. `signal` aborts when the engine closes the connection, and `roots` names the replica's schema roots. A network connector can ignore `roots`.
-- `send(entries)` sends one batch: the full state after connecting, then the entries each change touched. It rejects when the batch doesn't get through.
-- `close()` ends the connection. The engine calls it when it disconnects or is disposed.
+- `send(entries)` sends one batch: the full state after connecting, then the entries each change touched. It rejects when the batch doesn't get through. The engine never calls `send` while an earlier batch is unsettled, so a connector doesn't need to order its own writes.
+- `close()` ends the connection. The engine calls it when it disconnects or is disposed. It should make a `send` in flight settle, for example by aborting its request, because the next connection's sends wait for it.
 - `connectorDidReceive(entries)` merges a batch in one change. A batch that can't be decoded goes to `onError`, and the engine stays connected. That includes the state delivered during `open`, so the engine then pushes its own state over it.
 - `connectorDidReconnect()` tells the engine the connector reconnected or reloaded by itself and delivered its state again, so the engine pushes its full state. Changes that failed to send while the connection was down reach the far side this way. A storage connector calls it after it reopens a database that another tab upgraded.
 - `connectorDidFail(error)` reports a problem the connector recovered from to `onError`.
@@ -156,7 +156,9 @@ interface Replica {
 
 `connector.close()` runs when the connection ends or the engine is disposed. The engine merges received entries keyed by name with one `merge` call and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
 
-If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state. If `send` rejects, the engine reports the error once for the whole batch and stays connected.
+If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state.
+
+The engine sends one batch at a time. Changes made while a batch is in flight go out together as the next batch, which keeps only the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch sent on a connection that has since closed is neither reported nor resent, because the next connection pushes the full state.
 
 ### Waiting for the initial state
 
@@ -170,6 +172,17 @@ render(store.query((state) => state.boards));
 ```
 
 `ready()` waits while the engine is idle or connecting and resolves once it connects. It rejects when the engine disconnects or is disposed, or when `signal` aborts. The error behind a failed attempt goes to `onError`.
+
+### Waiting for sends
+
+A server that acknowledges a write awaits `flush()` to know the change reached the connector's storage:
+
+```ts
+store.merge(entries);
+await sync.flush();
+```
+
+`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. Every error the engine raises extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
 
 ### Observing the connection
 
