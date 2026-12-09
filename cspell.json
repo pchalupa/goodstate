@@ -30,8 +30,12 @@
 		"eventsource",
 		"hset",
 		"hgetall",
+		"hmget",
 		"codspeed",
-		"goodstate"
+		"goodstate",
+		"Hocuspocus",
+		"srvx",
+		"wayfinder"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}"],
 	"useGitignore": true
