@@ -39,15 +39,6 @@ describe("RGA", () => {
 		}).run(options);
 	});
 
-	it("assigns the same items of a list of 1,000 items to current", async ({ bench }) => {
-		const list = createList();
-		const items = [...list.current];
-
-		await bench("list.current = items", () => {
-			list.current = items;
-		}).run(options);
-	});
-
 	it("reads the current items of an unchanged list of 1,000 items", async ({ bench }) => {
 		const list = createList();
 

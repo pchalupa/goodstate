@@ -42,11 +42,6 @@ export class LWWRegister<Value> extends Entity<Value> {
 		return this.value;
 	}
 
-	/** Whether `value` is the current value; assigning it again still stamps a new write */
-	public holds(value: Value): boolean {
-		return Object.is(this.value, value);
-	}
-
 	/** Keeps the later write. When the local write wins, it's copied into `remote` too. */
 	public merge(remote: LWWRegister<Value>): LWWRegister<Value> {
 		if (this.timestamp.isAfter(remote.timestamp)) {

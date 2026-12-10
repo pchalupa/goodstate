@@ -44,8 +44,6 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	}
 
 	public set current(fields: Fields) {
-		if (this.holds(fields)) return;
-
 		for (const key in fields) {
 			const previous = this.get(key);
 
@@ -59,11 +57,6 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		Object.freeze(next);
 		this.fields = next;
 		this.didChange();
-	}
-
-	/** Whether every field in `fields` is already the field under its name */
-	public holds(fields: Partial<Fields>): boolean {
-		return Object.keys(fields).every((name) => this.get(name) === fields[name]);
 	}
 
 	public get(name: string): Entity | undefined {

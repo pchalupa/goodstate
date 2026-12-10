@@ -28,13 +28,6 @@ describe("LWWRegister", () => {
 		expect(now).toHaveBeenCalledOnce();
 	});
 
-	it("holds its current value, NaN included", () => {
-		const register = new LWWRegister(Number.NaN);
-
-		expect(register.holds(Number.NaN)).toBe(true);
-		expect(register.holds(0)).toBe(false);
-	});
-
 	it("guards a register", () => {
 		expect(LWWRegister.is(new LWWRegister("value"))).toBeTruthy();
 		expect(LWWRegister.is(new LWWMap({}))).toBeFalsy();

@@ -286,41 +286,6 @@ describe("RGA", () => {
 		expect(callback).toHaveBeenCalledExactlyOnceWith(rga, undefined);
 	});
 
-	it("keeps its rows, positions and revision when assigned the same items in the same order", () => {
-		const rga = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-		const before = rga.current;
-		const encoded = rga.encode();
-		const revision = rga.revision;
-		const callback = vi.fn();
-
-		rga.delegate = { entityDidChange: callback };
-		rga.current = [...before];
-
-		expect(rga.current).toBe(before);
-		expect(rga.encode()).toStrictEqual(encoded);
-		expect(rga.revision).toBe(revision);
-		expect(callback).not.toHaveBeenCalled();
-	});
-
-	it("holds its live items only in the same order", () => {
-		const a = new LWWRegister("1", "a");
-		const b = new LWWRegister("2", "b");
-		const rga = new RGA([a, b]);
-
-		expect(rga.holds([a, b])).toBe(true);
-		expect(rga.holds([b, a])).toBe(false);
-		expect(rga.holds([a])).toBe(false);
-		expect(rga.holds([a, new LWWRegister("2", "b")])).toBe(false);
-	});
-
-	it("merges a new item with a live key assigned in the same order", () => {
-		const rga = new RGA([new LWWRegister("1", "a", new Time(1, 0, "node"))]);
-
-		rga.current = [new LWWRegister("2", "a", new Time(2, 0, "node"))];
-
-		expect(rga.current.map((item) => item.current)).toStrictEqual(["2"]);
-	});
-
 	it("emits an update when an item changes", () => {
 		const item = new LWWRegister("1");
 		const rga = new RGA([item]);

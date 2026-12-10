@@ -75,10 +75,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 
 	/** Makes the list hold exactly `items` in that order, moving as few items as possible. */
 	public set current(items: Value[]) {
-		if (this.holds(items)) return;
-
 		const before = this.current;
-
 		const wanted = new Set<string>();
 
 		for (const item of items) {
@@ -134,13 +131,6 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		}
 
 		if (changed) this.didChange();
-	}
-
-	/** Whether `items` are the live items, in the same order */
-	public holds(items: Value[]): boolean {
-		const current = this.current;
-
-		return current.length === items.length && current.every((item, index) => item === items[index]);
 	}
 
 	public get size(): number {

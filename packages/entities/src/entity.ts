@@ -47,9 +47,6 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	public abstract get current(): Value;
 	public abstract set current(value: Value);
 
-	/** Whether `current` already is `value` */
-	public abstract holds(value: Value): boolean;
-
 	/** Merges a remote copy of this entity */
 	public abstract merge(remote: Entity): Entity;
 
