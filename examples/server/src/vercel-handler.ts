@@ -1,7 +1,7 @@
 import { handle } from "@hono/vercel";
 import { Redis } from "@upstash/redis";
 
-import { createVercelServer } from "../src/vercel-server.js";
+import { createVercelServer } from "./vercel-server.js";
 
 let namespace = "goodstate-example-v2";
 
