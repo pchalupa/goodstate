@@ -6,7 +6,7 @@ import type { Entity } from "../entity";
 import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
-import { LWWMap } from "./lww-map";
+import { GMap } from "./g-map";
 import { LWWRegister } from "./lww-register";
 import { RGA } from "./rga";
 
@@ -84,12 +84,12 @@ describe("RGA", () => {
 
 	it("guards an RGA", () => {
 		expect(RGA.is(new RGA([new LWWRegister("value")]))).toBeTruthy();
-		expect(RGA.is(new LWWMap({}))).toBeFalsy();
+		expect(RGA.is(new GMap({}))).toBeFalsy();
 	});
 
 	it("asserts an RGA", () => {
 		expect(() => RGA.assert(new RGA([new LWWRegister("value")]))).not.toThrow();
-		expect(() => RGA.assert(new LWWMap({}))).toThrow(EntityMismatchError);
+		expect(() => RGA.assert(new GMap({}))).toThrow(EntityMismatchError);
 	});
 
 	it("encodes its items in order", () => {
@@ -525,9 +525,9 @@ describe("RGA", () => {
 			const remoteTitle = new LWWRegister("Title", "title");
 			const remoteNote = new LWWRegister("Note", "note");
 
-			const local = new RGA([new LWWMap({ title, note }, "item-1")], "tickets");
+			const local = new RGA([new GMap({ title, note }, "item-1")], "tickets");
 
-			const remote = new RGA([new LWWMap({ title: remoteTitle, note: remoteNote }, "item-1")], "tickets");
+			const remote = new RGA([new GMap({ title: remoteTitle, note: remoteNote }, "item-1")], "tickets");
 
 			time = 2000;
 			remoteNote.current = "Remote note";

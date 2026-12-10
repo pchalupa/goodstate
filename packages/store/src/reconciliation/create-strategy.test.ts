@@ -1,4 +1,4 @@
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { array, boolean, enumeration, number, object, string } from "@goodstate/schema";
@@ -14,7 +14,7 @@ describe("createReconciliationStrategy", () => {
 		const strategy = createReconciliationStrategy(object({ title: string() }));
 
 		expect(strategy).toBeInstanceOf(MapStrategy);
-		expect(strategy.create(undefined, "root")).toBeInstanceOf(LWWMap);
+		expect(strategy.create(undefined, "root")).toBeInstanceOf(GMap);
 	});
 
 	it("creates a list strategy for an array schema at the root", () => {

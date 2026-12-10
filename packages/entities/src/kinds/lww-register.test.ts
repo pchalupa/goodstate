@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Codec } from "../codec";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
-import { LWWMap } from "./lww-map";
+import { GMap } from "./g-map";
 import { LWWRegister } from "./lww-register";
 
 describe("LWWRegister", () => {
@@ -30,7 +30,7 @@ describe("LWWRegister", () => {
 
 	it("guards a register", () => {
 		expect(LWWRegister.is(new LWWRegister("value"))).toBeTruthy();
-		expect(LWWRegister.is(new LWWMap({}))).toBeFalsy();
+		expect(LWWRegister.is(new GMap({}))).toBeFalsy();
 		expect(LWWRegister.is({ key: "key", current: "value" })).toBeFalsy();
 		expect(LWWRegister.is(undefined)).toBeFalsy();
 		expect(LWWRegister.is(null)).toBeFalsy();
@@ -38,7 +38,7 @@ describe("LWWRegister", () => {
 
 	it("asserts a register", () => {
 		expect(() => LWWRegister.assert(new LWWRegister("value"))).not.toThrow();
-		expect(() => LWWRegister.assert(new LWWMap({}))).toThrow(EntityMismatchError);
+		expect(() => LWWRegister.assert(new GMap({}))).toThrow(EntityMismatchError);
 		expect(() => LWWRegister.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
 		expect(() => LWWRegister.assert(undefined)).toThrow(EntityMismatchError);
 		expect(() => LWWRegister.assert(null)).toThrow(EntityMismatchError);
@@ -170,7 +170,7 @@ describe("LWWRegister", () => {
 
 	it("advances the clock for a register decoded inside a map", () => {
 		const ahead = new Time(Time.now().getTime() + 60_000, 3, "remote");
-		const map = new LWWMap({ language: new LWWRegister("cs", "language", ahead) }, "settings");
+		const map = new GMap({ language: new LWWRegister("cs", "language", ahead) }, "settings");
 
 		new Codec().decode(map.encode());
 
