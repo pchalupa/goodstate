@@ -1,0 +1,3 @@
+[submodule "docs/papers"]
+	path = docs/papers
+	url = git@github.com:pchalupa/goodstate-papers.git
