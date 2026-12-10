@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/entities",
-	"version": "9.0.0",
+	"version": "10.0.0",
 	"description": "Conflict-free replicated data types that a store keeps its state in",
 	"keywords": [
 		"crdt",

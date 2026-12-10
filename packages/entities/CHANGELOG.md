@@ -1,5 +1,15 @@
 # @goodstate/entities
 
+## 10.0.0
+
+### Patch Changes
+
+- @goodstate/cache@10.0.0
+  - @goodstate/guards@10.0.0
+  - @goodstate/id@10.0.0
+  - @goodstate/observable@10.0.0
+  - @goodstate/time@10.0.0
+
 ## 9.0.0
 
 ### Major Changes

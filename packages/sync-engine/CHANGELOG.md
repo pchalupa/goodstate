@@ -1,5 +1,116 @@
 # @goodstate/sync-engine
 
+## 10.0.0
+
+### Major Changes
+
+- ace5eea: `SyncEngine` sends one batch of entries per change, and `Replica.merge(entries)` replaces `merge(name, value)`.
+
+  On connect, the engine sends `encode().data` as one batch. After that, it sends one batch per `onChange` notification with the entries that change touched. A rejected send goes to `onError` once for the whole batch. Received entries that the schema declares are merged with one `merge` call.
+
+  A custom `Replica` implements `merge(entries)` and applies the batch as one change. A `Store` from `@goodstate/store` already does.
+
+- ace5eea: `SyncEngine` is now one concrete class that takes a replica and a `Connector`, so syncing with a new kind of storage or wire means writing a connector that moves batches of encoded entries instead of a whole engine.
+
+  ```ts
+  import { SyncEngine } from "@goodstate/sync-engine";
+
+  const remote = new SyncEngine(store, connector);
+
+  remote.onError((error) => console.error(error));
+  remote.connect();
+  ```
+
+  The new `@goodstate/sync-engine/connector` entry point exports the `Connector` and `ConnectorDelegate` interfaces and the `Entries` type, a batch of encoded entries keyed by root name. `open(signal, roots)` receives the names of the replica's roots, hands any initial state to `connectorDidReceive` and then resolves. The engine merges what the connector receives in one change, sends the full state on connect and one batch per change after that, pushes the full state again on `connectorDidReconnect`, reports `connectorDidFail` and batches that can't be decoded to `onError`, and disconnects on `connectorDidClose`.
+
+  `SyncEngine` can no longer be extended: the `open`, `close`, `push` and `pull` hooks, `receive`, and the protected `session`, `errors` and `replica` are gone. Move a custom engine's code into a `Connector`:
+
+  - `open(signal)` and `pull(name)` become `open(signal, roots)`, which reads every root and hands the saved state to `connectorDidReceive` in one batch before it resolves.
+  - `push(name, entry)` becomes `send(entries)`, which receives every changed root in one batch keyed by root name, and `close()` stays `close()`.
+  - `this.receive(entries)` becomes `this.delegate?.connectorDidReceive(entries)`.
+  - `this.session.drop()` becomes `this.delegate?.connectorDidClose()`.
+  - `this.session.reopen()` becomes reloading the state, handing it to `connectorDidReceive`, then calling `this.delegate?.connectorDidReconnect()`.
+
+  ```ts
+  // Before
+  class FileSync extends SyncEngine {
+  	protected async open(): Promise<void> {}
+  	protected close(): void {}
+  	protected pull(name: string): Promise<unknown> {
+  		return files.read(name);
+  	}
+  	protected push(name: string, entry: unknown): Promise<void> {
+  		return files.write(name, entry);
+  	}
+  }
+
+  const sync = new FileSync(store);
+
+  // After
+  class FileConnector implements Connector {
+  	public delegate?: ConnectorDelegate;
+
+  	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
+  		const saved: Record<string, unknown> = {};
+
+  		for (const name of roots) {
+  			const entry = await files.read(name);
+
+  			if (entry !== undefined) saved[name] = entry;
+  		}
+
+  		if (!signal.aborted) this.delegate?.connectorDidReceive(saved);
+  	}
+  	public async send(entries: Entries): Promise<void> {
+  		for (const [name, entry] of Object.entries(entries)) await files.write(name, entry);
+  	}
+  	public close(): void {}
+  }
+
+  const sync = new SyncEngine(store, new FileConnector());
+  ```
+
+### Minor Changes
+
+- ace5eea: `SyncEngine.flush()` resolves once every pending root has been delivered, so a server can acknowledge a write only after it's stored. It also waits for changes made while it waits and resends roots left from an earlier failure.
+
+  ```ts
+  store.merge(entries);
+  await sync.flush();
+  ```
+
+  It rejects when a batch fails and nothing newer is queued, when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` when the engine isn't connected. `SyncEngineNotConnectedError` extends `SyncEngineError`, the new base class of the engine's errors, and both are exported from `@goodstate/sync-engine/errors/*`.
+
+- ace5eea: `SyncEngine` sends one batch at a time and keeps the roots of a rejected batch, so an edit whose push failed reaches the peer without a reconnect.
+
+  Changes made in the same tick, or while a batch is in flight, go out together as the next batch, keeping only each root's latest entry. A rejected batch still goes to `onError` once. Its roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. Nothing retries on a timer.
+
+  The engine never calls `Connector.send` while an earlier batch is unsettled, so a connector over storage that doesn't merge no longer needs to order its own writes. In return, `Connector.close()` should make a send in flight settle, for example by aborting its request, because the next connection's sends wait for it. A batch that fails while the engine isn't connected isn't reported.
+
+  `Connector.send` is now called on the microtask after a change instead of inside `store.mutate`, so code that checks for a send right after a change has to await first, for example with `flush()`.
+
+- ace5eea: `SyncEngine` has a `reconnect()` method that replaces the current connection with a new one, so an app can recover a connection that the engine still reports as connected, such as one whose stream stays open while pushes fail.
+
+  A connected engine closes its connector, opens it again, merges the initial state and pushes the full state. A disconnected engine connects again, as with `retry()`. An idle, connecting or disposed engine ignores the call.
+
+  ```ts
+  addEventListener("online", () => remote.reconnect());
+  ```
+
+  A rejected push goes out again with the next change or `flush()`. When no later change comes, call `reconnect()` after a delay from `onError`, since reconnecting at once loops against a peer that rejects every push.
+
+- ace5eea: `SyncEngine` is generic over its connector and exposes it as `connector`, typed as the one you pass in.
+
+  ```ts
+  const remote = new SyncEngine(store, new SseConnector(url));
+
+  remote.connector; // SseConnector
+  ```
+
+### Patch Changes
+
+- @goodstate/observable@10.0.0
+
 ## 9.0.0
 
 ### Patch Changes

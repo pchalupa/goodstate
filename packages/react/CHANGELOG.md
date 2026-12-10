@@ -1,5 +1,14 @@
 # @goodstate/react
 
+## 10.0.0
+
+### Patch Changes
+
+- Updated dependencies [ace5eea]
+  - @goodstate/store@10.0.0
+  - @goodstate/guards@10.0.0
+  - @goodstate/schema@10.0.0
+
 ## 9.0.0
 
 ### Patch Changes
