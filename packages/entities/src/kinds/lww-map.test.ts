@@ -176,4 +176,29 @@ describe("LWWMap", () => {
 		expect(map.get("title")).toBe(title);
 		expect(map.get("missing")).toBeUndefined();
 	});
+
+	it("holds the fields it was given by identity", () => {
+		const name = new LWWRegister("Ada");
+		const age = new LWWRegister(36);
+		const map = new LWWMap({ name, age });
+
+		expect(map.holds({ name })).toBe(true);
+		expect(map.holds({ name, age })).toBe(true);
+		expect(map.holds({ name: new LWWRegister("Ada", name.key) })).toBe(false);
+	});
+
+	it("keeps its fields and revision when assigned the fields it holds", () => {
+		const name = new LWWRegister("Ada");
+		const map = new LWWMap({ name });
+		const before = map.current;
+		const delegate = { entityDidChange: vi.fn() };
+
+		map.delegate = delegate;
+		map.current = { name };
+
+		expect(map.current).toBe(before);
+		expect(map.revision).toBe(0);
+		expect(name.delegate).toBe(map);
+		expect(delegate.entityDidChange).not.toHaveBeenCalled();
+	});
 });

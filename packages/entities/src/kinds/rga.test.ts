@@ -302,6 +302,17 @@ describe("RGA", () => {
 		expect(callback).not.toHaveBeenCalled();
 	});
 
+	it("holds its live items only in the same order", () => {
+		const a = new LWWRegister("1", "a");
+		const b = new LWWRegister("2", "b");
+		const rga = new RGA([a, b]);
+
+		expect(rga.holds([a, b])).toBe(true);
+		expect(rga.holds([b, a])).toBe(false);
+		expect(rga.holds([a])).toBe(false);
+		expect(rga.holds([a, new LWWRegister("2", "b")])).toBe(false);
+	});
+
 	it("merges a new item with a live key assigned in the same order", () => {
 		const rga = new RGA([new LWWRegister("1", "a", new Time(1, 0, "node"))]);
 

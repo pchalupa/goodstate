@@ -26,6 +26,10 @@ describe("Entity", () => {
 			this.didChange();
 		}
 
+		public holds(value: string): boolean {
+			return this.value === value;
+		}
+
 		public setValue(value: string): void {
 			this.value = value;
 			this.didChange();
