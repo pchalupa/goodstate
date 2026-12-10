@@ -286,6 +286,30 @@ describe("RGA", () => {
 		expect(callback).toHaveBeenCalledExactlyOnceWith(rga, undefined);
 	});
 
+	it("keeps its rows, positions and revision when assigned the same items in the same order", () => {
+		const rga = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
+		const before = rga.current;
+		const encoded = rga.encode();
+		const revision = rga.revision;
+		const callback = vi.fn();
+
+		rga.delegate = { entityDidChange: callback };
+		rga.current = [...before];
+
+		expect(rga.current).toBe(before);
+		expect(rga.encode()).toStrictEqual(encoded);
+		expect(rga.revision).toBe(revision);
+		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it("merges a new item with a live key assigned in the same order", () => {
+		const rga = new RGA([new LWWRegister("1", "a", new Time(1, 0, "node"))]);
+
+		rga.current = [new LWWRegister("2", "a", new Time(2, 0, "node"))];
+
+		expect(rga.current.map((item) => item.current)).toStrictEqual(["2"]);
+	});
+
 	it("emits an update when an item changes", () => {
 		const item = new LWWRegister("1");
 		const rga = new RGA([item]);
