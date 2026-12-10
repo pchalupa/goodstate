@@ -1,5 +1,12 @@
 # @goodstate/local-storage-connector
 
+## 10.0.1
+
+### Patch Changes
+
+- @goodstate/observable@10.0.1
+  - @goodstate/sync-engine@10.0.1
+
 ## 10.0.0
 
 ### Major Changes

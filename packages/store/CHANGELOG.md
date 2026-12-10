@@ -1,5 +1,19 @@
 # @goodstate/store
 
+## 10.0.1
+
+### Patch Changes
+
+- b41b202: `Store.mutate` no longer assigns a list's rows when a recipe rewrites the list without adding, removing or moving rows, such as with `map`, which skips the list's reorder work.
+- 1d49076: `Store.mutate` hands out rows of a draft list faster when a recipe reads many of them, such as with `map`.
+- @goodstate/cache@10.0.1
+  - @goodstate/entities@10.0.1
+  - @goodstate/guards@10.0.1
+  - @goodstate/id@10.0.1
+  - @goodstate/observable@10.0.1
+  - @goodstate/schema@10.0.1
+  - @goodstate/time@10.0.1
+
 ## 10.0.0
 
 ### Major Changes
