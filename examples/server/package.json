@@ -7,6 +7,7 @@
 		"./server": "./src/server.ts"
 	},
 	"scripts": {
+		"build": "tsdown",
 		"dev": "tsx watch --clear-screen=false --env-file=.env.development src/index.ts",
 		"test": "vitest run",
 		"test:watch": "vitest watch",
@@ -28,6 +29,7 @@
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",
 		"@types/node": "^26.6.6",
+		"tsdown": "catalog:",
 		"tsx": "^4.23.15",
 		"typescript": "catalog:",
 		"vitest": "catalog:"

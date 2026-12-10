@@ -15,7 +15,7 @@ This starts the server on http://localhost:3001/sync. The local server keeps the
 
 ## Deployment
 
-The `goodstate-example-server` Vercel project deploys `api/sync.ts` with Root Directory set to `examples/server`. On Vercel the store lives in [Upstash Redis](https://upstash.com/docs/redis/overall/getstarted). [`src/vercel-server.ts`](src/vercel-server.ts) puts a `RedisConnector` from [`@goodstate/redis-connector`](../../packages/redis-connector) under a `SyncEngine`:
+The `goodstate-example-server` Vercel project deploys `api/sync.js` with Root Directory set to `examples/server`. It re-exports `dist/sync.js`, which `pnpm build` bundles from [`src/vercel-handler.ts`](src/vercel-handler.ts). On Vercel the store lives in [Upstash Redis](https://upstash.com/docs/redis/overall/getstarted). [`src/vercel-server.ts`](src/vercel-server.ts) puts a `RedisConnector` from [`@goodstate/redis-connector`](../../packages/redis-connector) under a `SyncEngine`:
 
 - It loads the stored state on the first request and writes every change back, with each root as a field of one hash.
 - After each write, it publishes the written roots on a Redis pub/sub channel of the same name, so the other instances merge them without writing them again. When two instances write one root at once and one overwrites the other, the overwritten instance writes the merged root back.

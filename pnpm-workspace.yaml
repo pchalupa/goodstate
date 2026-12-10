@@ -3,6 +3,8 @@ packages:
   - packages/*
 
 minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  - "@goodstate/*"
 trustPolicy: no-downgrade
 disallowWorkspaceCycles: true
 catalogMode: strict
