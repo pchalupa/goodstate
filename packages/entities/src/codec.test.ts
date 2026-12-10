@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Codec } from "./codec";
 import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
 import { EntityKindUnknownError } from "./errors/entity-kind-unknown-error";
-import { LWWMap } from "./kinds/lww-map";
+import { GMap } from "./kinds/g-map";
 import { LWWRegister } from "./kinds/lww-register";
 import { RGA } from "./kinds/rga";
 
@@ -37,15 +37,15 @@ describe("Codec", () => {
 	it("round-trips a map holding a list of maps", () => {
 		const items = new RGA(
 			[
-				new LWWMap({ title: new LWWRegister("First", "title") }, "item-1"),
-				new LWWMap({ title: new LWWRegister("Second", "title") }, "item-2"),
+				new GMap({ title: new LWWRegister("First", "title") }, "item-1"),
+				new GMap({ title: new LWWRegister("Second", "title") }, "item-2"),
 			],
 			"items",
 		);
-		const board = new LWWMap({ items }, "board");
+		const board = new GMap({ items }, "board");
 		const decoded = codec.decode(codec.encode(board));
 
-		expect(decoded).toBeInstanceOf(LWWMap);
+		expect(decoded).toBeInstanceOf(GMap);
 		expect(decoded.encode()).toStrictEqual(board.encode());
 	});
 
@@ -56,8 +56,8 @@ describe("Codec", () => {
 	it.each([
 		[{ key: "k", data: "a", metadata: { kind: "LWWRegister" } }, "Encoded LWWRegister is malformed."],
 		[{ key: "k", data: "a", metadata: { kind: "LWWRegister", timestamp: 1 } }, "Encoded LWWRegister is malformed."],
-		[{ key: "k", data: null, metadata: { kind: "LWWMap" } }, "Encoded LWWMap is malformed."],
-		[{ key: "k", data: [], metadata: { kind: "LWWMap" } }, "Encoded LWWMap is malformed."],
+		[{ key: "k", data: null, metadata: { kind: "GMap" } }, "Encoded GMap is malformed."],
+		[{ key: "k", data: [], metadata: { kind: "GMap" } }, "Encoded GMap is malformed."],
 		[{ key: "k", data: 5, metadata: { kind: "RGA", tombstones: [], positions: {} } }, "Encoded RGA is malformed."],
 		[{ key: "k", data: [], metadata: { kind: "RGA" } }, "Encoded RGA is malformed."],
 		[{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], positions: [] } }, "Encoded RGA is malformed."],
@@ -66,7 +66,7 @@ describe("Codec", () => {
 			{ key: "k", data: [], metadata: { kind: "RGA", tombstones: [], positions: { a: { key: 1 } } } },
 			"Encoded RGA is malformed.",
 		],
-		[{ key: "k", data: { name: 1 }, metadata: { kind: "LWWMap" } }, "Encoded entity is malformed."],
+		[{ key: "k", data: { name: 1 }, metadata: { kind: "GMap" } }, "Encoded entity is malformed."],
 		[
 			{ key: "k", data: [null], metadata: { kind: "RGA", tombstones: [], positions: {} } },
 			"Encoded entity is malformed.",
@@ -77,7 +77,7 @@ describe("Codec", () => {
 
 	it.each(["toString", "Missing"])("throws for the unknown kind %s", (kind) => {
 		expect(() => codec.decode({ key: "k", data: null, metadata: { kind } })).toThrow(
-			new EntityKindUnknownError(kind, ["LWWRegister", "LWWMap", "RGA"]),
+			new EntityKindUnknownError(kind, ["LWWRegister", "GMap", "RGA"]),
 		);
 	});
 });

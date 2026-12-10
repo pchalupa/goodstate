@@ -44,6 +44,6 @@ describe("Memory", () => {
 			draft.tickets[0].title = "Changed";
 		});
 
-		expect(bytes).toMatchInlineSnapshot(`590905`);
+		expect(bytes).toMatchInlineSnapshot(`588905`);
 	});
 });

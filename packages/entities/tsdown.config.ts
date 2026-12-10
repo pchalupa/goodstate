@@ -10,7 +10,7 @@ const config: UserConfig = libraryConfig({
 	"errors/entity-mismatch-error": "src/errors/entity-mismatch-error.ts",
 	"errors/rga-items-unplaced-error": "src/errors/rga-items-unplaced-error.ts",
 	"kinds/lww-register": "src/kinds/lww-register.ts",
-	"kinds/lww-map": "src/kinds/lww-map.ts",
+	"kinds/g-map": "src/kinds/g-map.ts",
 	"kinds/rga": "src/kinds/rga.ts",
 });
 
