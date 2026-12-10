@@ -51,6 +51,19 @@ describe("Store", () => {
 			})).run(options);
 	});
 
+	it("maps a list of 1,000 items without moving any", async ({ bench }) => {
+		const store = createStore();
+
+		await bench("store.mutate()", () =>
+			store.mutate((draft) => {
+				draft.tickets = draft.tickets.map((ticket) => {
+					ticket.done = !ticket.done;
+
+					return ticket;
+				});
+			})).run(options);
+	});
+
 	it("removes an item from a list of 1,000 items", async ({ bench }) => {
 		let store = createStore();
 

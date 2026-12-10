@@ -29,10 +29,7 @@ export class ListStrategy implements Strategy {
 		return new RGA([], key);
 	}
 
-	/**
-	 * Reconciles only changed items when the list itself wasn't written. Otherwise it matches items, objects by
-	 * identity within this list and primitives by index, then arranges the rows in target order and reconciles the matched ones.
-	 */
+	/** Reconciles list rows and their changed items. */
 	public reconcile(entity: Entity, value: unknown, context: ReconcileContext): void {
 		const tracker = context.inspect(value);
 		const drafted = tracker?.entity === entity;
@@ -60,7 +57,9 @@ export class ListStrategy implements Strategy {
 					}
 				}
 
-				entity.current = rows;
+				if (rows.length !== entity.current.length || rows.some((row, index) => row !== entity.current[index])) {
+					entity.current = rows;
+				}
 
 				for (let index = 0; index < matches.length; index++) {
 					const match = matches[index];
