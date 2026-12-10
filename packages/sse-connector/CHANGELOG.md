@@ -1,5 +1,68 @@
 # @goodstate/sse-connector
 
+## 10.0.0
+
+### Major Changes
+
+- ace5eea: The package is renamed from `-sync` to `-connector`, because it exports a connector that you pass to a `SyncEngine` from `@goodstate/sync-engine`, instead of syncing a store by itself.
+
+  | Before                          | After                                |
+  | ------------------------------- | ------------------------------------ |
+  | `@goodstate/broadcast-sync`     | `@goodstate/broadcast-connector`     |
+  | `@goodstate/indexdb-sync`       | `@goodstate/indexdb-connector`       |
+  | `@goodstate/local-storage-sync` | `@goodstate/local-storage-connector` |
+  | `@goodstate/sse-sync`           | `@goodstate/sse-connector`           |
+
+  Replace the old package in your dependencies and update your imports. The exports and entry points don't change otherwise. The `-sync` packages get no further releases.
+
+- ace5eea: The package now ships `SseConnector`, a connector for a `SyncEngine` from `@goodstate/sync-engine`. `SseSync` is removed, and the protocol is new, so upgrade clients and servers together.
+
+  Install `@goodstate/sync-engine` next to this package, and replace `new SseSync(store, url)` with `new SyncEngine(store, new SseConnector(url))`:
+
+  ```ts
+  // Before
+  import { SseSync } from "@goodstate/sse-sync";
+
+  const remote = new SseSync(store, new URL("https://example.com/sync"));
+
+  // After
+  import { SseConnector } from "@goodstate/sse-connector";
+  import { SyncEngine } from "@goodstate/sync-engine";
+
+  const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
+  ```
+
+  The connector still reads the stream with `EventSource`. When `EventSource` reconnects a dropped stream by itself, the engine now pushes its full state again. Closing the connection aborts pushes in flight, so a stalled `POST` doesn't hold up the next connection.
+
+  The protocol moves to one URL. Before, the client called `GET <url>/subscribe` for unnamed events and `POST <url>/push` per change. Now:
+
+  - `GET <url>` streams events named `entries`. The first carries every root, and each later one carries the roots one server change touched.
+  - `POST <url>` takes a JSON object of entries keyed by root name. Any `2xx` status accepts it.
+
+  The package has no server half, so change your server to match. Keep a `Store` on the server and serve both routes from it, so the server merges what clients push and no longer relays it:
+
+  - On `GET`, send `store.encode().data` as the first `entries` event, then every object `store.onChange` passes you. Stop listening when the client leaves.
+  - Send a comment line such as `: ping` every few seconds, so proxies and hosts don't drop a quiet stream.
+  - On `POST`, pass the body to `store.merge`.
+
+  On serverless platforms, end each stream a little before the function's time limit. The client reconnects by itself. `examples/server` in the repository is a working server on Hono.
+
+### Minor Changes
+
+- ace5eea: A failed push now throws `SsePushError` with the response `status`, so error listeners can tell it apart. It extends `SseConnectorError`, the base class of the package's errors. Import them from `@goodstate/sse-connector/errors/sse-push-error` and `@goodstate/sse-connector/errors/sse-connector-error`.
+
+### Patch Changes
+
+- Updated dependencies [ace5eea]
+- Updated dependencies [ace5eea]
+- Updated dependencies [ace5eea]
+- Updated dependencies [ace5eea]
+- Updated dependencies [ace5eea]
+- Updated dependencies [ace5eea]
+  - @goodstate/sync-engine@10.0.0
+  - @goodstate/guards@10.0.0
+  - @goodstate/observable@10.0.0
+
 ## 9.0.0
 
 ### Patch Changes
