@@ -2,12 +2,23 @@ import type { Entity } from "@goodstate/entities/entity";
 import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 
+import type { ProjectionCache } from "./projection-cache";
 import type { Projector } from "./projector";
 
 /** Projects primitive schemas from `LWWRegister` entities */
 export class RegisterProjector implements Projector {
+	private cache: ProjectionCache;
+
+	constructor(cache: ProjectionCache) {
+		this.cache = cache;
+	}
+
 	public read(entity: Entity): unknown {
 		return entity.current;
+	}
+
+	public identify(value: object): Entity | undefined {
+		return this.cache.identify(value);
 	}
 
 	public track(entity: Entity): unknown {

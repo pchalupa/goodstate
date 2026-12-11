@@ -1,24 +1,26 @@
 import type { Entity } from "@goodstate/entities/entity";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 
+import type { ProjectionCache } from "./projection-cache";
 import type { Projector } from "./projector";
 import { MapTracker } from "./tracker/map-tracker";
 import type { Tracker } from "./tracker/tracker";
 import type { Trackers } from "./tracker/trackers";
-import type { View } from "./view";
 
 /** Projects object schemas from `GMap` entities, showing only the declared fields */
 export class MapProjector implements Projector {
 	private fields: ReadonlyMap<string, Projector>;
+	private cache: ProjectionCache;
 
-	constructor(fields: ReadonlyMap<string, Projector>) {
+	constructor(fields: ReadonlyMap<string, Projector>, cache: ProjectionCache) {
 		this.fields = fields;
+		this.cache = cache;
 	}
 
-	public read(entity: Entity, view: View): unknown {
+	public read(entity: Entity): unknown {
 		GMap.assert(entity);
 
-		return view.ensure(entity, () => {
+		return this.cache.ensure(entity, () => {
 			const value: Record<string, unknown> = {};
 
 			for (const [name, projector] of this.fields) {
@@ -26,7 +28,7 @@ export class MapProjector implements Projector {
 
 				if (field) {
 					Object.defineProperty(value, name, {
-						value: projector.read(field, view),
+						value: projector.read(field),
 						writable: true,
 						enumerable: true,
 						configurable: true,
@@ -36,6 +38,10 @@ export class MapProjector implements Projector {
 
 			return value;
 		});
+	}
+
+	public identify(value: object): Entity | undefined {
+		return this.cache.identify(value);
 	}
 
 	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {

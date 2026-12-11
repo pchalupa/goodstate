@@ -11,7 +11,6 @@ import { ListProjector } from "./list-projector";
 import { MapProjector } from "./map-projector";
 import { RegisterProjector } from "./register-projector";
 import { Trackers } from "./tracker/trackers";
-import { View } from "./view";
 
 describe("createProjector", () => {
 	it("creates a map projector for an object schema", () => {
@@ -47,10 +46,10 @@ describe("createProjector", () => {
 		const list = createProjector(array(string()));
 		const trackers = new Trackers();
 
-		expect(() => map.read(new RGA([]), new View())).toThrow(new EntityMismatchError("GMap"));
+		expect(() => map.read(new RGA([]))).toThrow(new EntityMismatchError("GMap"));
 		expect(() => map.track(new RGA([]), trackers)).toThrow(new EntityMismatchError("GMap"));
 		expect(() => map.defer(new RGA([]), trackers)).toThrow(new EntityMismatchError("GMap"));
-		expect(() => list.read(new GMap({}), new View())).toThrow(new EntityMismatchError("RGA"));
+		expect(() => list.read(new GMap({}))).toThrow(new EntityMismatchError("RGA"));
 		expect(() => list.track(new GMap({}), trackers)).toThrow(new EntityMismatchError("RGA"));
 		expect(() => list.defer(new GMap({}), trackers)).toThrow(new EntityMismatchError("RGA"));
 	});

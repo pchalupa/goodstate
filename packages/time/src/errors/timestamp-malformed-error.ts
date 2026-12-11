@@ -1,5 +1,6 @@
 import { TimeError } from "./time-error";
 
+/** Raised when a timestamp doesn't match the `<ISO 8601 time>+<hex counter>+<replica>` format. */
 export class TimestampMalformedError extends TimeError {
 	public override readonly name = "TimestampMalformedError";
 

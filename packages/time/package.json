@@ -26,11 +26,17 @@
 	"type": "module",
 	"exports": {
 		".": "./src/time.ts",
+		"./errors/counter-overflow-error": "./src/errors/counter-overflow-error.ts",
+		"./errors/time-error": "./src/errors/time-error.ts",
+		"./errors/timestamp-malformed-error": "./src/errors/timestamp-malformed-error.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./errors/counter-overflow-error": "./dist/errors/counter-overflow-error.js",
+			"./errors/time-error": "./dist/errors/time-error.js",
+			"./errors/timestamp-malformed-error": "./dist/errors/timestamp-malformed-error.js",
 			"./package.json": "./package.json"
 		}
 	},
