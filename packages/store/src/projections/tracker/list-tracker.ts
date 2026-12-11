@@ -1,4 +1,4 @@
-import type { Entity } from "@goodstate/entities/entity";
+import { Entity } from "@goodstate/entities/entity";
 import type { RGA } from "@goodstate/entities/kinds/rga";
 
 import type { Projector } from "../projector";
@@ -19,11 +19,9 @@ export class ListTracker extends Tracker<RGA<Entity>, unknown[]> {
 		if (!this.filled) {
 			if (key === "length") return this.items?.length ?? this.entity.size;
 
-			if (this.isIndex(key)) {
-				const item = this.snapshot()[Number(key)];
+			const item: unknown = Reflect.get(this.snapshot(), key);
 
-				if (item) return this.track(item, key);
-			}
+			if (Entity.is(item)) return this.track(item, key);
 		}
 
 		return super.get(target, key);
@@ -33,18 +31,12 @@ export class ListTracker extends Tracker<RGA<Entity>, unknown[]> {
 		for (const row of this.snapshot()) this.target.push(this.item.defer(row, this.trackers));
 	}
 
-	protected child(key: string | symbol): Projector | undefined {
-		if (this.isIndex(key)) return this.item;
+	protected child(): Projector {
+		return this.item;
 	}
 
-	protected deferred(key: string | symbol, value: unknown): value is Entity {
-		return typeof value === "object" && this.isIndex(key) && this.items?.[Number(key)] === value;
-	}
-
-	private isIndex(key: string | symbol): key is string {
-		const index = /^(?:0|[1-9]\d*)$/;
-
-		return typeof key === "string" && index.test(key);
+	protected deferred(_key: string | symbol, value: unknown): value is Entity {
+		return Entity.is(value);
 	}
 
 	private snapshot(): readonly Entity[] {

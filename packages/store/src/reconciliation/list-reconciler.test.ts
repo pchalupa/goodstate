@@ -3,7 +3,7 @@ import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { Time } from "@goodstate/time";
-import { assert, describe, expect, it } from "vitest";
+import { assert, describe, expect, it, vi } from "vitest";
 
 import { ListReconciler } from "./list-reconciler";
 import { MapReconciler } from "./map-reconciler";
@@ -171,6 +171,24 @@ describe("ListReconciler", () => {
 
 			expect(list.current.map((item) => item.current)).toStrictEqual(["y", "x"]);
 			expect(positionsOf(list)).toHaveLength(2);
+		});
+
+		it("leaves the list unassigned when the rows keep their order", () => {
+			const list = items.create([{ title: "a" }, { title: "b" }], "items");
+			const [first, second] = list.current;
+			const a = { title: "A" };
+			const b = { title: "b" };
+
+			assert(first && second);
+			entities.set(a, first);
+			entities.set(b, second);
+
+			const assign = vi.spyOn(list, "current", "set");
+
+			items.reconcile(list, [a, b], context);
+
+			expect(assign).not.toHaveBeenCalled();
+			expect(titleOf(list.current[0])).toBe("A");
 		});
 
 		it("ignores a non-array value", () => {
