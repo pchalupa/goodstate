@@ -5,26 +5,24 @@
 	"main": "index.ts",
 	"scripts": {
 		"dev": "expo start",
-		"test": "vitest run",
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@expo/ui": "~58.1.0",
+		"@expo/ui": "catalog:expo",
 		"@goodstate/react": "workspace:^",
 		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",
 		"example-schema": "workspace:^",
-		"expo": "~58.1.0",
-		"expo-crypto": "~58.0.9",
+		"expo": "catalog:expo",
+		"expo-crypto": "catalog:expo",
 		"react": "catalog:expo",
-		"react-native": "0.88.2",
+		"react-native": "catalog:expo",
 		"react-native-sse": "^1.2.1"
 	},
 	"devDependencies": {
 		"@babel/plugin-transform-typescript": "^7.29.18",
 		"@types/react": "catalog:",
-		"babel-preset-expo": "~58.0.28",
-		"typescript": "catalog:",
-		"vitest": "catalog:"
+		"babel-preset-expo": "catalog:expo",
+		"typescript": "catalog:"
 	}
 }

@@ -5,6 +5,11 @@
 	"language": "en,cs",
 	"dictionaries": ["softwareTerms"],
 	"words": [
+		"jetpack",
+		"prebuild",
+		"simctl",
+		"simpool",
+		"xcrun",
 		"indexeddb",
 		"Almeida",
 		"Baquero",
