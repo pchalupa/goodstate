@@ -38,7 +38,7 @@ try {
 
 try {
 	watch(root, { recursive: true }, (_event, file) => {
-		if (file && !/(?:^|[/\\])(?:node_modules|dist)(?:[/\\]|$)/.test(file)) {
+		if (file && !/(?:^|[/\\])(?:node_modules|dist|\.[^/\\]*)(?:[/\\]|$)/.test(file)) {
 			try {
 				const lines = readFileSync(join(root, file), "utf8").split("\n");
 
