@@ -1,99 +1,262 @@
-import { array, boolean, object, string } from "@goodstate/schema";
+import { array, boolean, enumeration, number, object, string } from "@goodstate/schema";
 import { describe, it } from "vitest";
 
 import { Store } from "./store";
 
-const options = { time: 0, iterations: 256, warmupTime: 0, warmupIterations: 64 };
+const options = { time: 0, iterations: 200, warmupTime: 0, warmupIterations: 20 };
 
-describe("Store", () => {
-	const schema = object({ tickets: array(object({ title: string(), done: boolean() })) });
+/** Gives every sample a fresh result of `setup`, prepared outside timing. */
+function fresh<Context>(setup: () => Context) {
+	const sample = {
+		context: setup(),
+		beforeEach() {
+			sample.context = setup();
+		},
+	};
 
-	function createTickets() {
-		return Array.from({ length: 1_000 }, (_, index) => ({ title: `Ticket ${index}`, done: false }));
+	return sample;
+}
+
+describe("Store rows", () => {
+	const adjectives =
+		"pretty large big small tall short long handsome plain quaint clean elegant easy angry crazy helpful mushy odd unsightly adorable important inexpensive cheap expensive fancy".split(
+			" ",
+		);
+	const colours = "red yellow blue green pink brown purple brown white black orange".split(" ");
+	const nouns = "table chair house bbq desk car pony cookie sandwich burger pizza mouse keyboard".split(" ");
+	const schema = object({ rows: array(object({ id: number(), label: string() })), selected: number() });
+
+	/** A rendered store with `initial` rows, plus `count` new rows to write, generated the same way every time. */
+	function setup(initial: number, count = 0) {
+		let nextId = 1;
+		let seed = 1;
+
+		function random(max: number) {
+			seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+
+			return seed % max;
+		}
+
+		function buildRows(length: number) {
+			return Array.from({ length }, () => ({
+				id: nextId++,
+				label: `${adjectives[random(adjectives.length)]} ${colours[random(colours.length)]} ${nouns[random(nouns.length)]}`,
+			}));
+		}
+
+		const store = new Store(schema);
+
+		if (initial > 0) {
+			store.mutate((draft) => {
+				draft.rows = buildRows(initial);
+			});
+		}
+
+		store.query((state) => state);
+
+		return { store, rows: buildRows(count) };
 	}
 
-	function createStore() {
+	it("creates 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(0, 1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store, rows } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows = rows;
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("replaces all 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000, 1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store, rows } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows = rows;
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("updates every 10th of 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+
+			store.mutate((draft) => {
+				for (let index = 0; index < draft.rows.length; index += 10) {
+					draft.rows[index].label += " !!!";
+				}
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("selects a row in 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+
+			const id = store.query((state) => state.rows[1].id);
+
+			store.mutate((draft) => {
+				draft.selected = id;
+			});
+			store.query((state) => state.selected);
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("swaps 2 of 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+
+			store.mutate((draft) => {
+				[draft.rows[1], draft.rows[998]] = [draft.rows[998], draft.rows[1]];
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("removes a row from 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows.splice(4, 1);
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("appends a row to 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000, 1));
+
+		await bench("store.mutate()", sample, () => {
+			const { store, rows } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows.push(...rows);
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("reads 1,000 rows after a change", async ({ bench }) => {
+		const sample = fresh(() => {
+			const { store } = setup(1_000);
+
+			store.mutate((draft) => {
+				draft.rows[0].label += " !!!";
+			});
+
+			return store;
+		});
+
+		await bench("store.query()", sample, () => sample.context.query((state) => state.rows)).run(options);
+	});
+});
+
+describe("Store tags", () => {
+	const schema = object({ tags: array(string()) });
+
+	/** A rendered store with 1,000 tags. */
+	function setup() {
 		const store = new Store(schema);
 
 		store.mutate((draft) => {
-			draft.tickets = createTickets();
+			draft.tags = Array.from({ length: 1_000 }, (_, index) => `tag ${index}`);
 		});
 		store.query((state) => state);
 
 		return store;
 	}
 
-	it("creates a list of 1,000 items", async ({ bench }) => {
-		let store = new Store(schema);
-		let tickets = createTickets();
+	it("removes a tag from 1,000 tags", async ({ bench }) => {
+		const sample = fresh(setup);
 
-		await bench(
-			"store.mutate()",
-			{
-				beforeEach() {
-					store = new Store(schema);
-					tickets = createTickets();
-				},
-			},
-			() =>
-				store.mutate((draft) => {
-					draft.tickets = tickets;
-				}),
-		).run(options);
-	});
+		await bench("store.mutate()", sample, () => {
+			const store = sample.context;
 
-	it("mutates one field in a list of 1,000 items", async ({ bench }) => {
-		const store = createStore();
-
-		await bench("store.mutate()", () =>
 			store.mutate((draft) => {
-				draft.tickets[0].done = !draft.tickets[0].done;
-			})).run(options);
+				draft.tags.splice(4, 1);
+			});
+
+			return store.query((state) => state.tags);
+		}).run(options);
 	});
+});
 
-	it("maps a list of 1,000 items without moving any", async ({ bench }) => {
-		const store = createStore();
-
-		await bench("store.mutate()", () =>
-			store.mutate((draft) => {
-				draft.tickets = draft.tickets.map((ticket) => {
-					ticket.done = !ticket.done;
-
-					return ticket;
-				});
-			})).run(options);
-	});
-
-	it("removes an item from a list of 1,000 items", async ({ bench }) => {
-		let store = createStore();
-
-		await bench(
-			"store.mutate()",
-			{
-				beforeEach() {
-					store = createStore();
-				},
-			},
-			() =>
-				store.mutate((draft) => {
-					draft.tickets.splice(0, 1);
+describe("Store settings", () => {
+	const schema = object({
+		settings: object({
+			language: enumeration("en", "cs"),
+			notifications: boolean(),
+			profile: object({
+				name: string(),
+				email: string(),
+				appearance: object({
+					fontSize: number(),
+					density: enumeration("compact", "comfortable"),
+					theme: object({ mode: enumeration("light", "dark"), accent: string(), contrast: number() }),
 				}),
-		).run(options);
+			}),
+		}),
 	});
 
-	it("reads a changed list of 1,000 items", async ({ bench }) => {
-		const store = createStore();
+	/** A rendered store with filled-in settings. */
+	function setup() {
+		const store = new Store(schema);
 
-		await bench(
-			"store.query((state) => state)",
-			{
-				beforeEach() {
-					store.mutate((draft) => {
-						draft.tickets[0].done = !draft.tickets[0].done;
-					});
+		store.mutate((draft) => {
+			draft.settings = {
+				language: "en",
+				notifications: true,
+				profile: {
+					name: "Ada",
+					email: "ada@example.com",
+					appearance: {
+						fontSize: 14,
+						density: "comfortable",
+						theme: { mode: "light", accent: "blue", contrast: 1 },
+					},
 				},
-			},
-			() => store.query((state) => state),
-		).run(options);
+			};
+		});
+		store.query((state) => state);
+
+		return store;
+	}
+
+	it("writes a field 4 levels deep", async ({ bench }) => {
+		const sample = fresh(setup);
+
+		await bench("store.mutate()", sample, () => {
+			const store = sample.context;
+
+			store.mutate((draft) => {
+				draft.settings.profile.appearance.theme.accent = "green";
+			});
+
+			return store.query((state) => state.settings);
+		}).run(options);
 	});
 });
