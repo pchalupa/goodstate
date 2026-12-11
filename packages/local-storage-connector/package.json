@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/local-storage-connector",
-	"version": "10.0.1",
+	"version": "11.0.0",
 	"description": "Connector that persists a store to localStorage and shares it between tabs",
 	"keywords": [
 		"local-first",

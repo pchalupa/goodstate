@@ -1,5 +1,9 @@
 # @goodstate/observable
 
+## 11.0.0
+
+No changes in this release.
+
 ## 10.0.1
 
 No changes in this release.
