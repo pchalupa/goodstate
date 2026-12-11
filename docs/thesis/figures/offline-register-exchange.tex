@@ -1,0 +1,18 @@
+\begin{tikzpicture}[thesis,
+	state/.style={thesis/box, minimum height=0.65cm, minimum width=1.5cm}]
+	\node[anchor=east] at (-0.95,0) {Local replica};
+	\node[anchor=east] at (-0.95,-1.7) {Peer};
+	\node[thesis/heading] at (2.65,0.9) {Offline};
+	\node[thesis/heading] at (8,0.9) {Reconnected};
+	\draw[thesis/divider] (5.9,0.85) -- (5.9,-2.15);
+	\node[state] (initial) at (0,0) {\((A,t_0)\)};
+	\node[state] (second) at (2.65,0) {\((B,t_1)\)};
+	\node[state] (third) at (5.05,0) {\((C,t_2)\)};
+	\node[state] (peer) at (0,-1.7) {\((A,t_0)\)};
+	\node[state] (merged) at (9.3,-1.7) {\((C,t_2)\)};
+	\draw[thesis/local,->] (initial) -- (second);
+	\draw[thesis/local,->] (second) -- (third);
+	\draw[thesis/local] (third) -- (6.6,0);
+	\draw[thesis/network,->] (6.6,0) -- node[midway,above right] {send \((C,t_2)\)} (merged.north);
+	\draw[thesis/local,->] (peer) -- node[below] {still holds \((A,t_0)\)} (merged);
+\end{tikzpicture}
