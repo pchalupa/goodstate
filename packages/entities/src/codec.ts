@@ -1,14 +1,14 @@
 import { assertEncoded, type Encoded } from "./codable";
 import type { Entity } from "./entity";
 import { EntityKindUnknownError } from "./errors/entity-kind-unknown-error";
-import { LWWMap } from "./kinds/lww-map";
+import { GMap } from "./kinds/g-map";
 import { LWWRegister } from "./kinds/lww-register";
 import { RGA } from "./kinds/rga";
 
 /** Entity classes `Codec` can decode, keyed by `metadata.kind`. Register new kinds here. */
-export const entities: { LWWRegister: typeof LWWRegister; LWWMap: typeof LWWMap; RGA: typeof RGA } = {
+export const entities: { LWWRegister: typeof LWWRegister; GMap: typeof GMap; RGA: typeof RGA } = {
 	LWWRegister,
-	LWWMap,
+	GMap,
 	RGA,
 };
 

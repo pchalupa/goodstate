@@ -4,8 +4,8 @@
 	"description": "Conflict-free replicated data types that a store keeps its state in",
 	"keywords": [
 		"crdt",
+		"g-map",
 		"local-first",
-		"lww-map",
 		"lww-register",
 		"rga"
 	],
@@ -33,7 +33,7 @@
 		"./errors/entity-kind-unknown-error": "./src/errors/entity-kind-unknown-error.ts",
 		"./errors/entity-mismatch-error": "./src/errors/entity-mismatch-error.ts",
 		"./errors/rga-items-unplaced-error": "./src/errors/rga-items-unplaced-error.ts",
-		"./kinds/lww-map": "./src/kinds/lww-map.ts",
+		"./kinds/g-map": "./src/kinds/g-map.ts",
 		"./kinds/lww-register": "./src/kinds/lww-register.ts",
 		"./kinds/rga": "./src/kinds/rga.ts",
 		"./package.json": "./package.json"
@@ -48,7 +48,7 @@
 			"./errors/entity-kind-unknown-error": "./dist/errors/entity-kind-unknown-error.js",
 			"./errors/entity-mismatch-error": "./dist/errors/entity-mismatch-error.js",
 			"./errors/rga-items-unplaced-error": "./dist/errors/rga-items-unplaced-error.js",
-			"./kinds/lww-map": "./dist/kinds/lww-map.js",
+			"./kinds/g-map": "./dist/kinds/g-map.js",
 			"./kinds/lww-register": "./dist/kinds/lww-register.js",
 			"./kinds/rga": "./dist/kinds/rga.js",
 			"./package.json": "./package.json"

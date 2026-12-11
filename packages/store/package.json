@@ -25,11 +25,15 @@
 	"type": "module",
 	"exports": {
 		".": "./src/store.ts",
+		"./errors/schema-unsupported-error": "./src/errors/schema-unsupported-error.ts",
+		"./errors/store-error": "./src/errors/store-error.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./errors/schema-unsupported-error": "./dist/errors/schema-unsupported-error.js",
+			"./errors/store-error": "./dist/errors/store-error.js",
 			"./package.json": "./package.json"
 		}
 	},

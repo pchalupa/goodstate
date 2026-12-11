@@ -7,18 +7,18 @@ import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
- * Map of named child entities. Each field merges with the remote field of the same name.
+ * Grow-only map of named child entities: merging keeps every field from both sides and merges fields with the same name.
  *
  * @example
- * const user = new LWWMap({ name: new LWWRegister("Ada"), age: new LWWRegister(36) });
+ * const user = new GMap({ name: new LWWRegister("Ada"), age: new LWWRegister(36) });
  *
  * user.get("name")?.set(() => "Ada Lovelace");
  */
-export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
+export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
 	private fields: Fields;
 
 	constructor(fields: Fields, key?: string) {
-		super("LWWMap", key);
+		super("GMap", key);
 
 		const copy = { ...fields };
 
@@ -35,7 +35,7 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	}
 
 	public get [Symbol.toStringTag](): string {
-		return "LWWMap";
+		return "GMap";
 	}
 
 	/** Fields by name, as a frozen object. */
@@ -60,23 +60,44 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 	}
 
 	public get(name: string): Entity | undefined {
-		return Object.hasOwn(this.fields, name) ? this.fields[name] : undefined;
+		if (Object.hasOwn(this.fields, name)) return this.fields[name];
 	}
 
-	/** Merges fields by name. Fields only in `remote` are ignored. */
-	public merge(remote: LWWMap<Fields>): this {
-		for (const key in this.fields) {
-			const localField = this.fields[key];
-			const remoteField = Object.hasOwn(remote.fields, key) ? remote.fields[key] : undefined;
+	/** Merges fields by name and adopts the fields only `remote` has. */
+	public merge(remote: GMap<Fields>): this {
+		let next: Fields | undefined;
 
-			if (remoteField) localField.merge(remoteField);
+		for (const name in remote.fields) {
+			const remoteField = remote.fields[name];
+			const localField = this.get(name);
+
+			if (!localField) {
+				if (!next) next = { ...this.fields };
+
+				remoteField.delegate = this;
+
+				Object.defineProperty(next, name, {
+					value: remoteField,
+					enumerable: true,
+					writable: true,
+					configurable: true,
+				});
+			} else if (localField !== remoteField && localField.kind === remoteField.kind) {
+				localField.merge(remoteField);
+			}
+		}
+
+		if (next) {
+			Object.freeze(next);
+			this.fields = next;
+			this.didChange();
 		}
 
 		return this;
 	}
 
 	/** Returns a copy with each field replaced by `transform`'s result, leaving out fields it returns `undefined` for */
-	public derive(transform: (field: Entity, name: string) => Entity | undefined): LWWMap<Record<string, Entity>> {
+	public derive(transform: (field: Entity, name: string) => Entity | undefined): GMap<Record<string, Entity>> {
 		const fields: Record<string, Entity> = {};
 
 		for (const name in this.fields) {
@@ -87,7 +108,7 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 			}
 		}
 
-		return new LWWMap(fields, this.key);
+		return new GMap(fields, this.key);
 	}
 
 	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
@@ -105,8 +126,8 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 		return { key: this.key, data, metadata: { kind: this.kind } };
 	}
 
-	public static decode(encoded: Encoded, decoder: Decoder): LWWMap<Record<string, Entity>> {
-		LWWMap.assertEncoded(encoded);
+	public static decode(encoded: Encoded, decoder: Decoder): GMap<Record<string, Entity>> {
+		GMap.assertEncoded(encoded);
 
 		const fields: Record<string, Entity> = {};
 
@@ -121,22 +142,22 @@ export class LWWMap<Fields extends Record<string, Entity>> extends Entity<Fields
 			});
 		}
 
-		return new LWWMap(fields, encoded.key);
+		return new GMap(fields, encoded.key);
 	}
 
-	public static override is(entity: unknown): entity is LWWMap<Record<string, Entity>> {
-		return entity instanceof LWWMap;
+	public static override is(entity: unknown): entity is GMap<Record<string, Entity>> {
+		return entity instanceof GMap;
 	}
 
-	public static override assert(entity: unknown): asserts entity is LWWMap<Record<string, Entity>> {
-		if (!LWWMap.is(entity)) throw new EntityMismatchError("LWWMap");
+	public static override assert(entity: unknown): asserts entity is GMap<Record<string, Entity>> {
+		if (!GMap.is(entity)) throw new EntityMismatchError("GMap");
 	}
 
 	private static assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
 		const { data } = encoded;
 
 		if (!isObject(data) || isArray(data)) {
-			throw new EncodedEntityMalformedError("LWWMap");
+			throw new EncodedEntityMalformedError("GMap");
 		}
 	}
 }

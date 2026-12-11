@@ -1,51 +1,45 @@
 import type { Entity } from "@goodstate/entities/entity";
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
-import { RGA } from "@goodstate/entities/kinds/rga";
-import { isArray } from "@goodstate/guards/is-array";
-import { isObject } from "@goodstate/guards/is-object";
 
-import { ListTracker } from "./list-tracker";
-import { MapTracker } from "./map-tracker";
+import type { Projector } from "../projector";
 import type { Tracker } from "./tracker";
 
+/** Trackers of one draft, by entity */
 export class Trackers {
 	private entries = new Map<Entity, Tracker>();
+	private deferred = new WeakMap<Entity, Projector>();
 
 	public get(entity: Entity): Tracker | undefined {
 		return this.entries.get(entity);
 	}
 
-	public track(entity: Entity, parent?: Tracker): unknown {
+	/** Returns the proxy of the entity's tracker, registering the one `create` returns when there's none */
+	public ensure(entity: Entity, create: () => Tracker): object {
 		const existing = this.entries.get(entity);
 
 		if (existing) return existing.proxy;
 
-		let tracker: Tracker | undefined;
+		const tracker = create();
 
-		if (RGA.is(entity)) tracker = new ListTracker(entity, [], parent, this);
+		this.entries.set(entity, tracker);
 
-		if (LWWMap.is(entity)) tracker = new MapTracker(entity, {}, parent, this);
-
-		if (tracker) {
-			this.entries.set(entity, tracker);
-
-			return tracker.proxy;
-		}
-
-		const value = entity.current;
-
-		if (isArray(value)) return [...value];
-
-		if (isObject(value)) return { ...value };
-
-		return value;
+		return tracker.proxy;
 	}
 
-	public defer(entity: Entity): unknown {
-		if (RGA.is(entity) || LWWMap.is(entity)) {
-			return this.entries.get(entity)?.proxy ?? entity;
-		}
+	/** Returns the proxy of the entity's tracker, or the entity itself, remembering `projector` to track it later */
+	public defer(entity: Entity, projector: Projector): unknown {
+		const existing = this.entries.get(entity);
 
-		return this.track(entity);
+		if (existing) return existing.proxy;
+
+		this.deferred.set(entity, projector);
+
+		return entity;
+	}
+
+	/** Fills the entity's tracker, creating it through its deferred projector when there's none */
+	public fill(entity: Entity): void {
+		if (!this.entries.has(entity)) this.deferred.get(entity)?.track(entity, this);
+
+		this.entries.get(entity)?.fill();
 	}
 }

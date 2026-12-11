@@ -2,7 +2,7 @@ import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import { EncodedEntityMalformedError } from "@goodstate/entities/errors/encoded-entity-malformed-error";
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { ID } from "@goodstate/id";
@@ -10,7 +10,7 @@ import { array, boolean, type InferStateType, number, object, string } from "@go
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { createReconciliationStrategy } from "./reconciliation/create-strategy";
+import { createReconciler } from "./reconciliation/create-reconciler";
 import { Store } from "./store";
 
 const ticket = object({ title: string() });
@@ -595,7 +595,7 @@ describe("Store", () => {
 
 		it("fills no other item for a one-field item mutation", () => {
 			const store = setup();
-			const maps = vi.spyOn(LWWMap.prototype, "current", "get");
+			const maps = vi.spyOn(GMap.prototype, "current", "get");
 
 			store.mutate((draft) => {
 				draft.tickets[1].assignee.name = "Cy";
@@ -608,7 +608,7 @@ describe("Store", () => {
 		it("reads nothing for a recipe that changes nothing", () => {
 			const store = setup();
 			const lists = vi.spyOn(RGA.prototype, "current", "get");
-			const maps = vi.spyOn(LWWMap.prototype, "current", "get");
+			const maps = vi.spyOn(GMap.prototype, "current", "get");
 
 			store.mutate(() => {});
 
@@ -1098,7 +1098,7 @@ describe("Store", () => {
 			const listener = listen(store);
 
 			store.merge({
-				profile: new LWWMap(
+				profile: new GMap(
 					{ name: new LWWRegister("Ann", "name", Time.now()), score: new LWWRegister(5, "score", Time.now()) },
 					"profile",
 				).encode(),
@@ -1178,7 +1178,7 @@ describe("Store", () => {
 
 		it("completes a merged item without minting timestamps", () => {
 			const store = new Store(assignedSchema);
-			const remote = new RGA([new LWWMap({}, "item")], "tickets");
+			const remote = new RGA([new GMap({}, "item")], "tickets");
 			const now = vi.spyOn(Time, "now");
 
 			store.merge({ tickets: remote.encode() });
@@ -1244,7 +1244,7 @@ describe("Store", () => {
 				]);
 			});
 
-			it("drops fields the schema does not declare on a new item", () => {
+			it("hides fields the schema does not declare on a new item", () => {
 				const newer = new Store(
 					object({ tickets: array(object({ title: string(), comments: array(comment), priority: number() })) }),
 				);
@@ -1256,6 +1256,7 @@ describe("Store", () => {
 				store.merge({ tickets: newer.encode().data.tickets });
 
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "New", comments: [] }]);
+				expect(JSON.stringify(store.encode().data.tickets)).toContain('"priority":{');
 			});
 
 			it("keeps every item when a nested field changed kind", () => {
@@ -1276,11 +1277,11 @@ describe("Store", () => {
 			it("keeps local values when an older copy of the same item arrives", () => {
 				const store = new Store(current);
 				const older = Time.now();
-				const item = createReconciliationStrategy(current.properties.tickets.items).create(
+				const item = createReconciler(current.properties.tickets.items).create(
 					{ title: "New", comments: [{ body: "Hi", author: "Ann" }] },
 					"t1",
 				);
-				const stale = new LWWMap({ title: new LWWRegister("Stale", "title", older) }, "t1");
+				const stale = new GMap({ title: new LWWRegister("Stale", "title", older) }, "t1");
 
 				store.merge({ tickets: new RGA([item], "tickets").encode() });
 				store.merge({ tickets: new RGA([stale], "tickets").encode() });
@@ -1294,10 +1295,7 @@ describe("Store", () => {
 		describe("merging an entry of another kind", () => {
 			const setupLocalItem = () => {
 				const store = new Store(assignedSchema);
-				const item = createReconciliationStrategy(assignedTicket).create(
-					{ title: "Local", assignee: { name: "Ann" } },
-					"t1",
-				);
+				const item = createReconciler(assignedTicket).create({ title: "Local", assignee: { name: "Ann" } }, "t1");
 
 				store.merge({ tickets: new RGA([item], "tickets").encode() });
 
@@ -1305,7 +1303,7 @@ describe("Store", () => {
 			};
 
 			it.each([
-				{ name: "language", entity: new LWWMap({}, "language") },
+				{ name: "language", entity: new GMap({}, "language") },
 				{ name: "tickets", entity: new LWWRegister("oops", "tickets", Time.now()) },
 			])("ignores a root entry $name of another kind", ({ name, entity }) => {
 				const store = setup();
@@ -1320,7 +1318,7 @@ describe("Store", () => {
 			it("merges an item whose undeclared field changed kind", () => {
 				const store = new Store(object({ tickets: array(object({ title: string(), note: string() })) }));
 				const listener = listen(store);
-				const first = new LWWMap(
+				const first = new GMap(
 					{
 						title: new LWWRegister("A", "title", Time.now()),
 						note: new LWWRegister("n", "note", Time.now()),
@@ -1328,11 +1326,11 @@ describe("Store", () => {
 					},
 					"t1",
 				);
-				const second = new LWWMap(
+				const second = new GMap(
 					{
 						title: new LWWRegister("B", "title", Time.now()),
 						note: new LWWRegister("m", "note", Time.now()),
-						extra: new LWWMap({}, "extra"),
+						extra: new GMap({}, "extra"),
 					},
 					"t1",
 				);
@@ -1364,7 +1362,7 @@ describe("Store", () => {
 			it("merges the other fields of an item whose field changed kind", () => {
 				const store = setupLocalItem();
 				const listener = listen(store);
-				const remote = new LWWMap(
+				const remote = new GMap(
 					{
 						title: new LWWRegister("Renamed", "title", Time.now()),
 						assignee: new LWWRegister("Cy", "assignee", Time.now()),
@@ -1396,14 +1394,14 @@ describe("Store", () => {
 		});
 
 		it("encodes a collection as items of field entities with their timestamps", () => {
-			const items = new RGA([createReconciliationStrategy(ticket).create({ title: "A" }, "item-1")], "tickets");
+			const items = new RGA([createReconciler(ticket).create({ title: "A" }, "item-1")], "tickets");
 
 			expect(items.encode()).toMatchObject({
 				metadata: { kind: "RGA" },
 				data: [
 					{
 						key: "item-1",
-						metadata: { kind: "LWWMap" },
+						metadata: { kind: "GMap" },
 						data: {
 							title: {
 								data: "A",
@@ -1416,10 +1414,7 @@ describe("Store", () => {
 		});
 
 		it("round-trips a captured tree through restore without minting timestamps", () => {
-			const saved = new RGA(
-				[createReconciliationStrategy(ticket).create({ title: "A" }, "item-1")],
-				"tickets",
-			).encode();
+			const saved = new RGA([createReconciler(ticket).create({ title: "A" }, "item-1")], "tickets").encode();
 			const now = vi.spyOn(Time, "now");
 			const restored = new RGA<Entity>([], "tickets");
 			const decoded = new Codec().decode(saved);
@@ -1431,5 +1426,78 @@ describe("Store", () => {
 			expect(now).not.toHaveBeenCalled();
 			expect(restored.encode()).toStrictEqual(saved);
 		});
+	});
+});
+
+describe("two schema versions", () => {
+	const v1 = object({ tickets: array(object({ title: string() })), settings: object({ language: string() }) });
+	const v2 = object({
+		tickets: array(object({ title: string(), done: boolean() })),
+		settings: object({ language: string(), theme: string() }),
+	});
+
+	it("keeps a newer version's field through an older replica", () => {
+		const newer = new Store(v2);
+		const older = new Store(v1);
+		let hasTheme = true;
+		let keys: string[] = [];
+		let copy: Record<string, unknown> = {};
+
+		newer.mutate((draft) => {
+			draft.settings.theme = "dark";
+		});
+		older.merge(newer.encode().data);
+		older.mutate((draft) => {
+			hasTheme = "theme" in draft.settings;
+			keys = Object.keys(draft.settings);
+			copy = { ...draft.settings };
+			draft.settings.language = "cs";
+		});
+		newer.merge(older.encode().data);
+
+		expect(hasTheme).toBe(false);
+		expect(keys).toStrictEqual(["language"]);
+		expect(copy).not.toHaveProperty("theme");
+		expect(newer.query((state) => state.settings)).toStrictEqual({ language: "cs", theme: "dark" });
+		expect(older.query((state) => state.settings)).toStrictEqual({ language: "cs" });
+		expect(JSON.stringify(older.encode().data.settings)).toContain("dark");
+	});
+
+	it("keeps a newer version's nested object through an older replica", () => {
+		const newer = new Store(
+			object({
+				tickets: array(object({ title: string() })),
+				settings: object({ language: string(), display: object({ font: string() }) }),
+			}),
+		);
+		const older = new Store(v1);
+
+		newer.mutate((draft) => {
+			draft.settings.display.font = "mono";
+		});
+		older.merge(newer.encode().data);
+		older.mutate((draft) => {
+			draft.settings.language = "cs";
+		});
+		newer.merge(older.encode().data);
+
+		expect(older.query((state) => state.settings)).toStrictEqual({ language: "cs" });
+		expect(newer.query((state) => state.settings)).toStrictEqual({ language: "cs", display: { font: "mono" } });
+	});
+
+	it("loses a newer version's field on a list row the older replica replaces with a copy", () => {
+		const newer = new Store(v2);
+		const older = new Store(v1);
+
+		newer.mutate((draft) => {
+			draft.tickets.push({ title: "A", done: true });
+		});
+		older.merge(newer.encode().data);
+		older.mutate((draft) => {
+			draft.tickets = draft.tickets.map((row) => ({ ...row, title: "B" }));
+		});
+		newer.merge(older.encode().data);
+
+		expect(newer.query((state) => state.tickets[0]?.done)).toBe(false);
 	});
 });

@@ -11,8 +11,8 @@ export interface ReconcileContext {
 	resolve(item: unknown, parent: unknown, key: string | number): unknown;
 }
 
-/** Write side of the store for one schema node. Strategies form a tree that mirrors the schema. */
-export interface Strategy {
+/** Write side of the store for one schema node. Reconcilers form a tree that mirrors the schema. */
+export interface Reconciler {
 	/** Builds a new entity from a plain value, using schema defaults for missing values */
 	create(value: unknown, key: string, timestamp?: Time): Entity;
 	/** Applies a draft or plain value to an existing entity, changing only what differs */

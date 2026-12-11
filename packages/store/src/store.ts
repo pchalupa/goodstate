@@ -1,16 +1,17 @@
 import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
-import type { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import type { GMap } from "@goodstate/entities/kinds/g-map";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 import type { InferStateType, Schema } from "@goodstate/schema";
 import type { ObjectSchema } from "@goodstate/schema/object-schema";
 import { Time } from "@goodstate/time";
 
+import { createProjector } from "./projections/create-projector";
 import { Draft } from "./projections/draft";
-import { View } from "./projections/view";
-import { createReconciliationStrategy } from "./reconciliation/create-strategy";
-import type { MapStrategy } from "./reconciliation/map-strategy";
+import type { MapProjector } from "./projections/map-projector";
+import { createReconciler } from "./reconciliation/create-reconciler";
+import type { MapReconciler } from "./reconciliation/map-reconciler";
 
 type ReadonlyData<Value> = {
 	readonly [Key in keyof Value]: ReadonlyData<Value[Key]>;
@@ -30,17 +31,18 @@ type ReadonlyData<Value> = {
  * store.query((state) => state.tags.length); // 1
  */
 export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = ObjectSchema<Record<string, Schema>>> {
-	private view = new View();
 	private codec = new Codec();
 	private changes = new Observable<[Readonly<Record<string, Encoded>>]>();
-	private reconciliationStrategy: MapStrategy;
-	private root: LWWMap<Record<string, Entity>>;
+	private reconciler: MapReconciler;
+	private projector: MapProjector;
+	private root: GMap<Record<string, Entity>>;
 	public readonly schema: StateSchema;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;
-		this.reconciliationStrategy = createReconciliationStrategy(schema);
-		this.root = this.reconciliationStrategy.create(undefined, "state", Time.epoch());
+		this.reconciler = createReconciler(schema);
+		this.projector = createProjector(schema);
+		this.root = this.reconciler.create(undefined, "state", Time.epoch());
 	}
 
 	/**
@@ -53,7 +55,7 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	public query<Result>(selector: (state: ReadonlyData<InferStateType<StateSchema>>) => Result): Result {
 		// TODO: Avoid type cast
 		// oxlint-disable-next-line typescript/consistent-type-assertions
-		const state = this.view.read(this.root) as ReadonlyData<InferStateType<StateSchema>>;
+		const state = this.projector.read(this.root) as ReadonlyData<InferStateType<StateSchema>>;
 
 		return selector(state);
 	}
@@ -67,13 +69,13 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	 * });
 	 */
 	public mutate(recipe: (draft: InferStateType<StateSchema>) => void): void {
-		const draft = new Draft(this.root, this.view);
+		const draft = new Draft(this.root, this.projector);
 
 		// oxlint-disable-next-line typescript/consistent-type-assertions todo: fix this type casting
 		recipe(draft.value as InferStateType<StateSchema>);
 
 		this.commit(() =>
-			this.reconciliationStrategy.reconcile(this.root, draft.value, {
+			this.reconciler.reconcile(this.root, draft.value, {
 				inspect: (value) => draft.inspect(value),
 				fill: (entity) => draft.fill(entity),
 				identify: (value) => draft.identify(value),
@@ -86,7 +88,7 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	 * Returns one encoded entry per root property in `data`.
 	 *
 	 * @example
-	 * localStorage.setItem("snapshot", JSON.stringify(store.encode().data));
+	 * for (const [name, entry] of Object.entries(store.encode().data)) localStorage.setItem(name, JSON.stringify(entry));
 	 */
 	public encode(): Encoded<Record<string, Encoded>> {
 		return this.root.encode();
@@ -106,13 +108,13 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 		const remotes = new Map<string, Entity>();
 
 		for (const [name, value] of Object.entries(entries)) {
-			if (this.reconciliationStrategy.get(name)) remotes.set(name, this.codec.decode(value));
+			if (this.reconciler.get(name)) remotes.set(name, this.codec.decode(value));
 		}
 
 		this.commit(() => {
 			for (const [name, remote] of remotes) {
 				const entity = this.root.get(name);
-				const conformed = this.reconciliationStrategy.get(name)?.conform(remote);
+				const conformed = this.reconciler.get(name)?.conform(remote);
 
 				if (entity && conformed && remote.key === entity.key) {
 					entity.merge(conformed);

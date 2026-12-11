@@ -25,18 +25,18 @@ local.current;
 
 ### Composing entities
 
-`LWWMap` holds named entities and `RGA` holds an ordered list of them.
+`GMap` is a grow-only map of named entities whose fields merge by name, and `RGA` holds an ordered list of them.
 
 ```ts
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 
-const todos = new RGA([new LWWMap({ title: new LWWRegister("Write README") })]);
+const todos = new RGA([new GMap({ title: new LWWRegister("Write README") })]);
 
 const [write] = todos.current;
-const review = new LWWMap({ title: new LWWRegister("Review") });
-const publish = new LWWMap({ title: new LWWRegister("Publish") });
+const review = new GMap({ title: new LWWRegister("Review") });
+const publish = new GMap({ title: new LWWRegister("Publish") });
 
 todos.current = [write, review, publish];
 todos.current = [publish, write];

@@ -1,24 +1,21 @@
 import { Entity } from "@goodstate/entities/entity";
 import { isObject } from "@goodstate/guards/is-object";
 
+import type { Projector } from "./projector";
 import { type ReadonlyTracker, Tracker } from "./tracker/tracker";
 import { Trackers } from "./tracker/trackers";
-
-interface Snapshots {
-	identify(value: object): Entity | undefined;
-}
 
 /**
  * Lazy, proxy-based copy of the state that a `Store.mutate` recipe edits. One draft per `mutate` call.
  */
 export class Draft {
 	private trackers = new Trackers();
-	private snapshots: Snapshots;
+	private projector: Projector;
 	public readonly value: unknown;
 
-	constructor(entity: Entity, snapshots: Snapshots) {
-		this.snapshots = snapshots;
-		this.value = this.trackers.track(entity);
+	constructor(entity: Entity, projector: Projector) {
+		this.projector = projector;
+		this.value = projector.track(entity, this.trackers);
 	}
 
 	public inspect(value: unknown): ReadonlyTracker | undefined {
@@ -29,7 +26,7 @@ export class Draft {
 
 	/** Maps draft proxies and `Store.query` results back to their entities */
 	public identify(value: object): Entity | undefined {
-		return Tracker.of(value)?.entity ?? this.snapshots.identify(value);
+		return Tracker.of(value)?.entity ?? this.projector.identify(value);
 	}
 
 	public resolve(item: unknown, parent: unknown, key: string | number): unknown {
@@ -40,8 +37,8 @@ export class Draft {
 		return item;
 	}
 
+	/** Captures the entity's draft state before reconcile changes it */
 	public fill(entity: Entity): void {
-		this.trackers.track(entity);
-		this.trackers.get(entity)?.fill();
+		this.trackers.fill(entity);
 	}
 }

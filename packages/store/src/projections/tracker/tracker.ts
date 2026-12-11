@@ -1,6 +1,7 @@
 import type { Entity } from "@goodstate/entities/entity";
 import { isObject } from "@goodstate/guards/is-object";
 
+import type { Projector } from "../projector";
 import type { Trackers } from "./trackers";
 
 export interface ReadonlyTracker {
@@ -105,8 +106,14 @@ export abstract class Tracker<
 
 	protected abstract deferred(key: string | symbol, value: unknown): value is Entity;
 
-	protected track(entity: Entity): unknown {
-		return this.trackers.track(entity, this);
+	protected abstract child(key: string | symbol): Projector | undefined;
+
+	protected track(entity: Entity, key: string | symbol): unknown {
+		const child = this.child(key);
+
+		if (child) return child.track(entity, this.trackers, this);
+
+		return entity;
 	}
 
 	private settle(key: string | symbol): unknown {
@@ -116,7 +123,7 @@ export abstract class Tracker<
 
 		if (!this.deferred(key, value)) return value;
 
-		const resolved = this.track(value);
+		const resolved = this.track(value, key);
 
 		Reflect.set(this.target, key, resolved);
 

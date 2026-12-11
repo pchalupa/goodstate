@@ -21,7 +21,7 @@ export interface EntityDelegate {
  * them converge.
  *
  * @example
- * const local: Entity = new LWWMap({ title: new LWWRegister("Draft") }, "ticket");
+ * const local: Entity = new GMap({ title: new LWWRegister("Draft") }, "ticket");
  * const remote = new Codec().decode(JSON.parse(message));
  *
  * local.delegate = { entityDidChange: (_entity, child) => console.log("changed", child?.key) };

@@ -2,10 +2,10 @@ import type { Entity } from "@goodstate/entities/entity";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import type { Time } from "@goodstate/time";
 
-import type { Strategy } from "./strategy";
+import type { Reconciler } from "./reconciler";
 
 /** Reconciles scalar schemas into `LWWRegister` entities */
-export class RegisterStrategy implements Strategy {
+export class RegisterReconciler implements Reconciler {
 	private defaultValue: unknown;
 
 	constructor(defaultValue: unknown) {
