@@ -1,5 +1,11 @@
 # @goodstate/react-devtools
 
+## 11.0.0
+
+### Patch Changes
+
+- @goodstate/guards@11.0.0
+
 ## 10.0.1
 
 ### Patch Changes

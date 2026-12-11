@@ -1,5 +1,12 @@
 # @goodstate/broadcast-connector
 
+## 11.0.0
+
+### Patch Changes
+
+- @goodstate/sync-engine@11.0.0
+  - @goodstate/guards@11.0.0
+
 ## 10.0.1
 
 ### Patch Changes
