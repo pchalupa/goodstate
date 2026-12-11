@@ -1,0 +1,12 @@
+{
+	"expo": {
+		"name": "Goodstate",
+		"slug": "goodstate-example",
+		"updates": {
+			"enabled": false
+		},
+		"ios": {
+			"supportsTablet": false
+		}
+	}
+}

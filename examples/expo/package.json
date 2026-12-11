@@ -1,0 +1,28 @@
+{
+	"name": "example-expo",
+	"version": "0.0.0",
+	"private": true,
+	"main": "index.ts",
+	"scripts": {
+		"dev": "expo start",
+		"ts:check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@expo/ui": "catalog:expo",
+		"@goodstate/react": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
+		"example-schema": "workspace:^",
+		"expo": "catalog:expo",
+		"expo-crypto": "catalog:expo",
+		"react": "catalog:expo",
+		"react-native": "catalog:expo",
+		"react-native-sse": "^1.2.1"
+	},
+	"devDependencies": {
+		"@babel/plugin-transform-typescript": "^7.29.18",
+		"@types/react": "catalog:",
+		"babel-preset-expo": "catalog:expo",
+		"typescript": "catalog:"
+	}
+}
