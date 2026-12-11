@@ -1,0 +1,18 @@
+\begin{tikzpicture}[thesis,
+	app/.style={thesis/box, text width=3.45cm, minimum height=1.5cm},
+	db/.style={thesis/store, text width=3.45cm, minimum height=0.95cm}]
+	\draw[thesis/boundary, dashed] (-6.85,-3.6) rectangle (6.85,1.8);
+	\node[anchor=north west, thesis/heading] at (-6.65,1.7) {Kanban application [software system]};
+
+	\node[app] (browser) at (-4.65,0) {\textbf{Browser client}\\React application\\Runs a Goodstate store};
+	\node[app] (server) at (4.65,0) {\textbf{Sync server}\\Hono application\\Runs a Goodstate store};
+	\draw[thesis/network, ->] ([yshift=3mm]browser.east) --
+		node[above] {Pushes encoded state (HTTP POST)} ([yshift=3mm]server.west);
+	\draw[thesis/network, ->] ([yshift=-3mm]server.west) --
+		node[below] {Streams merged state (SSE)} ([yshift=-3mm]browser.east);
+
+	\node[db] (local) at (-4.65,-2.75) {\textbf{IndexedDB}\\Storage on the device};
+	\node[db] (remote) at (4.65,-2.75) {\textbf{Redis}\\Deployed server's storage};
+	\draw[thesis/local, ->] (browser) -- node[right] {reads and writes} (local);
+	\draw[thesis/local, ->] (server) -- node[left] {reads and writes} (remote);
+\end{tikzpicture}
