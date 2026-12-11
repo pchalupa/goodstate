@@ -1,0 +1,20 @@
+\begin{tikzpicture}[thesis,
+	entity/.style={thesis/box, minimum height=0.85cm, text width=5.6cm},
+	value/.style={thesis/participant, minimum height=1cm, text width=4.5cm},
+	link/.style={thesis/local, ->}]
+	\node[thesis/heading] at (-3.65,1.15) {What the board edits};
+	\node[thesis/heading] at (3.15,1.15) {What the store keeps};
+	\node[entity] (list) at (3.15,0) {\textbf{tickets}: replicated list};
+	\node[entity] (ticket) at (3.15,-1.7) {\textbf{ticket}: grow-only map with a stable item key};
+	\draw[link] (list) -- node[right] {existing item} (ticket);
+	\node[value] (object) at (-3.65,-1.7) {Ticket in the draft};
+	\node[value] (status) at (-3.65,-3.65) {\texttt{status = "in-progress"}};
+	\node[value] (priority) at (-3.65,-5.45) {\texttt{priority}: \texttt{"medium"}};
+	\node[entity, line width=1pt] (sreg) at (3.15,-3.65) {\textbf{status}: last-writer-wins register\\\texttt{"in-progress"}, new timestamp};
+	\node[entity] (preg) at (3.15,-5.45) {\textbf{priority}: last-writer-wins register\\\texttt{"medium"}, original timestamp};
+	\draw[link] (object) -- node[thesis/label] {refers to} (ticket);
+	\draw[link] (status) -- node[thesis/label] {updates} (sreg);
+	\draw[thesis/divider] (priority) -- node[thesis/label] {unchanged} (preg);
+	\draw[link] (ticket) -- (sreg);
+	\draw[link] (ticket.east) -- (6.65,-1.7) -- (6.65,-5.45) -- (preg.east);
+\end{tikzpicture}
