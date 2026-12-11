@@ -5,13 +5,13 @@ import { isObject } from "@goodstate/guards/is-object";
 import { ID } from "@goodstate/id";
 import type { Time } from "@goodstate/time";
 
-import type { ReconcileContext, Strategy } from "./strategy";
+import type { ReconcileContext, Reconciler } from "./reconciler";
 
 /** Reconciles array schemas into `RGA` entities */
-export class ListStrategy implements Strategy {
-	private items: Strategy;
+export class ListReconciler implements Reconciler {
+	private items: Reconciler;
 
-	constructor(items: Strategy) {
+	constructor(items: Reconciler) {
 		this.items = items;
 	}
 

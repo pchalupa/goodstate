@@ -1,17 +1,17 @@
 import type { Entity } from "@goodstate/entities/entity";
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { Time } from "@goodstate/time";
 import { assert, describe, expect, it } from "vitest";
 
-import { ListStrategy } from "./list-strategy";
-import { MapStrategy } from "./map-strategy";
-import { RegisterStrategy } from "./register-strategy";
-import type { ReconcileContext } from "./strategy";
+import { ListReconciler } from "./list-reconciler";
+import { MapReconciler } from "./map-reconciler";
+import type { ReconcileContext } from "./reconciler";
+import { RegisterReconciler } from "./register-reconciler";
 
 const titleOf = (item: Entity | undefined): unknown => {
-	if (!LWWMap.is(item)) return undefined;
+	if (!GMap.is(item)) return undefined;
 
 	return item.get("title")?.current;
 };
@@ -20,7 +20,7 @@ const positionsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.po
 
 const tombstonesOf = (rga: RGA<Entity>) => rga.encode().metadata.tombstones;
 
-describe("ListStrategy", () => {
+describe("ListReconciler", () => {
 	const entities = new WeakMap<object, Entity>();
 	const context: ReconcileContext = {
 		inspect: () => undefined,
@@ -28,8 +28,8 @@ describe("ListStrategy", () => {
 		identify: (value) => entities.get(value),
 		resolve: (item) => item,
 	};
-	const tags = new ListStrategy(new RegisterStrategy(""));
-	const items = new ListStrategy(new MapStrategy(new Map([["title", new RegisterStrategy("")]])));
+	const tags = new ListReconciler(new RegisterReconciler(""));
+	const items = new ListReconciler(new MapReconciler(new Map([["title", new RegisterReconciler("")]])));
 
 	describe("create", () => {
 		it("creates an item entity for each value", () => {
@@ -51,9 +51,9 @@ describe("ListStrategy", () => {
 		});
 
 		it("assigns item keys independently of a declared key field", () => {
-			const strategy = new ListStrategy(new MapStrategy(new Map([["key", new RegisterStrategy("")]])));
+			const reconciler = new ListReconciler(new MapReconciler(new Map([["key", new RegisterReconciler("")]])));
 
-			expect(strategy.create([{ key: "c1" }], "items").current[0]?.key).not.toBe("c1");
+			expect(reconciler.create([{ key: "c1" }], "items").current[0]?.key).not.toBe("c1");
 		});
 	});
 
@@ -119,7 +119,7 @@ describe("ListStrategy", () => {
 
 			assert(item);
 
-			const foreign = new LWWMap({ title: new LWWRegister("A", "title") }, item.key);
+			const foreign = new GMap({ title: new LWWRegister("A", "title") }, item.key);
 			const value = { title: "B" };
 
 			entities.set(value, foreign);
@@ -185,7 +185,7 @@ describe("ListStrategy", () => {
 
 	describe("conform", () => {
 		it("completes every item and keeps keys", () => {
-			const list = items.conform(new RGA([new LWWMap({}, "r1"), new LWWMap({}, "r2")], "list"));
+			const list = items.conform(new RGA([new GMap({}, "r1"), new GMap({}, "r2")], "list"));
 
 			assert(RGA.is(list));
 			expect(list.key).toBe("list");
@@ -199,7 +199,7 @@ describe("ListStrategy", () => {
 
 		it("drops items of another kind and keeps tombstones", () => {
 			const remote = new RGA<Entity>(
-				[new LWWRegister("gone", "r0", Time.now()), new LWWRegister("x", "r1", Time.now()), new LWWMap({}, "r2")],
+				[new LWWRegister("gone", "r0", Time.now()), new LWWRegister("x", "r1", Time.now()), new GMap({}, "r2")],
 				"list",
 			);
 

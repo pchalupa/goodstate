@@ -1,44 +1,44 @@
-import { LWWMap } from "@goodstate/entities/kinds/lww-map";
+import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { Time } from "@goodstate/time";
 import { describe, expect, it } from "vitest";
 
-import { RegisterStrategy } from "./register-strategy";
+import { RegisterReconciler } from "./register-reconciler";
 
-describe("RegisterStrategy", () => {
-	const strategy = new RegisterStrategy("");
+describe("RegisterReconciler", () => {
+	const reconciler = new RegisterReconciler("");
 
 	describe("create", () => {
 		it("creates a register holding the value", () => {
-			const entity = strategy.create("A", "title");
+			const entity = reconciler.create("A", "title");
 
 			expect(entity.key).toBe("title");
 			expect(entity.current).toBe("A");
 		});
 
 		it("creates a register holding the default for an undefined value", () => {
-			expect(strategy.create(undefined, "title").current).toBe("");
+			expect(reconciler.create(undefined, "title").current).toBe("");
 		});
 	});
 
 	describe("reconcile", () => {
 		it("writes the register only when the value changes", () => {
-			const entity = strategy.create("en", "language");
+			const entity = reconciler.create("en", "language");
 			const revision = entity.revision;
 
-			strategy.reconcile(entity, "en");
+			reconciler.reconcile(entity, "en");
 			expect(entity.revision).toBe(revision);
 
-			strategy.reconcile(entity, "cs");
+			reconciler.reconcile(entity, "cs");
 			expect(entity.current).toBe("cs");
 			expect(entity.revision).toBeGreaterThan(revision);
 		});
 
 		it("ignores an entity that is not a register", () => {
-			const entity = new LWWMap({}, "item");
+			const entity = new GMap({}, "item");
 			const revision = entity.revision;
 
-			strategy.reconcile(entity, "A");
+			reconciler.reconcile(entity, "A");
 
 			expect(entity.revision).toBe(revision);
 		});
@@ -48,11 +48,11 @@ describe("RegisterStrategy", () => {
 		it("returns the remote register", () => {
 			const remote = new LWWRegister("A", "title", Time.now());
 
-			expect(strategy.conform(remote)).toBe(remote);
+			expect(reconciler.conform(remote)).toBe(remote);
 		});
 
 		it("returns undefined for another kind", () => {
-			expect(strategy.conform(new LWWMap({}, "title"))).toBeUndefined();
+			expect(reconciler.conform(new GMap({}, "title"))).toBeUndefined();
 		});
 	});
 });
