@@ -4,41 +4,12 @@ node_modules
 # Environment
 *.local
 
-# LaTex
-*.aux
-*.fdb_latexmk
-*.fls
-*.pdf
-*.synctex.gz
-*.bbl
-*.bcf
-*.blg
-*.run.xml
-*.toc
-*.lof
-*.lot
-*.lob
-*.out
-*.xdv
-*.synctex(busy)
-*.nav
-*.snm
-*.vrb
-docs/*/build
-
 # Logs
 *.log
 
 # Misc
 .DS_Store
 .build
-experiments
-
-# Obsidian
-**/.obsidian/workspace.json
-**/.obsidian/workspaces.json
-**/.obsidian/workspace-mobile.json
-.trash/
 
 # Build
 dist

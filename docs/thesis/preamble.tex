@@ -64,6 +64,7 @@
 \setkeys{Gin}{width=\maxwidth,height=\maxheight,keepaspectratio}
 \usepackage{float}
 \usepackage{placeins}
+\usepackage{needspace}
 \floatplacement{figure}{htbp}
 % Charts use figure, captioned "Chart"; illustrations use illustration, captioned "Figure".
 \floatstyle{plaintop}
@@ -86,11 +87,14 @@
 \makesavenoteenv{longtable}
 \usepackage{upquote}
 \usepackage{fvextra}
+\usepackage[highlightmode=immediate]{minted}
+\setminted{style=friendly,fontsize=\footnotesize,breaklines,autogobble,frame=lines,framesep=2mm}
+\newminted[typescript]{./typescript-lexer.py:TypeScriptLexer}{fontsize=\small}
 
 % Language
 % csquotes must come after fvextra.
 \usepackage{csquotes}
-\usepackage[czech,english]{babel}
+\usepackage[czech,english,shorthands="]{babel}
 % Babel resets caption names at \begin{document}.
 \addto\captionsenglish{%
 	\renewcommand{\contentsname}{Table of Contents}%

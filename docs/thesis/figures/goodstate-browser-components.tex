@@ -1,0 +1,31 @@
+\begin{tikzpicture}[thesis,
+	component/.style={thesis/box, text width=3.45cm, minimum height=1.2cm},
+	endpoint/.style={thesis/participant, text width=3.45cm, minimum height=1.1cm},
+	link/.style={thesis/local, ->}]
+	\draw[thesis/boundary, dashed] (-6.85,-0.25) rectangle (6.85,8.05);
+	\node[anchor=north west, thesis/heading] at (-6.65,7.95) {Kanban web application [browser tab]};
+
+	\node[component] (board) at (-4.65,6.45) {\textbf{Kanban board}\\React components};
+	\node[component] (store) at (0,6.45) {\textbf{Store}\\Queries and mutations};
+	\node[component] (entities) at (4.65,6.45) {\textbf{Reconciliation}\\Schema and CRDT entities};
+	\draw[link] (board) -- node[above, font=\scriptsize] {calls} (store);
+	\draw[link] (store) -- node[above, font=\scriptsize] {uses} (entities);
+
+	\node[component, text width=5.5cm] (engine) at (0,3.8) {\textbf{Sync engine}\\Connection lifecycle and state exchange};
+	\draw[link] (engine) -- node[right, align=left] {Uses the store as a replica:\\reads, subscribes and merges} (store);
+
+	\node[component] (persist) at (-4.65,0.75) {\textbf{IndexedDB connector}\\\texttt{IndexDbConnector}};
+	\node[component] (tabs) at (0,0.75) {\textbf{Cross-tab connector}\\\texttt{BroadcastConnector}};
+	\node[component] (remote) at (4.65,0.75) {\textbf{Server connector}\\\texttt{SseConnector}};
+	\draw[link] (0,2.1) -- (-4.65,2.1) -- (persist.north);
+	\draw[link] (0,2.1) -- (4.65,2.1) -- (remote.north);
+	\draw[link] (engine.south) -- (tabs.north);
+	\node[right] at (0,2.65) {One connector per engine instance};
+
+	\node[endpoint] (db) at (-4.65,-2.05) {\textbf{IndexedDB}\\Browser database};
+	\node[endpoint] (tab) at (0,-2.05) {\textbf{Another tab}\\Board replica};
+	\node[endpoint] (server) at (4.65,-2.05) {\textbf{Example server}\\Goodstate replica};
+	\draw[link] (persist) -- node[thesis/label] {reads / writes} (db);
+	\draw[link] (tabs) -- node[thesis/label] {broadcasts / receives} (tab);
+	\draw[link] (remote) -- node[thesis/label] {HTTP POST / SSE} (server);
+\end{tikzpicture}
