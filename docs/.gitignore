@@ -1,0 +1,30 @@
+# LaTeX
+*.aux
+*.fdb_latexmk
+*.fls
+*.pdf
+*.synctex.gz
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.toc
+*.lof
+*.lot
+*.lob
+*.out
+*.xdv
+*.synctex(busy)
+*.nav
+*.snm
+*.vrb
+*/build
+
+# Obsidian
+**/.obsidian/workspace.json
+**/.obsidian/workspaces.json
+**/.obsidian/workspace-mobile.json
+.trash/
+
+# Python
+__pycache__/
