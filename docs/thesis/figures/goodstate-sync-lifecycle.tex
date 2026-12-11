@@ -1,0 +1,20 @@
+\begin{tikzpicture}[thesis,
+	state/.style={thesis/box, minimum width=2.6cm, minimum height=0.85cm, font=\small\ttfamily},
+	transition/.style={thesis/local, ->},
+	event/.style={thesis/label}]
+	\node[state] (idle) at (-4.65,0) {idle};
+	\node[state] (opening) at (0,0) {connecting};
+	\node[state] (connected) at (4.65,0) {connected};
+	\node[state] (offline) at (0,-2.8) {disconnected};
+	\draw[transition] (idle) -- node[above] {\texttt{connect()}} (opening);
+	\draw[transition] (opening) -- node[above] {open succeeds} (connected);
+	\draw[transition] (connected.north) -- ++(0,0.9) -| node[pos=0.25,above] {\texttt{reconnect()}} (opening.north);
+	\draw[transition] (opening.south) -- node[right] {open fails or drops} (offline.north);
+	\draw[transition] (connected.south) |- node[pos=0.25,right] {drops} (offline.east);
+	\draw[transition] (offline.west) -- (-3.15,-2.8) |- ([yshift=-2mm]opening.west);
+	\node[align=center] at (-3.15,-1.7) [event] {\texttt{retry()} or\\\texttt{reconnect()}};
+	\node[align=center] at (4.65,-4.05) {On entering \texttt{connected}:\\queue current state for sending,\\then subscribe to changes.};
+	\node[thesis/participant, minimum height=0.85cm] (any) at (-4.65,-5.7) {Any active state};
+	\node[state] (end) at (0,-5.7) {disposed};
+	\draw[transition] (any) -- node[above] {\texttt{dispose()}} (end);
+\end{tikzpicture}

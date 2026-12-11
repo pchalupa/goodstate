@@ -17,18 +17,18 @@ The board stores a list of tickets.
 The schema defines the allowed values for each ticket's status and priority:
 
 \begin{typescript}
-import { array, enumeration, object, string } from "@goodstate/schema";
-import { Store } from "@goodstate/store";
+	import { array, enumeration, object, string } from "@goodstate/schema";
+	import { Store } from "@goodstate/store";
 
-const ticket = object({
-  id: string(),
-  title: string(),
-  status: enumeration("backlog", "todo", "in-progress", "done"),
-  priority: enumeration("low", "medium", "high"),
-});
-const board = object({ id: string(), tickets: array(ticket) });
-const schema = object({ boards: array(board) });
-const store = new Store(schema);
+	const ticket = object({
+			id: string(),
+			title: string(),
+			status: enumeration("backlog", "todo", "in-progress", "done"),
+			priority: enumeration("low", "medium", "high"),
+		});
+	const board = object({ id: string(), tickets: array(ticket) });
+	const schema = object({ boards: array(board) });
+	const store = new Store(schema);
 \end{typescript}
 
 TypeScript uses the schema to infer the type of the state, so it can reject an assignment of \verb|"high"| to \verb|status| while accepting the same value for \verb|priority|.
@@ -45,10 +45,10 @@ The board has one list of tickets per board, rather than a list for each column.
 Given the selected \verb|boardId|, a query for the \emph{In progress} column can therefore use an ordinary array filter:
 
 \begin{typescript}
-const inProgress = store.query((state) => {
-  const board = state.boards.find((item) => item.id === boardId);
-  return board?.tickets.filter((t) => t.status === "in-progress") ?? [];
-});
+	const inProgress = store.query((state) => {
+			const board = state.boards.find((item) => item.id === boardId);
+			return board?.tickets.filter((t) => t.status === "in-progress") ?? [];
+		});
 \end{typescript}
 
 The query callback receives a readonly snapshot derived from the internal state.
@@ -61,11 +61,11 @@ The following example assumes that Alice has opened a board containing the ticke
 It shows the store operation behind the drag, omitting the event-handling code:
 
 \begin{typescript}
-store.mutate((draft) => {
-  const board = draft.boards.find((item) => item.id === boardId);
-  const ticket = board?.tickets.find((item) => item.id === ticketId);
-  if (ticket) ticket.status = "in-progress";
-});
+	store.mutate((draft) => {
+			const board = draft.boards.find((item) => item.id === boardId);
+			const ticket = board?.tickets.find((item) => item.id === ticketId);
+			if (ticket) ticket.status = "in-progress";
+		});
 \end{typescript}
 
 The two callbacks see the same application-level shape, but only the mutation receives a \emph{draft}: a mutable working copy that describes the next local state.
@@ -120,23 +120,22 @@ In both cases the store owns the entity tree and uses the schema to decide how t
 	\setstretch{1}
 	\input{figures/goodstate-browser-components.tex}
 	\endgroup
-	\figuresource{Author's illustration of the Goodstate library and its React example. The dashed boundary encloses one running application; the lower row shows the systems and storage it accesses.}
-\end{illustration}
-\FloatBarrier
+	\figuresource{Author's illustration of the Goodstate library and its React example.
+		The dashed boundary encloses one running application; the lower row shows the systems and storage it accesses.} \end{illustration} \FloatBarrier
 
 The demonstration board uses three connectors, each distributed as a separate package and paired with its own sync engine.
 Its setup is equivalent to the following, where \verb|serverUrl| is the address of the example sync service:
 
 \begin{typescript}
-const db = new IndexDbConnector("example-react");
-const channel = new BroadcastConnector("example-react");
-const persistence = new SyncEngine(store, db);
-const otherTabs = new SyncEngine(store, channel);
-const remote = new SyncEngine(store, new SseConnector(serverUrl));
+	const db = new IndexDbConnector("example-react");
+	const channel = new BroadcastConnector("example-react");
+	const persistence = new SyncEngine(store, db);
+	const otherTabs = new SyncEngine(store, channel);
+	const remote = new SyncEngine(store, new SseConnector(serverUrl));
 
-remote.connect();
-otherTabs.connect();
-persistence.connect();
+	remote.connect();
+	otherTabs.connect();
+	persistence.connect();
 \end{typescript}
 
 Each instance has its own connection lifecycle.
@@ -151,9 +150,11 @@ When a mutation finishes, the store applies the changes in the draft to its exis
 Goodstate calls this step \emph{reconciliation}.
 A \emph{merge} incorporates encoded state received from another replica.
 
-The store builds two trees from the schema. The \emph{projectors} expose the entity tree as query snapshots and mutable drafts; the \emph{reconcilers} apply the finished draft to the entities.
+The store builds two trees from the schema.
+The \emph{projectors} expose the entity tree as query snapshots and mutable drafts; the \emph{reconcilers} apply the finished draft to the entities.
 The object reconciler represents an object as a \emph{grow-only map} of named child entities.
-During merge, the map retains field names from either replica. When both replicas contain the same field with the same entity kind, the child entities apply their own merge rule.
+During merge, the map retains field names from either replica.
+When both replicas contain the same field with the same entity kind, the child entities apply their own merge rule.
 The array reconciler uses the same item reconciler for every element, including the first insertion into an empty array.
 The scalar reconciler creates a last-writer-wins register.
 This choice sets the unit of conflict resolution: two fields of one object can accept independent writes, whereas two writes to the same scalar compete for one register.
@@ -167,9 +168,9 @@ Figure~\ref{fig:goodstate-ticket-reconciliation} illustrates the distinction usi
 	\setstretch{1}
 	\input{figures/goodstate-ticket-reconciliation.tex}
 	\endgroup
-	\figuresource{Author's illustration. The heavy outline marks the register written by the mutation. The other register retains its timestamp.}
-\end{illustration}
-\FloatBarrier
+	\figuresource{Author's illustration.
+		The heavy outline marks the register written by the mutation.
+		The other register retains its timestamp.} \end{illustration} \FloatBarrier
 
 The draft uses JavaScript proxies to track objects and arrays as the mutation callback accesses them.
 Each proxy refers back to its entity, so reconciliation can distinguish a change \emph{inside} a list item from a change to the list itself.
@@ -178,7 +179,8 @@ Only the register whose value changed receives a new timestamp.
 Reading other items while searching for the right one does not turn those reads into writes.
 
 The query snapshot and the encoded state serve different readers.
-The application sees the values declared in its schema. Another replica also needs the metadata behind those values: for example, a priority of \emph{High} alone does not tell it whether to keep that value or one it already holds.
+The application sees the values declared in its schema.
+Another replica also needs the metadata behind those values: for example, a priority of \emph{High} alone does not tell it whether to keep that value or one it already holds.
 The sync engine therefore exchanges encoded entries, which include the register timestamps, rather than query snapshots.
 
 \newpage
@@ -191,12 +193,50 @@ Each \verb|SyncEngine| connects a replica to one storage or communication backen
 On the store side, the engine depends on the \verb|Replica| interface, which exposes the schema's root names and three operations:
 
 \begin{description}
-	\item[\texttt{encode()}] Obtain the current encoded state, with one entry per root property. A connection can start from this state even if it missed earlier changes.
-	\item[\texttt{onChange(listener)}] Subscribe to the root entries affected by subsequent changes. Editing a ticket sends the \verb|boards| entry, but the receiving store still merges the ticket's fields individually.
-	\item[\texttt{merge(entries)}] Incorporate a batch of entries keyed by root name. The store decodes all entries for known roots before applying any of them, so a decoding error does not leave a partially applied batch.
+	\item[\texttt{encode()}] Obtain the current encoded state, with one entry per root property.
+	      A connection can start from this state even if it missed earlier changes.
+	\item[\texttt{onChange(listener)}] Subscribe to the root entries affected by subsequent changes.
+	      Editing a ticket sends the \verb|boards| entry, but the receiving store still merges the ticket's fields individually.
+	\item[\texttt{merge(entries)}] Incorporate a batch of entries keyed by root name.
+	      The store decodes all entries for known roots before applying any of them, so a decoding error does not leave a partially applied batch.
 \end{description}
 
 On the other side, a \verb|Connector| implements \verb|open|, \verb|send| and \verb|close| and reports incoming entries to the engine.
 The IndexedDB connector reads saved entries when it opens and writes each outgoing batch in one transaction.
 The server connector opens a stream of server-sent events for incoming entries and sends one HTTP POST request per outgoing batch.
-Both use the same engine, which owns the session and subscribes to the replica once the connection opens.
+
+Consider a scalar whose value changes from \(A\) to \(B\) and then to \(C\) while the replica is offline.
+Both mutations take effect locally.
+In Figure~\ref{fig:offline-register-exchange}, the peer still holds \(A\) when the connection opens.
+It receives \(C\) and its timestamp in one exchange, without ever receiving \(B\).
+If the peer also wrote to the register, it compares the two timestamps and keeps the value with the later one.
+
+\begin{illustration}[htbp]
+	\centering
+	\caption{Two offline writes to a register followed by one state exchange}
+	\label{fig:offline-register-exchange}
+	\input{figures/offline-register-exchange.tex}
+	\figuresource{Author's illustration using the value--timestamp notation of \textcite[Figure~7]{comprehensive-study-crdts}.
+		The timestamps satisfy \(t_0 < t_1 < t_2\).} \end{illustration} \FloatBarrier
+
+\newpage \subsection{Disconnection, persistence, and recovery}
+
+Each sync engine attached to a store follows the lifecycle in Figure~\ref{fig:goodstate-sync-lifecycle} independently.
+If one engine disconnects, the store remains writable and the other engines keep their connections.
+
+\begin{illustration}[htbp]
+	\centering
+	\caption{Connection lifecycle of one Goodstate sync engine}
+	\label{fig:goodstate-sync-lifecycle}
+	\begingroup
+	\setstretch{1}
+	\input{figures/goodstate-sync-lifecycle.tex}
+	\endgroup
+	\figuresource{Author's illustration based on the \texttt{Session} and \texttt{SyncEngine} implementations in Goodstate.}
+\end{illustration}
+\FloatBarrier
+
+While the remote engine is disconnected, a separate engine can still save edits through a local persistence connector.
+An offline edit is visible immediately in the store, but it survives a page refresh only after the connector successfully saves it.
+After a refresh, the persistence connector restores the saved values and their replication metadata to the new store.
+When the remote engine reconnects, it can send that state to the peer.
