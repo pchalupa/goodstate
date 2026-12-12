@@ -18,7 +18,7 @@ dist
 coverage
 
 # Deployment
-.vercel
+.wrangler
 
 # Agents
 .superpowers

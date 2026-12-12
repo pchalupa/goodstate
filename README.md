@@ -76,7 +76,7 @@ The store carries all state on board, like a spacecraft that keeps flying withou
 ## Examples
 
 - [`examples/react`](examples/react) is a kanban board that works offline, syncs between tabs, and merges edits from other devices through a server.
-- [`examples/server`](examples/server) is the sync server the other examples connect to. It runs in memory locally and on Upstash Redis on Vercel.
+- [`examples/server`](examples/server) is the sync server the other examples connect to. It runs in memory locally and in a Durable Object on Cloudflare Workers.
 - [`examples/astro`](examples/astro) lists the boards on an Astro page without a UI framework.
 - [`examples/node`](examples/node) watches this repository for `TODO` comments and adds them to the board as tickets over server-sent events.
 - [`examples/agent`](examples/agent) is an AI agent that reviews the descriptions of tickets assigned to it.

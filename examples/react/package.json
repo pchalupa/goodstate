@@ -11,6 +11,7 @@
 		"test:e2e:ui": "playwright test --ui",
 		"ts:check": "tsc --noEmit",
 		"build": "vite build",
+		"deploy": "wrangler deploy",
 		"serve": "vite preview",
 		"start": "vite"
 	},
@@ -51,7 +52,6 @@
 		"@types/js-cookie": "^3.0.6",
 		"@types/react": "catalog:",
 		"@types/react-dom": "catalog:",
-		"@vercel/related-projects": "1.1.0",
 		"@vitejs/plugin-react": "^6.3.0",
 		"babel-plugin-react-compiler": "catalog:",
 		"example-server": "workspace:^",
@@ -60,6 +60,7 @@
 		"typescript": "catalog:",
 		"vite": "^8.3.5",
 		"vite-plugin-pwa": "^2.0.0",
-		"vitest": "catalog:"
+		"vitest": "catalog:",
+		"wrangler": "catalog:"
 	}
 }
