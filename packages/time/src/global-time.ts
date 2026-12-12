@@ -1,4 +1,5 @@
 import { InvalidatableCache } from "@goodstate/cache/invalidatable-cache";
+import { Lazy } from "@goodstate/cache/lazy";
 import { ID } from "@goodstate/id";
 
 import { CounterOverflowError } from "./errors/counter-overflow-error";
@@ -13,8 +14,8 @@ export class GlobalTime {
 	protected static time = 0;
 	/** Logical time */
 	protected static counter = 0;
-	/** Identity of the replica this process stamps onto every time it mints */
-	protected static replicaId: string = ID.create();
+	/** Identity of the replica this process stamps onto every time it mints, generated on first use */
+	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
 	private static cachedISOString = new InvalidatableCache<string>();
 
 	/**
