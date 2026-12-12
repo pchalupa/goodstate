@@ -21,6 +21,7 @@ The `goodstate-example-server` Worker is deployed by [Workers Builds](https://de
 - `StoreObject` puts a `DurableObjectConnector` from [`@goodstate/durable-object-connector`](../../packages/durable-object-connector) under a `SyncEngine`. It loads the stored state on the first request and writes every change to the object's storage, one key per root.
 - A push is answered once its change is stored. When the storage fails, it's answered with 503, so the client sends it again.
 - Streams stay open until the client disconnects, because a Worker isn't billed for the time it waits. Clients reconnect by themselves when Cloudflare restarts the object.
+- `src/worker.ts` uses the types from [`@cloudflare/workers-types`](https://www.npmjs.com/package/@cloudflare/workers-types). Its `Env` mirrors the bindings in `wrangler.jsonc`.
 
 ## Configuration
 
