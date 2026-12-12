@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/durable-object-connector",
-	"version": "0.0.0",
+	"version": "11.1.0",
 	"description": "Connector that persists a store in a Cloudflare Durable Object's storage",
 	"keywords": [
 		"cloudflare",

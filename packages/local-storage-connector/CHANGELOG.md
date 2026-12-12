@@ -1,5 +1,12 @@
 # @goodstate/local-storage-connector
 
+## 11.1.0
+
+### Patch Changes
+
+- @goodstate/observable@11.1.0
+  - @goodstate/sync-engine@11.1.0
+
 ## 11.0.1
 
 ### Patch Changes
