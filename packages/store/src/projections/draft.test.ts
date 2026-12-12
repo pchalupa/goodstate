@@ -187,6 +187,28 @@ describe("Draft", () => {
 		expect(draft.inspect(list)?.written).toBe(true);
 	});
 
+	it("keeps fields named like inherited properties as own properties", () => {
+		const root = new GMap({ constructor: new LWWRegister("c"), toString: new LWWRegister("t") });
+		const value = new Draft(root, createProjector(object({ constructor: string(), toString: string() }))).value;
+
+		assertObject(value);
+		const toString = Object.getOwnPropertyDescriptor(Object.prototype, "toString");
+
+		// oxlint-disable-next-line eslint/no-extend-native
+		Object.defineProperty(Object.prototype, "toString", { writable: false });
+		let keys: string[] = [];
+
+		try {
+			keys = Object.keys(value);
+		} finally {
+			// oxlint-disable-next-line eslint/no-extend-native
+			if (toString) Object.defineProperty(Object.prototype, "toString", toString);
+		}
+
+		expect(keys).toStrictEqual(["constructor", "toString"]);
+		expect(Object.getOwnPropertyDescriptor(value, "toString")?.value).toBe("t");
+	});
+
 	it("keeps a __proto__ field as an own property", () => {
 		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
 		const value = new Draft(root, createProjector(object({ ["__proto__"]: string() }))).value;
@@ -259,6 +281,106 @@ describe("Draft", () => {
 
 		expect(at(copy, "meta")).not.toBe(meta.current);
 		expect(at(copy, "meta")).toStrictEqual({ tags: ["a"] });
+	});
+
+	it("reads a primitive field without filling its object", () => {
+		const { draft } = fixture();
+		const first = at(draft.value, "items", 0);
+
+		expect(at(first, "title")).toBe("A");
+		expect(draft.inspect(first)?.filled).toBe(false);
+	});
+
+	it("reads a null field without filling its object", () => {
+		const cache = new ProjectionCache();
+		const projector = new MapProjector(new Map([["note", new RegisterProjector(cache)]]), cache);
+		const draft = new Draft(new GMap({ note: new LWWRegister(null, "note") }, "root"), projector);
+
+		expect(at(draft.value, "note")).toBeNull();
+		expect(draft.inspect(draft.value)?.filled).toBe(false);
+	});
+
+	it("lists every field after a primitive read", () => {
+		const { draft } = fixture();
+		const first = at(draft.value, "items", 0);
+
+		at(first, "title");
+
+		assertObject(first);
+		expect(Object.keys(first)).toStrictEqual(["title", "assignee"]);
+		expect("assignee" in first).toBe(true);
+		expect(JSON.parse(JSON.stringify(first))).toStrictEqual({ title: "A", assignee: { name: "Ann" } });
+	});
+
+	it("lists fields in schema order after reading a later field", () => {
+		const root = new GMap({ title: new LWWRegister("A", "title"), note: new LWWRegister("a", "note") }, "root");
+		const value = new Draft(root, createProjector(object({ title: string(), note: string() }))).value;
+
+		expect(at(value, "note")).toBe("a");
+		assertObject(value);
+		expect(Object.keys(value)).toStrictEqual(["title", "note"]);
+	});
+
+	it("returns the same copy of an object-valued register on every read", () => {
+		const meta = new LWWRegister({ tags: ["a"] }, "meta");
+		const cache = new ProjectionCache();
+		const projector = new MapProjector(new Map([["meta", new RegisterProjector(cache)]]), cache);
+		const draft = new Draft(new GMap({ meta }, "root"), projector);
+
+		expect(at(draft.value, "meta")).toBe(at(draft.value, "meta"));
+		expect(draft.inspect(draft.value)?.filled).toBe(true);
+	});
+
+	it("reads a declared __proto__ field through the fast path", () => {
+		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
+		const value = new Draft(root, createProjector(object({ ["__proto__"]: string() }))).value;
+
+		expect(at(value, "__proto__")).toBe("saved");
+		assertObject(value);
+		expect(Object.getPrototypeOf(value)).toBe(Object.prototype);
+		expect(Object.keys(value)).toStrictEqual(["__proto__"]);
+		expect(Object.getOwnPropertyDescriptor(value, "__proto__")?.value).toBe("saved");
+	});
+
+	it("marks an object written after a primitive read", () => {
+		const { draft } = fixture();
+		const copy = draft.value;
+		const first = at(copy, "items", 0);
+
+		at(first, "title");
+		assertObject(first);
+		Reflect.set(first, "title", "B");
+
+		expect(draft.inspect(first)?.written).toBe(true);
+
+		for (const value of [first, at(copy, "items"), copy]) {
+			expect(draft.inspect(value)?.dirty).toBe(true);
+		}
+
+		expect(at(first, "title")).toBe("B");
+	});
+
+	it("keeps an in-place edit to an object-valued register", () => {
+		const meta = new LWWRegister({ tags: ["a"] }, "meta");
+		const cache = new ProjectionCache();
+		const projector = new MapProjector(new Map([["meta", new RegisterProjector(cache)]]), cache);
+		const draft = new Draft(new GMap({ meta }, "root"), projector);
+		const copy = at(draft.value, "meta");
+
+		assertObject(copy);
+		Reflect.set(copy, "owner", "Ann");
+
+		expect(at(draft.value, "meta")).toStrictEqual({ tags: ["a"], owner: "Ann" });
+		expect(meta.current).toStrictEqual({ tags: ["a"] });
+	});
+
+	it("reads an undeclared key as undefined", () => {
+		const undeclared = new GMap({ title: new LWWRegister("A"), theme: new LWWRegister("dark") });
+		const value = new Draft(undeclared, createProjector(object({ title: string() }))).value;
+
+		expect(at(value, "theme")).toBeUndefined();
+		assertObject(value);
+		expect(Object.keys(value)).toStrictEqual(["title"]);
 	});
 
 	it("fills an unfilled draft when its entity is filled", () => {

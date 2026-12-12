@@ -101,6 +101,23 @@ describe("Store rows", () => {
 		}).run(options);
 	});
 
+	it("finds a row by id in 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+			const id = store.query((state) => state.rows[999].id);
+
+			store.mutate((draft) => {
+				const index = draft.rows.findIndex((row) => row.id === id);
+
+				draft.rows[index].label += " !!!";
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
 	it("selects a row in 1,000 rows", async ({ bench }) => {
 		const sample = fresh(() => setup(1_000));
 

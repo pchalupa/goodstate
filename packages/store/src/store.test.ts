@@ -925,6 +925,43 @@ describe("Store", () => {
 			expect(store.query((state) => state).language).toBe("en");
 		});
 
+		it("keeps a field it read before an inner mutation", () => {
+			const store = new Store(object({ title: string(), note: string() }));
+
+			store.mutate((draft) => {
+				draft.title = "A";
+				draft.note = "a";
+			});
+			store.mutate((outer) => {
+				expect(outer.title).toBe("A");
+				store.mutate((inner) => {
+					inner.title = "Inner";
+				});
+				expect(outer.title).toBe("A");
+				outer.note = "Outer";
+			});
+
+			expect(store.query((state) => state)).toStrictEqual({ title: "A", note: "Outer" });
+		});
+
+		it("keeps an inner change to a field the outer draft never read", () => {
+			const store = new Store(object({ title: string(), note: string() }));
+
+			store.mutate((draft) => {
+				draft.title = "A";
+				draft.note = "a";
+			});
+			store.mutate((outer) => {
+				expect(outer.title).toBe("A");
+				store.mutate((inner) => {
+					inner.note = "Inner";
+				});
+				outer.title = "Outer";
+			});
+
+			expect(store.query((state) => state)).toStrictEqual({ title: "Outer", note: "Inner" });
+		});
+
 		it("keeps the outer copy of an item an inner mutation removed after the outer recipe filled its collection", () => {
 			const store = setup();
 
@@ -1426,6 +1463,21 @@ describe("Store", () => {
 			expect(now).not.toHaveBeenCalled();
 			expect(restored.encode()).toStrictEqual(saved);
 		});
+	});
+
+	it("keeps a primitive read when another field of its object is written", () => {
+		const store = new Store(object({ items: array(object({ title: string(), done: boolean() })) }));
+
+		store.mutate((state) => {
+			state.items = [{ title: "A", done: false }];
+		});
+		store.mutate((state) => {
+			const [first] = state.items;
+
+			if (first?.title === "A") first.done = true;
+		});
+
+		expect(store.query((state) => state.items)).toStrictEqual([{ title: "A", done: true }]);
 	});
 });
 

@@ -27,12 +27,16 @@ export class MapProjector implements Projector {
 				const field = entity.get(name);
 
 				if (field) {
-					Object.defineProperty(value, name, {
-						value: projector.read(field),
-						writable: true,
-						enumerable: true,
-						configurable: true,
-					});
+					if (name in value) {
+						Object.defineProperty(value, name, {
+							value: projector.read(field),
+							writable: true,
+							enumerable: true,
+							configurable: true,
+						});
+					} else {
+						value[name] = projector.read(field);
+					}
 				}
 			}
 
