@@ -3,20 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 import { Lazy } from "./lazy";
 
 describe("Lazy", () => {
-	it("does not load until the value is read", () => {
+	it("does not load until ensured", () => {
 		const load = vi.fn(() => ({ id: 1 }));
 		const lazy = new Lazy(load);
 
 		expect(load).not.toHaveBeenCalled();
-		expect(lazy.value).toStrictEqual({ id: 1 });
+		expect(lazy.ensure()).toStrictEqual({ id: 1 });
 	});
 
 	it("loads once and returns the stored value", () => {
 		const load = vi.fn(() => ({ id: 1 }));
 		const lazy = new Lazy(load);
-		const first = lazy.value;
+		const first = lazy.ensure();
 
-		expect(lazy.value).toBe(first);
+		expect(lazy.ensure()).toBe(first);
 		expect(load).toHaveBeenCalledOnce();
 	});
 
@@ -24,8 +24,8 @@ describe("Lazy", () => {
 		const load = vi.fn(() => value);
 		const lazy = new Lazy(load);
 
-		expect(lazy.value).toBe(value);
-		expect(lazy.value).toBe(value);
+		expect(lazy.ensure()).toBe(value);
+		expect(lazy.ensure()).toBe(value);
 		expect(load).toHaveBeenCalledOnce();
 	});
 });
