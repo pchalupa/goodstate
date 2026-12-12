@@ -14,6 +14,7 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@goodstate/durable-object-connector": "workspace:^",
 		"@goodstate/guards": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",

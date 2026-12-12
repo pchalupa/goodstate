@@ -6,6 +6,7 @@
 		[
 			"@goodstate/broadcast-connector",
 			"@goodstate/cache",
+			"@goodstate/durable-object-connector",
 			"@goodstate/entities",
 			"@goodstate/guards",
 			"@goodstate/id",
