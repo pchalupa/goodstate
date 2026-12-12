@@ -1,0 +1,13 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "goodstate-example-react",
+	"main": "worker.ts",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "dist",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/sync"],
+	},
+	"services": [{ "binding": "SERVER", "service": "goodstate-example-server" }],
+	"observability": { "enabled": true },
+}

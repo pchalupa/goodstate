@@ -1,0 +1,11 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "goodstate-example-server",
+	"main": "src/worker.ts",
+	"compatibility_date": "2026-12-01",
+	"durable_objects": {
+		"bindings": [{ "name": "STORE", "class_name": "StoreObject" }],
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["StoreObject"] }],
+	"observability": { "enabled": true },
+}
