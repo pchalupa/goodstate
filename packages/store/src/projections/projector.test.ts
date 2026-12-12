@@ -55,6 +55,26 @@ describe("Projector", () => {
 		});
 	});
 
+	it("keeps fields named like inherited properties as own properties", () => {
+		const root = new GMap({ constructor: new LWWRegister("c"), toString: new LWWRegister("t") });
+		const toString = Object.getOwnPropertyDescriptor(Object.prototype, "toString");
+
+		// oxlint-disable-next-line eslint/no-extend-native
+		Object.defineProperty(Object.prototype, "toString", { writable: false });
+		let value: unknown;
+
+		try {
+			value = read(object({ constructor: string(), toString: string() }), root);
+		} finally {
+			// oxlint-disable-next-line eslint/no-extend-native
+			if (toString) Object.defineProperty(Object.prototype, "toString", toString);
+		}
+
+		assertObject(value);
+		expect(Object.keys(value)).toStrictEqual(["constructor", "toString"]);
+		expect(Object.getOwnPropertyDescriptor(value, "toString")?.value).toBe("t");
+	});
+
 	it("keeps a __proto__ field as an own property", () => {
 		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
 		const value = read(object({ ["__proto__"]: string() }), root);
