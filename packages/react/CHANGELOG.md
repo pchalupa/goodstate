@@ -1,5 +1,14 @@
 # @goodstate/react
 
+## 11.0.1
+
+### Patch Changes
+
+- Updated dependencies [a230737]
+  - @goodstate/store@11.0.1
+  - @goodstate/guards@11.0.1
+  - @goodstate/schema@11.0.1
+
 ## 11.0.0
 
 ### Patch Changes
