@@ -20,3 +20,5 @@ pnpm --filter example-agent dev
 | `REMOTE_URL`          | `http://localhost:3001/sync` | URL of the sync server |
 | `OPEN_ROUTER_API_KEY` | none                         | OpenRouter API key     |
 | `LOG_LEVEL`           | `info`                       | Log level              |
+
+To sync with the deployed server, set `REMOTE_URL` to `https://example-server.goodstate.dev/sync`.

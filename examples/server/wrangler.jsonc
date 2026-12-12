@@ -3,6 +3,7 @@
 	"name": "goodstate-example-server",
 	"main": "src/worker.ts",
 	"compatibility_date": "2026-12-01",
+	"routes": [{ "pattern": "example-server.goodstate.dev", "custom_domain": true }],
 	"durable_objects": {
 		"bindings": [{ "name": "STORE", "class_name": "StoreObject" }],
 	},

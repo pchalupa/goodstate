@@ -16,3 +16,5 @@ This starts the page on http://localhost:3002 and the [`example-server`](../serv
 | Variable            | Default                      | Description            |
 | ------------------- | ---------------------------- | ---------------------- |
 | `PUBLIC_REMOTE_URL` | `http://localhost:3001/sync` | URL of the sync server |
+
+To sync with the deployed server, set `PUBLIC_REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
