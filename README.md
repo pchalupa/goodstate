@@ -67,7 +67,7 @@ A server is another replica with its own store. There is no server package. Add 
 
 [`@goodstate/sse-connector`](packages/sse-connector#server-endpoints) describes these endpoints, and [`examples/server`](examples/server) serves them on [Hono](https://hono.dev). Changes the backend makes with `store.mutate` reach the clients too.
 
-To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
+To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
 
 ## How it works
 
@@ -76,7 +76,7 @@ The store carries all state on board, like a spacecraft that keeps flying withou
 ## Examples
 
 - [`examples/react`](examples/react) is a kanban board that works offline, syncs between tabs, and merges edits from other devices through a server.
-- [`examples/server`](examples/server) is the sync server the other examples connect to. It runs in memory locally and on Upstash Redis on Vercel.
+- [`examples/server`](examples/server) is the sync server the other examples connect to. It runs in memory locally and in a Durable Object on Cloudflare Workers.
 - [`examples/astro`](examples/astro) lists the boards on an Astro page without a UI framework.
 - [`examples/node`](examples/node) watches this repository for `TODO` comments and adds them to the board as tickets over server-sent events.
 - [`examples/agent`](examples/agent) is an AI agent that reviews the descriptions of tickets assigned to it.

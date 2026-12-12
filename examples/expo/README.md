@@ -28,7 +28,7 @@ On a phone, `localhost` is the phone itself. Put your machine's LAN address in `
 EXPO_PUBLIC_REMOTE_URL=http://192.168.1.10:3001/sync
 ```
 
-Allow incoming connections for `node` if macOS asks.
+Allow incoming connections for `node` if macOS asks. To sync with the deployed server instead, set `EXPO_PUBLIC_REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
 
 ## Limits
 

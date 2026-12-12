@@ -1,8 +1,0 @@
-{
-	"framework": null,
-	"outputDirectory": "dist",
-	"functions": {
-		"api/sync.js": { "maxDuration": 60 }
-	},
-	"rewrites": [{ "source": "/sync", "destination": "/api/sync" }]
-}

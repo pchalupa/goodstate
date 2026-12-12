@@ -17,7 +17,7 @@ export class Time extends GlobalTime {
 	private readonly replicaId: string;
 	private readonly cachedTimeString = new InvalidatableCache<string>();
 
-	constructor(time: number, counter: number, replicaId: string = GlobalTime.replicaId) {
+	constructor(time: number, counter: number, replicaId: string = GlobalTime.replicaId.ensure()) {
 		super();
 
 		this.time = time;
