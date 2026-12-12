@@ -15,20 +15,16 @@ This starts the server on http://localhost:3001/sync. The local server keeps the
 
 ## Deployment
 
-The `goodstate-example-server` Vercel project deploys `api/sync.js` with Root Directory set to `examples/server`. It re-exports `dist/sync.js`, which `pnpm build` bundles from [`src/vercel-handler.ts`](src/vercel-handler.ts). On Vercel the store lives in [Upstash Redis](https://upstash.com/docs/redis/overall/getstarted). [`src/vercel-server.ts`](src/vercel-server.ts) puts a `RedisConnector` from [`@goodstate/redis-connector`](../../packages/redis-connector) under a `SyncEngine`:
+The `goodstate-example-server` Worker is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `examples/server`. Every push to `main` runs `npx wrangler deploy`, and other branches run `npx wrangler preview`. [`wrangler.jsonc`](wrangler.jsonc) points at [`src/worker.ts`](src/worker.ts):
 
-- It loads the stored state on the first request and writes every change back, with each root as a field of one hash.
-- After each write, it publishes the written roots on a Redis pub/sub channel of the same name, so the other instances merge them without writing them again. When two instances write one root at once and one overwrites the other, the overwritten instance writes the merged root back.
-- Every request reconnects the engine if it disconnected and waits for the stored state to finish loading before it's served. While Redis refuses the subscription, requests get a 500.
-- Streams end after 55 seconds (`maxStreamDuration`), under the function's 60-second `maxDuration`, and clients reconnect by themselves.
-
-Production uses the `goodstate-example-v2` key and channel, and every preview deployment shares `goodstate-example-v2-preview`. The `v2` keys hold one hash per store. Their `<root>:version` fields are left over from an earlier version of the connector and are ignored. The old `goodstate-example` and `goodstate-example-preview` keys are left as they are.
+- The Worker sends every request to one [Durable Object](https://developers.cloudflare.com/durable-objects/), `StoreObject`, so all clients share one store and no pub/sub between instances is needed.
+- `StoreObject` puts a `DurableObjectConnector` from [`@goodstate/durable-object-connector`](../../packages/durable-object-connector) under a `SyncEngine`. It loads the stored state on the first request and writes every change to the object's storage, one key per root.
+- A push is answered once its change is stored. When the storage fails, it's answered with 503, so the client sends it again.
+- Streams stay open until the client disconnects, because a Worker isn't billed for the time it waits. Clients reconnect by themselves when Cloudflare restarts the object.
 
 ## Configuration
 
-| Variable                   | Default | Description                        |
-| -------------------------- | ------- | ---------------------------------- |
-| `PORT`                     | `3001`  | Port the local server uses         |
-| `LOG_LEVEL`                | `info`  | Log level                          |
-| `UPSTASH_REDIS_REST_URL`   | none    | Upstash REST URL, on Vercel only   |
-| `UPSTASH_REDIS_REST_TOKEN` | none    | Upstash REST token, on Vercel only |
+| Variable    | Default | Description                |
+| ----------- | ------- | -------------------------- |
+| `PORT`      | `3001`  | Port the local server uses |
+| `LOG_LEVEL` | `info`  | Log level                  |

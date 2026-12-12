@@ -67,7 +67,7 @@ A server is another replica with its own store. There is no server package. Add 
 
 [`@goodstate/sse-connector`](packages/sse-connector#server-endpoints) describes these endpoints, and [`examples/server`](examples/server) serves them on [Hono](https://hono.dev). Changes the backend makes with `store.mutate` reach the clients too.
 
-To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
+To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
 
 ## How it works
 
