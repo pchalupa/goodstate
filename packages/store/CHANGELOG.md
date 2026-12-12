@@ -1,5 +1,19 @@
 # @goodstate/store
 
+## 11.1.0
+
+### Patch Changes
+
+- Updated dependencies [096b8da]
+- Updated dependencies [096b8da]
+  - @goodstate/time@11.1.0
+  - @goodstate/cache@11.1.0
+  - @goodstate/entities@11.1.0
+  - @goodstate/guards@11.1.0
+  - @goodstate/id@11.1.0
+  - @goodstate/observable@11.1.0
+  - @goodstate/schema@11.1.0
+
 ## 11.0.1
 
 ### Patch Changes

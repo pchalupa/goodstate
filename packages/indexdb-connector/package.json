@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/indexdb-connector",
-	"version": "11.0.1",
+	"version": "11.1.0",
 	"description": "Connector that persists a store to IndexedDB",
 	"keywords": [
 		"indexeddb",

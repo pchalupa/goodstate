@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/redis-connector",
-	"version": "11.0.1",
+	"version": "11.1.0",
 	"description": "A connector that persists a store to Redis and keeps server instances in sync over pub/sub",
 	"keywords": [
 		"crdt",

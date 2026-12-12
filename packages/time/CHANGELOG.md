@@ -1,5 +1,14 @@
 # @goodstate/time
 
+## 11.1.0
+
+### Patch Changes
+
+- 096b8da: Generate the replica ID on first use instead of on import, so `@goodstate/time` and the packages that use it load on Cloudflare Workers, which forbid generating random values in global scope.
+- Updated dependencies [096b8da]
+  - @goodstate/cache@11.1.0
+  - @goodstate/id@11.1.0
+
 ## 11.0.1
 
 ### Patch Changes

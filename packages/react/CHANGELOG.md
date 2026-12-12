@@ -1,5 +1,13 @@
 # @goodstate/react
 
+## 11.1.0
+
+### Patch Changes
+
+- @goodstate/guards@11.1.0
+  - @goodstate/schema@11.1.0
+  - @goodstate/store@11.1.0
+
 ## 11.0.1
 
 ### Patch Changes

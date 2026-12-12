@@ -1,5 +1,11 @@
 # @goodstate/cache
 
+## 11.1.0
+
+### Minor Changes
+
+- 096b8da: Add `Lazy`, a value computed on first read and kept for good, exported from `@goodstate/cache/lazy`.
+
 ## 11.0.1
 
 No changes in this release.

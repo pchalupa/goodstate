@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/cache",
-	"version": "11.0.1",
+	"version": "11.1.0",
 	"description": "Caches for values derived from other state",
 	"keywords": [
 		"cache",
