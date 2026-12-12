@@ -7,5 +7,10 @@
 		"bindings": [{ "name": "STORE", "class_name": "StoreObject" }],
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["StoreObject"] }],
+	"previews": {
+		"durable_objects": {
+			"bindings": [{ "name": "STORE", "class_name": "StoreObject" }],
+		},
+	},
 	"observability": { "enabled": true },
 }

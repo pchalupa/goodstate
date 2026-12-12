@@ -15,7 +15,7 @@ This starts the server on http://localhost:3001/sync. The local server keeps the
 
 ## Deployment
 
-The `goodstate-example-server` Worker is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `examples/server`. Every push to `main` runs `npx wrangler deploy`, and other branches run `npx wrangler preview`. [`wrangler.jsonc`](wrangler.jsonc) points at [`src/worker.ts`](src/worker.ts):
+The `goodstate-example-server` Worker is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `examples/server`. Every push to `main` runs `npx wrangler deploy`, and other branches run `npx wrangler preview`. Each [Preview](https://developers.cloudflare.com/workers/previews/) gets its own Durable Object storage from the `previews` block, so previews never touch the production store. [`wrangler.jsonc`](wrangler.jsonc) points at [`src/worker.ts`](src/worker.ts):
 
 - The Worker sends every request to one [Durable Object](https://developers.cloudflare.com/durable-objects/), `StoreObject`, so all clients share one store and no pub/sub between instances is needed.
 - `StoreObject` puts a `DurableObjectConnector` from [`@goodstate/durable-object-connector`](../../packages/durable-object-connector) under a `SyncEngine`. It loads the stored state on the first request and writes every change to the object's storage, one key per root.

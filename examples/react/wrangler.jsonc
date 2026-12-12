@@ -9,5 +9,8 @@
 		"run_worker_first": ["/sync"],
 	},
 	"services": [{ "binding": "SERVER", "service": "goodstate-example-server" }],
+	"previews": {
+		"services": [{ "binding": "SERVER", "service": "goodstate-example-server" }],
+	},
 	"observability": { "enabled": true },
 }
