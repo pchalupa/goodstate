@@ -12,16 +12,10 @@ The design of Goodstate~\parencite{goodstate}, the TypeScript library on which t
 	\item Developers should be able to edit ordinary TypeScript objects and arrays without choosing CRDTs or implementing merge rules.
 \end{enumerate}
 
-Consider the sign-in ticket after Alice moves it.
-Her laptop shows a status of \emph{In progress} and a priority of \emph{Medium}.
-If the library treated the whole ticket as a new write, Alice's old priority could overwrite Bob's change to \emph{High}.
-To preserve both edits, Goodstate must distinguish the field Alice changed from the one she left untouched.
-
 \subsection{Working with ordinary TypeScript values}
 
-The application defines the shape of its data in a schema.
-A Goodstate \emph{store} uses that schema to represent the data internally as CRDTs.
-The schema defines the allowed values for each ticket's status and priority:
+A Goodstate \emph{store} holds the local replica and uses the application's schema to represent its data internally as CRDTs.
+The following simplified schema defines the allowed values for each ticket's status and priority:
 
 \begin{typescript}
 import { array, enumeration, object, string } from "@goodstate/schema";
@@ -63,9 +57,10 @@ The store unwraps register values and presents objects and arrays as frozen Java
 A component holding a ticket from this snapshot can render its title or compare its priority without holding a reference through which it could change the store.
 Unchanged objects can also keep their references across reads; changing the sign-in ticket does not require the store to construct a new snapshot of every other ticket.
 
+\Needspace{14\baselineskip}
 To write, the application calls \verb|mutate|.
 The following example assumes that Alice has opened a board containing the ticket identified by \verb|ticketId|.
-It shows the store operation behind the drag, omitting the event-handling code:
+It isolates the change of status, omitting the event handler and any change of position:
 
 \begin{typescript}
 store.mutate((draft) => {
@@ -84,13 +79,15 @@ Neither the query nor the mutation takes a server address, a timestamp or a conn
 \newpage
 \subsection{Architecture of the Kanban application}
 
-To keep editing independent of storage and communication, the store applies local edits and merges incoming changes, while separate \emph{sync engines} save or exchange state.
+The store applies local edits and merges incoming changes, while separate \emph{sync engines} save or exchange state.
 The application chooses which engines to attach to the store.
 
 In the C4 model, a container diagram (level~2) shows the applications and data stores that make up a system and how they communicate \parencite[Chapter~4]{c4-model}.
 Figure~\ref{fig:goodstate-kanban-containers} shows where the board's replicas run.
 Each browser tab runs a client with its own Goodstate store.
-The synchronization server runs a store with the same schema and sends its current state to newly connected clients.
+The deployed synchronization server runs in a single Cloudflare Durable Object, so all clients share one server-side replica.
+The server uses the same schema as the clients and sends its current state to newly connected clients.
+A sync engine saves the server's state in the Durable Object's built-in storage.
 
 \begin{illustration}[htbp]
 	\centering
@@ -106,7 +103,6 @@ The synchronization server runs a store with the same schema and sends its curre
 
 Once the application has loaded, the client can restore its saved state from IndexedDB without contacting the synchronization server.
 As Section~\ref{sec:local-first-architecture-on-the-web} explains, reopening the board offline also requires the browser to load the application itself from local resources.
-The deployed server saves its own state in Redis.
 
 An application that installs only \verb|@goodstate/schema| and \verb|@goodstate/store| can already create, query and edit a board.
 At this point the board lives in memory: it works without a network connection, but closing the tab discards its state.
@@ -183,16 +179,17 @@ Figure~\ref{fig:goodstate-ticket-reconciliation} illustrates the distinction usi
 		The heavy outline marks the register written by the mutation.
 		The other register retains its timestamp.} \end{illustration} \FloatBarrier
 
-The draft uses JavaScript proxies to track objects and arrays as the mutation callback accesses them.
-Each proxy refers back to its entity, so reconciliation can distinguish a change \emph{inside} a list item from a change to the list itself.
-For a field assignment such as the one in the figure, the list reconciler visits the changed item and leaves its position alone.
-Only the register whose value changed receives a new timestamp.
-Reading other items while searching for the right one does not turn those reads into writes.
+The draft uses JavaScript proxies to link objects and arrays to their entities.
+In Figure~\ref{fig:goodstate-ticket-reconciliation}, reconciliation updates the status register without changing the ticket's position.
+Reading other tickets during the search leaves their timestamps intact.
 
-The query snapshot and the encoded state serve different readers.
-The application sees the values declared in its schema.
-Another replica also needs the metadata behind those values: for example, a priority of \emph{High} alone does not tell it whether to keep that value or one it already holds.
-The sync engine therefore exchanges encoded entries, which include the register timestamps, rather than query snapshots.
+When a ticket moves within a column, Goodstate records a new position but preserves the ticket's identity.
+If two users move the same ticket concurrently, it appears only once, at the position with the greater timestamp \parencite{moving-elements-in-list-crdts}.
+Goodstate retains previous positions as anchors for insertions, so repeated moves increase the size of the stored list.
+
+The application can display a priority of \emph{High} from a query snapshot.
+To decide whether to keep that value, another replica also needs its timestamp.
+The sync engine therefore exchanges encoded entries that include this metadata.
 
 \newpage
 \subsection{State exchange and the sync engine}
@@ -251,3 +248,81 @@ While the remote engine is disconnected, a separate engine can still save edits 
 An offline edit is visible immediately in the store, but it survives a page refresh only after the connector successfully saves it.
 After a refresh, the persistence connector restores the saved values and their replication metadata to the new store.
 When the remote engine reconnects, it can send that state to the peer.
+
+\newpage
+\subsection{Architectural decisions}
+\label{sec:goodstate-architectural-decisions}
+
+The following five architectural decisions explain how Goodstate addresses the design objectives stated at the beginning of this chapter and what trade-offs each decision involves.
+
+\subsubsection{Derive merge rules from the application schema}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Context.] A developer should be able to change a ticket's status without choosing a CRDT.
+	\item[Decision.] Goodstate chooses a CRDT for each value according to its type in the schema.
+	Developers edit ordinary TypeScript objects and arrays through a mutable draft.
+	\item[Alternatives considered.] Exposing CRDTs directly would require developers to learn their methods.
+	Naming CRDTs in the schema would still require developers to choose them.
+	\item[Consequences.] Developers can change a ticket's status with an ordinary assignment.
+	The current implementation does not allow developers to override the default merge rule for individual fields.
+\end{description}
+
+\subsubsection{Merge ticket fields independently}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Context.] Alice changes the status while Bob raises the priority of the same ticket.
+	\item[Decision.] Goodstate represents objects as \emph{grow-only maps} that retain field names from either copy and merge each field separately.
+	Alice's move leaves the priority's timestamp intact.
+	\item[Alternatives considered.] Choosing either copy of the ticket would lose one edit.
+	If each client merged only the fields declared in its own schema, a client that did not recognise a due date could erase it when saving the board.
+	\item[Consequences.] Both edits survive, as Table~\ref{tab:kanban-ticket} shows.
+	A client can preserve the due date even if its schema does not declare that field.
+	Dropping a field from the schema hides it but does not free its storage.
+\end{description}
+
+\subsubsection{Exchange current state rather than replay operations}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Context.] While Alice is offline, Bob may change a ticket's priority several times.
+	When Alice reconnects, her laptop needs to reconcile Bob's changes with her own.
+	\item[Decision.] Goodstate exchanges the full state when replicas connect or reconnect.
+	After that, it sends only the top-level properties of the schema affected by each change.
+	\item[Alternatives considered.] Sending each edit as an operation would make individual messages smaller.
+	To replay the edits Alice missed, the sender would have to retain those operations and determine which ones her laptop still needs.
+	\item[Consequences.] Alice's laptop can merge the current priority and its timestamp without replaying intermediate edits.
+	The cost is that changing one ticket's priority sends the entire \verb|boards| entry.
+\end{description}
+
+\newpage
+\subsubsection{Attach persistence and synchronization independently}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Context.] Suppose Alice reopens the board after working offline.
+	The server's copy, containing Bob's change of priority, arrives before the browser finishes reading Alice's saved board from IndexedDB.
+	Writing the incoming copy directly to storage could erase Alice's change of status before the application reads it.
+	\item[Decision.] The \emph{store} holds the local replica.
+	The application attaches a separate \emph{sync engine} for each connection.
+	Each engine merges the initial state supplied by its backend before sending the store's current state back.
+	A \emph{connector} handles the details of reading and writing to that backend.
+	\item[Alternatives considered.] Restoring saved data during store creation would make the application wait for storage.
+	The store would also have to coordinate restoration with incoming network updates.
+	Using a separate engine subclass for each backend could duplicate parts of the connection and recovery procedure.
+	\item[Consequences.] In Alice's case, the IndexedDB engine merges her saved edit with Bob's before writing the result back.
+	It can also restore and save the board when the server is unreachable.
+	The application must decide whether to wait for restoration before displaying the board.
+\end{description}
+
+\subsubsection{Run the synchronization server as a merging replica}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Context.] Suppose Alice sends her copy of the board before learning of Bob's edit.
+	By the time her upload arrives, the server has already received Bob's change to \emph{High}.
+	A third user opening the board now depends on which state the server has retained.
+	\item[Decision.] The server runs a Goodstate store and merges incoming entries using the same rules as the clients.
+	It distributes the resulting changes to connected clients and supplies its current state to new ones.
+	\item[Alternatives considered.] A relay could store the last entry it receives for each root and forward it to all connected clients.
+	Alice's delayed upload would then restore \emph{Medium} on the server until a client sent the merged result back.
+	\item[Consequences.] The server can give the third user Alice's status and Bob's priority even if both users have disconnected.
+	It must keep the active store in memory and perform the merge.
+	Neither user needs the server's approval to edit a ticket.
+\end{description}

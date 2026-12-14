@@ -7,14 +7,16 @@ date: 2026-10-02
 
 Superseded by ADR-11: the ordering algorithm and tombstone retention are deferred until the sync layer needs them. The in-memory-only persistence clause is superseded by ADR-06.
 
-Implementation update, 2026-10-14: references below to `diff`, `Patch.ts`, and `applyPatch` describe the earlier store pipeline. [Reconciliation](../../packages/store/src/state.ts) now prepares and applies writes directly. Collection recipes still append additions and ignore reordering of existing rows; the unused insertion indexes were removed. See the [simplification design](../superpowers/specs/2026-10-14-simplify-materialized-views-design.md).
+Ordering restored, 2026-12-05: [ADR-19](ADR-19-tombstone-removed-rows.md) brought tombstones back, and [#203](https://github.com/pchalupa/goodstate/pull/203) made row order converge across replicas again, so ADR-11's deferral no longer holds. Superseded by [ADR-36](ADR-36-order-and-move-list-rows-with-rga-positions.md), which records that design.
+
+Implementation update, 2026-10-14: references below to `diff`, `Patch.ts`, and `applyPatch` describe the earlier store pipeline. [Reconciliation](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/store/src/state.ts) now prepares and applies writes directly. Collection recipes still append additions and ignore reordering of existing rows; the unused insertion indexes were removed. See the simplification design.
 
 ## Context
 
 This library is local-first. Replicas edit independently, including while offline, and merge later.
-Each entity type says how it converges: [`LWWRegister`](../../packages/entities/src/lww-register.ts)
+Each entity type says how it converges: [`LWWRegister`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/lww-register.ts)
 picks the value with the greater [`Time`](../../packages/time/src/time.ts), and
-[`LWWMap`](../../packages/entities/src/lww-map.ts) merges each field on its own.
+[`LWWMap`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/lww-map.ts) merges each field on its own.
 
 The ordered row set had no such rule. It kept its rows in a `Map` and handed them out in local
 insertion order, and its merge appended remote-only rows in whatever order the remote iterated.
@@ -27,7 +29,7 @@ instead. `Time` is a hybrid logical clock, but it has no step that advances the 
 stamp received from another replica, and it carries no replica identity, so two replicas can mint
 the same stamp.
 
-The store layer already waits on this. [`Patch.ts`](../../packages/store/src/Patch.ts) computes an
+The store layer already waits on this. `Patch.ts` computes an
 index for every added row and then drops it, because `applyPatch` can only append, and it carries a
 comment saying a `move` operation is absent for want of an ordering CRDT.
 [The array-like CRDT research note](../notes/research/array-like-crdts.md) surveys the options and
@@ -36,7 +38,7 @@ recommends implementing [RGA](https://arxiv.org/html/1707.01747v3#S6) first.
 ## Decision
 
 We will order collection rows with a Replicated Growable Array, and rename the type from
-`Collection` to [`RGA`](../../packages/entities/src/rga.ts) so the name says which rule it follows.
+`Collection` to [`RGA`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/rga.ts) so the name says which rule it follows.
 The type keeps the smallest surface the store actually writes against: `push`, `remove`, `find`,
 `merge`, `subscribe`, and the `current` getter and setter it inherits from `Entity`. We dropped
 `length` and `replace` and the key `push` used to return, because each one restated something the
@@ -58,8 +60,8 @@ keep that clock inside the entity rather than adding a receive step to `@goodsta
 where the requirement is.
 
 On top of the sequence, a key is live at most once, because `find`, path resolution in
-[`State`](../../packages/store/src/state.ts) and the duplicate check in
-[`diff`](../../packages/store/src/diff.ts) all treat a collection as a keyed set. The greatest
+[`State`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/store/src/state.ts) and the duplicate check in
+`diff` all treat a collection as a keyed set. The greatest
 insertion of a key wins and the loser is tombstoned, and the surviving row keeps the local object's
 identity while taking the other side's contents. A removal hides the key until an insertion stamped
 after the removal brings it back, which is what makes removing a row and adding it again converge in
@@ -94,7 +96,7 @@ and the sync layer on.
 
 Concurrent additions now converge. A merge is commutative and idempotent: merging two replicas in
 either order gives the same sequence, and merging the same replica twice changes nothing. The
-regression tests in [`RGA.test.ts`](../../packages/entities/src/rga.test.ts) check those properties
+regression tests in [`RGA.test.ts`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/rga.test.ts) check those properties
 directly.
 
 The rename is a breaking change for `@goodstate/entities`. The `./Collection` subpath export is gone and

@@ -7,17 +7,17 @@ date: 2026-11-02
 
 Amended by [ADR-18](ADR-18-expose-store-and-sync-engines-through-listener-methods.md): `store.changes` and `store.updates` are replaced by `store.onChange`, `merge` takes encoded data, and engines have no public delegate.
 
-Amended by ADR-14: IndexedDB persistence ships as one package, [`@goodstate/indexdb-sync`](../../packages/indexdb-sync/src/index-db-sync.ts), and `@goodstate/repository`, `@goodstate/indexdb-repository` and `@goodstate/repository-sync` are removed.
+Amended by ADR-14: IndexedDB persistence ships as one package, [`@goodstate/indexdb-sync`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/indexdb-sync/src/index-db-sync.ts), and `@goodstate/repository`, `@goodstate/indexdb-repository` and `@goodstate/repository-sync` are removed.
 
 Amended by [ADR-16](ADR-16-give-sync-engines-a-connection-lifecycle.md): sync engines have a connection lifecycle. A failed connection retries, every connection pushes every field, and failures go to the delegate instead of being dropped.
 
 ## Context
 
-[`Store`](../../packages/store/src/store.ts) used to receive a [`Repository`](https://github.com/pchalupa/goodstate/blob/a67280fad54b78ae8c03d6c6608819e166f47ce2/packages/repository/src/Repository.ts) and a [`Remote`](../../packages/remote/src/remote.ts) in its constructor. It encoded every changed entity into the repository, and the static `Store.fromSchema` restored the stored fields before it returned. That made creation async. [`@goodstate/react`](../../packages/react/src/index.ts) re-exported it as `createStore`, so `use()` had to take a `Promise<Store>` and suspend on it. The `remote` parameter was never used.
+[`Store`](../../packages/store/src/store.ts) used to receive a [`Repository`](https://github.com/pchalupa/goodstate/blob/a67280fad54b78ae8c03d6c6608819e166f47ce2/packages/repository/src/Repository.ts) and a [`Remote`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/remote/src/remote.ts) in its constructor. It encoded every changed entity into the repository, and the static `Store.fromSchema` restored the stored fields before it returned. That made creation async. [`@goodstate/react`](../../packages/react/src/index.ts) re-exported it as `createStore`, so `use()` had to take a `Promise<Store>` and suspend on it. The `remote` parameter was never used.
 
 Remote sync is the next piece of work. If `Store` owned it, `Store` would also have to order persistence, the network and their restores. The ordering is already delicate. [`IndexDbRepository`](https://github.com/pchalupa/goodstate/blob/a67280fad54b78ae8c03d6c6608819e166f47ce2/packages/index-db-repository/src/IndexDbRepository.ts) throws on `set` until `init` has finished, and a write that lands before the restore reads a field overwrites the stored value with what the user typed in the meantime.
 
-[ADR-12](ADR-12-report-changes-to-a-single-delegate.md) makes `Store` the single delegate of `State` and says `State` listeners get no arguments, because React only needs to know when to read the snapshot again. A persistence or sync adapter needs to know which entities changed, and adapters come and go, so they can't share one delegate slot. The [design spec](../notes/plans/sync-store-creation.md) has the full background.
+[ADR-12](ADR-12-report-changes-to-a-single-delegate.md) makes `Store` the single delegate of `State` and says `State` listeners get no arguments, because React only needs to know when to read the snapshot again. A persistence or sync adapter needs to know which entities changed, and adapters come and go, so they can't share one delegate slot. The design spec has the full background.
 
 `Repository` and `Remote` do different jobs. A repository is passive per-field storage with `init`, `get` and `set`. A remote pushes updates, connects and disconnects, and can be offline.
 

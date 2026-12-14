@@ -5,14 +5,14 @@
 	\node[anchor=north west, thesis/heading] at (-6.65,1.7) {Kanban application [software system]};
 
 	\node[app] (browser) at (-4.65,0) {\textbf{Browser client}\\React application\\Runs a Goodstate store};
-	\node[app] (server) at (4.65,0) {\textbf{Sync server}\\Hono application\\Runs a Goodstate store};
+	\node[app] (server) at (4.65,0) {\textbf{Sync server}\\Cloudflare Durable Object\\Runs a Goodstate store};
 	\draw[thesis/network, ->] ([yshift=3mm]browser.east) --
 		node[above] {Pushes encoded state (HTTP POST)} ([yshift=3mm]server.west);
 	\draw[thesis/network, ->] ([yshift=-3mm]server.west) --
 		node[below] {Streams merged state (SSE)} ([yshift=-3mm]browser.east);
 
 	\node[db] (local) at (-4.65,-2.75) {\textbf{IndexedDB}\\Storage on the device};
-	\node[db] (remote) at (4.65,-2.75) {\textbf{Redis}\\Deployed server's storage};
+	\node[db] (remote) at (4.65,-2.75) {\textbf{Durable Object storage}\\SQLite backend};
 	\draw[thesis/local, ->] (browser) -- node[right] {reads and writes} (local);
 	\draw[thesis/local, ->] (server) -- node[left] {reads and writes} (remote);
 \end{tikzpicture}

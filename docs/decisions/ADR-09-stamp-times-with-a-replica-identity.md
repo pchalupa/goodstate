@@ -13,9 +13,9 @@ Amended by [ADR-21](ADR-21-keep-one-clock-per-process.md): every `Store` in a pr
 
 A shared process-wide counter hides this locally. Two entities created in the same millisecond in one process receive counters `0` and `1`, so they never tie. The tie is only reachable across devices, where two replicas independently mint the first write of a millisecond and both get counter `0`.
 
-[`LWWRegister.merge`](../../packages/entities/src/lww-register.ts) resolves a conflict by asking which timestamp is after the other. On a tie neither branch runs, the merge returns having changed nothing, and the two replicas keep different values while reporting success. Divergence is silent and permanent.
+[`LWWRegister.merge`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/lww-register.ts) resolves a conflict by asking which timestamp is after the other. On a tie neither branch runs, the merge returns having changed nothing, and the two replicas keep different values while reporting success. Divergence is silent and permanent.
 
-[`RGA`](../../packages/entities/src/rga.ts) already worked around this by breaking ties on the row key, and recorded why in a comment on `outranks`: `Time` carried no replica of its own. The workaround is local to `RGA`; nothing protected `LWWRegister`.
+[`RGA`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/entities/src/rga.ts) already worked around this by breaking ties on the row key, and recorded why in a comment on `outranks`: `Time` carried no replica of its own. The workaround is local to `RGA`; nothing protected `LWWRegister`.
 
 The Hybrid Logical Clock as described in [Kulkarni et al. (2014)](../notes/research/hybrid-logical-clocks.md) carries a node identity per clock. Ours did not.
 

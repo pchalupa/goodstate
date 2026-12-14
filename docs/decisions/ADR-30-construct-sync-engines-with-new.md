@@ -17,7 +17,7 @@ const persistence = createIndexDbSync(store, "my-app");
 const sse = new SseServer(store);
 ```
 
-The factories also hid the composition that ADR-27 introduced: one `SyncEngine` with its backend plugged in as a `Connector`.
+The factories also hid the composition that [ADR-27](ADR-27-compose-sync-engines-from-connectors.md) introduced: one `SyncEngine` with its backend plugged in as a `Connector`.
 
 ## Decision
 
@@ -40,7 +40,7 @@ const persistence = new SyncEngine(store, new IndexDbConnector("my-app"));
 
 **Keep the factories and add `createStore` and `createSseServer`.** The API would be all factories, with the shortest call sites. We rejected it because it hides the engine and connector composition, it would make the class-based core the exception, and `createStore` would clash by name with the React package's factory.
 
-**Subclass `SyncEngine` per connector**, such as `new IndexDbSync(store, "my-app")`. It would keep `new` and spare the install. We rejected it because it brings back inheritance that ADR-27 removed, and it gives two ways to build an engine.
+**Subclass `SyncEngine` per connector**, such as `new IndexDbSync(store, "my-app")`. It would keep `new` and spare the install. We rejected it because it brings back inheritance that [ADR-27](ADR-27-compose-sync-engines-from-connectors.md) removed, and it gives two ways to build an engine.
 
 **Export `SyncEngine` from `@goodstate/store`.** Every app installs the store anyway, so the third install would go away. We rejected it because the store package should not carry sync, which [ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md) keeps outside it.
 

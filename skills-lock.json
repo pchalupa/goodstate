@@ -5,7 +5,7 @@
 			"source": "pchalupa/skills",
 			"sourceType": "github",
 			"skillPath": "skills/docs/adr-authoring/SKILL.md",
-			"computedHash": "ced0b10951c4cc5f5bd02bcc0581de522fffc3ac7c38c5c243ef27a1d47e2df6"
+			"computedHash": "36965625957ccddfba1ef161711e696cfa7913dfbadde53812eef1a6843554c1"
 		},
 		"chakra-ui-builder": {
 			"source": "chakra-ui/chakra-ui",
