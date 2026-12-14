@@ -42,7 +42,7 @@ This thesis addresses the following research question:
 
 The first part of the question concerns the design of a collaborative web application.
 The aim is to identify which responsibilities can move to the user's device, what role remains for a server and how independently edited copies can converge.
-To investigate these choices, the author designed and implemented Goodstate, a TypeScript library for building local-first web applications.
+To investigate these choices, the author designed and implemented Goodstate~\parencite{goodstate}, a TypeScript library for building local-first web applications.
 The library provides a framework for defining the data an application stores and sharing changes between devices.
 A Kanban board built with Goodstate serves as the example throughout the thesis.
 
@@ -56,4 +56,5 @@ The conclusions will distinguish the properties demonstrated by this particular 
 The next chapter describes the research methodology.
 The theoretical chapters then examine the seven principles and compare the advantages and disadvantages of a local-first board with those of a server-centred three-layered design.
 They introduce the consistency models, replication topologies and conflict-free replicated data types (CRDTs) needed to explain how the board handles concurrent changes.
+The final theoretical chapter examines how a browser can preserve an edit across sessions and what access users retain if the service disappears.
 The practical chapters show what happens to a ticket when two people edit it independently and explain how Goodstate records and reconciles their edits.

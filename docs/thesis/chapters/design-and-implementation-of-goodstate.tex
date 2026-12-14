@@ -1,7 +1,7 @@
 \section{Design and Implementation of Goodstate}
 \label{sec:design-and-implementation-of-goodstate}
 
-Goodstate, the TypeScript library developed for this thesis,\footnote{The library and the Kanban example are available at \url{https://github.com/pchalupa/goodstate}.} lets developers edit replicated state using ordinary TypeScript objects and arrays.
+Goodstate, the TypeScript library developed for this thesis~\parencite{goodstate}, lets developers edit replicated state using ordinary TypeScript objects and arrays.
 The application defines the shape of its data in a schema; a \emph{store} uses that schema to represent the data internally as CRDTs.
 The developer can therefore write the code for moving a ticket without choosing a replicated data type or implementing a merge rule.
 
@@ -94,7 +94,8 @@ The synchronization server runs a store with the same schema and sends its curre
 \end{illustration}
 \FloatBarrier
 
-The client saves its state in IndexedDB so it can reopen the board without reaching the server.
+Once the application has loaded, the client can restore its saved state from IndexedDB without contacting the synchronization server.
+As Section~\ref{sec:local-first-architecture-on-the-web} explains, reopening the board offline also requires the browser to load the application itself from local resources.
 The deployed server saves its own state in Redis.
 
 An application that installs only \verb|@goodstate/schema| and \verb|@goodstate/store| can already create, query and edit a board.
