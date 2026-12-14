@@ -1,19 +1,26 @@
 \section{Design and Implementation of Goodstate}
 \label{sec:design-and-implementation-of-goodstate}
 
-Goodstate, the TypeScript library developed for this thesis~\parencite{goodstate}, lets developers edit replicated state using ordinary TypeScript objects and arrays.
-The application defines the shape of its data in a schema; a \emph{store} uses that schema to represent the data internally as CRDTs.
-The developer can therefore write the code for moving a ticket without choosing a replicated data type or implementing a merge rule.
+Offline operation, automatic synchronization after reconnection and real-time collaboration are functional requirements for the Kanban application as a whole.
+The design of Goodstate~\parencite{goodstate}, the TypeScript library on which the board is built, has five objectives:
 
-Consider the sign-in ticket on Alice's laptop.
-After she moves it, the application reads two values: \emph{In progress} and \emph{Medium}.
-Only the first is Alice's edit.
-The store records a new write to the status field and preserves the earlier write to the priority field.
-When the two devices exchange state, Bob's store can accept Alice's status without treating the old priority on her laptop as a new decision.
+\begin{enumerate}[nosep]
+	\item The application should be able to read and modify local data without a network connection.
+	\item Saving and restoring local state should not depend on remote synchronization.
+	\item Each replica should accept edits independently and preserve compatible concurrent changes when it merges state from another replica.
+	\item Developers should be able to combine storage and communication mechanisms without changing the code that edits the data.
+	\item Developers should be able to edit ordinary TypeScript objects and arrays without choosing CRDTs or implementing merge rules.
+\end{enumerate}
+
+Consider the sign-in ticket after Alice moves it.
+Her laptop shows a status of \emph{In progress} and a priority of \emph{Medium}.
+If the library treated the whole ticket as a new write, Alice's old priority could overwrite Bob's change to \emph{High}.
+To preserve both edits, Goodstate must distinguish the field Alice changed from the one she left untouched.
 
 \subsection{Working with ordinary TypeScript values}
 
-The board stores a list of tickets.
+The application defines the shape of its data in a schema.
+A Goodstate \emph{store} uses that schema to represent the data internally as CRDTs.
 The schema defines the allowed values for each ticket's status and priority:
 
 \begin{typescript}
@@ -76,6 +83,9 @@ Neither the query nor the mutation takes a server address, a timestamp or a conn
 
 \newpage
 \subsection{Architecture of the Kanban application}
+
+To keep editing independent of storage and communication, the store applies local edits and merges incoming changes, while separate \emph{sync engines} save or exchange state.
+The application chooses which engines to attach to the store.
 
 In the C4 model, a container diagram (level~2) shows the applications and data stores that make up a system and how they communicate \parencite[Chapter~4]{c4-model}.
 Figure~\ref{fig:goodstate-kanban-containers} shows where the board's replicas run.

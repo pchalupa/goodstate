@@ -5,7 +5,7 @@ date: 2026-10-02
 
 # ADR-03: Use RGA for collection row order
 
-Superseded by [ADR-11](ADR-11-defer-the-ordering-crdt.md): the ordering algorithm and tombstone retention are deferred until the sync layer needs them. The in-memory-only persistence clause is superseded by [ADR-06](ADR-06-persist-entity-owned-root-records.md).
+Superseded by ADR-11: the ordering algorithm and tombstone retention are deferred until the sync layer needs them. The in-memory-only persistence clause is superseded by ADR-06.
 
 Implementation update, 2026-10-14: references below to `diff`, `Patch.ts`, and `applyPatch` describe the earlier store pipeline. [Reconciliation](../../packages/store/src/state.ts) now prepares and applies writes directly. Collection recipes still append additions and ignore reordering of existing rows; the unused insertion indexes were removed. See the [simplification design](../superpowers/specs/2026-10-14-simplify-materialized-views-design.md).
 
