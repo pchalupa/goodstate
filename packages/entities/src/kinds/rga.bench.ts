@@ -39,6 +39,25 @@ describe("RGA", () => {
 		}).run(options);
 	});
 
+	it("reads the current items right after appending to a list of 1,000 items", async ({ bench }) => {
+		function appended() {
+			const list = createList();
+
+			list.current = [...list.current, new LWWRegister("Ticket", "appended", timestamp)];
+
+			return list;
+		}
+
+		const sample = {
+			list: appended(),
+			beforeEach() {
+				sample.list = appended();
+			},
+		};
+
+		await bench("list.current", sample, () => sample.list.current).run(options);
+	});
+
 	it("reads the current items of an unchanged list of 1,000 items", async ({ bench }) => {
 		const list = createList();
 

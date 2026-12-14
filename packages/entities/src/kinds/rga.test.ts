@@ -1385,6 +1385,33 @@ describe("RGA", () => {
 				}
 			});
 
+			it("shows the order its encoding holds after assignments and merges", () => {
+				const random = seeded(11);
+				const pick = (count: number): number => Math.floor(random() * count);
+				const order = (rga: RGA<Entity>): string[] => rga.current.map((item) => item.key);
+				const left = new RGA<Entity>(rowsOf("a", "b", "c", "d"));
+				const right = fork(left);
+				let next = 0;
+
+				for (let step = 0; step < 200; step++) {
+					const replica = [left, right][pick(2)];
+					const wanted = replica.current.filter(() => random() < 0.9);
+					const first = pick(wanted.length);
+					const second = pick(wanted.length);
+
+					[wanted[first], wanted[second]] = [wanted[second], wanted[first]];
+					next++;
+					wanted.splice(pick(wanted.length + 1), 0, new LWWRegister("v", `n${next}`));
+					replica.current = wanted;
+
+					if (step % 5 === 4) left.merge(right);
+
+					if (step % 7 === 6) right.merge(left);
+
+					expect(order(replica)).toStrictEqual(order(fork(replica)));
+				}
+			});
+
 			it("converges concurrent arrangements", () => {
 				const left = fork(create());
 				const right = fork(left);
