@@ -130,7 +130,20 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 			after = this.currentPositions.get(key)?.at;
 		}
 
-		if (changed) this.didChange();
+		if (changed) {
+			const ordered: Value[] = [];
+
+			for (const key of wanted) {
+				const item = this.items.get(key);
+
+				if (item) ordered.push(item);
+			}
+
+			Object.freeze(ordered);
+			this.cachedItems.invalidate();
+			this.cachedItems.ensure(() => ordered);
+			this.didChange();
+		}
 	}
 
 	public get size(): number {

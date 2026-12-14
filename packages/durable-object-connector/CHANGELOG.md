@@ -1,5 +1,11 @@
 # @goodstate/durable-object-connector
 
+## 11.1.1
+
+### Patch Changes
+
+- @goodstate/sync-engine@11.1.1
+
 ## 11.1.0
 
 ### Minor Changes
