@@ -85,7 +85,9 @@ The application chooses which engines to attach to the store.
 In the C4 model, a container diagram (level~2) shows the applications and data stores that make up a system and how they communicate \parencite[Chapter~4]{c4-model}.
 Figure~\ref{fig:goodstate-kanban-containers} shows where the board's replicas run.
 Each browser tab runs a client with its own Goodstate store.
-The synchronization server runs a store with the same schema and sends its current state to newly connected clients.
+The deployed synchronization server runs in a single Cloudflare Durable Object, so all clients share one server-side replica.
+The server uses the same schema as the clients and sends its current state to newly connected clients.
+A sync engine saves the server's state in the Durable Object's built-in storage.
 
 \begin{illustration}[htbp]
 	\centering
@@ -101,7 +103,6 @@ The synchronization server runs a store with the same schema and sends its curre
 
 Once the application has loaded, the client can restore its saved state from IndexedDB without contacting the synchronization server.
 As Section~\ref{sec:local-first-architecture-on-the-web} explains, reopening the board offline also requires the browser to load the application itself from local resources.
-The deployed server saves its own state in Redis.
 
 An application that installs only \verb|@goodstate/schema| and \verb|@goodstate/store| can already create, query and edit a board.
 At this point the board lives in memory: it works without a network connection, but closing the tab discards its state.
