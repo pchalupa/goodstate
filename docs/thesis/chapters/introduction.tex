@@ -2,3 +2,58 @@
 \phantomsection
 \addcontentsline{toc}{section}{Introduction}
 \label{sec:introduction}
+
+A developer opens the team's task board in a web browser and loses the network connection just as she starts working on a ticket.
+Can she move the ticket from \emph{Backlog} to \emph{In progress}?
+Suppose the card moves on the screen and she closes the tab.
+Can she reopen the board while still offline and find the card where she left it?
+
+The browser may already have everything it needs to display the move.
+Whether the developer can resume her work depends on two further conditions.
+The application must save the change on her device, and the browser must be able to load the application itself without contacting a server.
+Even if both conditions hold, the rest of the team may have continued working on the same board.
+When the connection returns, the application has to reconcile the developer's changes with theirs.
+
+In a server-centred web application, the server holds the authoritative copy of the board.
+This gives the team a common place to submit changes and retrieve the latest state.
+It also means that a developer who cannot reach the server cannot complete a write to that copy.
+In a \emph{local-first} application, each team member works on a copy that they can read and modify independently.
+Saving an edit and sharing it with colleagues become separate operations.
+\parencite[154--157]{local-first-software}
+
+\textcite[155--161]{local-first-software} describe seven ideals for local-first software.
+Alongside responsiveness, access across devices, offline operation and collaboration, they consider how long people can keep using their data, who can read it and who controls it.
+The distinction matters for the team working on the board.
+An application that lets the team work through a network outage may still leave them with no way to take their work elsewhere if the service closes.
+
+The authors express particular doubts about web applications.
+They acknowledge that a service worker, a script that the browser can run independently of an open page, can help make an application available offline \parencite[174--175]{local-first-software}.
+They also point out that clearing site data can remove the user's local copy.
+If the browser uses local storage as a cache, it can fetch another copy from the server.
+If the developer has worked offline all day, the same action can erase the only record of her work.
+In their discussion of the browser as a thin client, \textcite[165--166]{local-first-software} speculate that web applications may never be able to fulfil all seven ideals.
+
+\Needspace{14\baselineskip}
+This thesis addresses the following research question:
+
+\begin{quote}
+	\emph{How can local-first architecture be applied to web applications, and to what extent can such applications fulfil the principles of local-first software?}
+\end{quote}
+
+The first part of the question concerns the design of a collaborative web application.
+The aim is to identify which responsibilities can move to the user's device, what role remains for a server and how independently edited copies can converge.
+To investigate these choices, the author designed and implemented Goodstate, a TypeScript library for building local-first web applications.
+The library provides a framework for defining the data an application stores and sharing changes between devices.
+A Kanban board built with Goodstate serves as the example throughout the thesis.
+
+The second part concerns what the design achieves for the people using the board.
+The application has three functional requirements: users must be able to work offline, their changes must synchronize automatically when they reconnect, and connected users must be able to collaborate in real time.
+The evaluation will examine how well the board meets these requirements and assess it against all seven principles.
+The distinction between the library and the application matters here.
+Goodstate can reconcile edits once the application has loaded, but the application must also make its own code available offline.
+The conclusions will distinguish the properties demonstrated by this particular design from those that depend on the browser platform.
+
+The next chapter describes the research methodology.
+The theoretical chapters then examine the seven principles and compare the advantages and disadvantages of a local-first board with those of a server-centred three-layered design.
+They introduce the consistency models, replication topologies and conflict-free replicated data types (CRDTs) needed to explain how the board handles concurrent changes.
+The practical chapters show what happens to a ticket when two people edit it independently and explain how Goodstate records and reconciles their edits.
