@@ -11,7 +11,7 @@ Amends [ADR-12](ADR-12-report-changes-to-a-single-delegate.md), [ADR-13](ADR-13-
 
 The [Node example](../../examples/node/src/index.ts) is the first app that drives a store and an engine without React. Writing it showed how much of the internals the public API leaks. It writes through `store.state.update(...)`, listens with `sseSync.session.changes.subscribe(...)`, reads `sseSync.session.disconnected`, and handles failures by assigning `sseSync.delegate = { syncEngineDidFail }`.
 
-That exposes three internal layers. [`State`](../../packages/store/src/state.ts) and [`Session`](../../packages/sync-engine/src/session.ts) are implementation details that every caller has to reach through. The delegate slot from ADR-12 is a pattern most JavaScript developers don't know, and it holds one handler. A React component that wants to show a "sync failed" banner can't reach it, because the engine is attached once in a module.
+That exposes three internal layers. [`State`](https://github.com/pchalupa/goodstate/blob/5d1e50e62f21a64e87bcd39fa258841282d49d5c/packages/store/src/state.ts) and [`Session`](../../packages/sync-engine/src/session.ts) are implementation details that every caller has to reach through. The delegate slot from ADR-12 is a pattern most JavaScript developers don't know, and it holds one handler. A React component that wants to show a "sync failed" banner can't reach it, because the engine is attached once in a module.
 
 `Store` also had two channels. `store.changes` passed the changed [`Entity`](../../packages/entities/src/entity.ts) set to engines, and `store.updates` notified React with no arguments. `Entity` was public through `changes` and through `State.merge`, which took a decoded entity. Each engine encoded the changed entities on its own, so an app with three engines encoded every change three times.
 
@@ -25,7 +25,7 @@ The store speaks only encoded data at its boundary. `onChange` calls its listene
 
 `SyncEngine` exposes its lifecycle directly. It has the getters `state`, `idle`, `connecting`, `connected`, `disconnected` and `detached`, the methods `retry()` and `detach()`, and the listeners `onStateChange` and `onError`. `onStateChange` keeps the semantics of ADR-17's `session.changes`. `onError` receives every failure the engine reports: a failed connection attempt, a rejected push and a stream error. With no listener, errors are dropped. `session` becomes protected, so subclasses still call `connect`, `reconnect` and `drop`, and they report failures with `this.errors.notify(error)` on the protected `errors` observable. `@goodstate/sync-engine` exports the state enum as `SyncState`. The public `delegate` and `SyncEngineDelegate` are removed.
 
-Internal delegates stay as ADR-12 describes them: entities, `State` to `Store`, `Session` to `SyncEngine`, [`EventStream`](../../packages/sse-sync/src/event-stream.ts) and [`IndexDb`](../../packages/indexdb-sync/src/index-db.ts). No consumer touches them.
+Internal delegates stay as ADR-12 describes them: entities, `State` to `Store`, `Session` to `SyncEngine`, [`EventStream`](https://github.com/pchalupa/goodstate/blob/5d1e50e62f21a64e87bcd39fa258841282d49d5c/packages/sse-sync/src/event-stream.ts) and [`IndexDb`](https://github.com/pchalupa/goodstate/blob/5d1e50e62f21a64e87bcd39fa258841282d49d5c/packages/indexdb-sync/src/index-db.ts). No consumer touches them.
 
 ## Alternatives considered
 

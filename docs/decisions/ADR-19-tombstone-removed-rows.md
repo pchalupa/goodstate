@@ -7,13 +7,15 @@ date: 2026-11-12
 
 Partly supersedes ADR-11: its clause that `merge` does not remove rows no longer holds. Ordering stays deferred.
 
+Ordering returned on 2026-12-05 in [#203](https://github.com/pchalupa/goodstate/pull/203). Partly superseded by [ADR-36](ADR-36-order-and-move-list-rows-with-rga-positions.md), which records it.
+
 ## Context
 
-ADR-11 reduced [`RGA`](../../packages/entities/src/rga.ts) to a keyed list whose `merge` is a set union. It deferred tombstones and ordering until a sync layer actually merged, because nothing called `RGA.merge` outside tests.
+ADR-11 reduced [`RGA`](https://github.com/pchalupa/goodstate/blob/be7c2b27d27d93a11901cc72a573e362f088b537/packages/entities/src/rga.ts) to a keyed list whose `merge` is a set union. It deferred tombstones and ordering until a sync layer actually merged, because nothing called `RGA.merge` outside tests.
 
 That's no longer true. [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts) calls `Store.merge` when it pulls a root on connect and when it receives one from a peer, and that reaches `RGA.merge`. Engines send whole encoded roots, so every merge carries the full row list a peer holds. A row one tab removed comes back as soon as it merges with another tab, or with an IndexedDB record, that still has it.
 
-The store already removes rows through `RGA.remove`, in [`ListStrategy.reconcile`](../../packages/store/src/reconciliation/list-strategy.ts). Earlier versions encode an `RGA` as `{ key, data: Encoded[], metadata: { kind: "RGA" } }`. Nothing runs in production yet, so there's no saved data or older peer that has to keep working.
+The store already removes rows through `RGA.remove`, in [`ListStrategy.reconcile`](https://github.com/pchalupa/goodstate/blob/be7c2b27d27d93a11901cc72a573e362f088b537/packages/store/src/reconciliation/list-strategy.ts). Earlier versions encode an `RGA` as `{ key, data: Encoded[], metadata: { kind: "RGA" } }`. Nothing runs in production yet, so there's no saved data or older peer that has to keep working.
 
 ## Decision
 
@@ -27,7 +29,7 @@ We don't add timestamps, insertion anchors, or a clock in this phase. Permanent 
 
 ## Alternatives considered
 
-**Encode tombstones in `data` as `{ rows, tombstones }`.** Tombstones are state, so they could sit next to the rows. We rejected it because our entities already split the encoding this way: `data` holds the value, and `metadata` holds the bookkeeping that makes a merge converge, like [`LWWRegister`](../../packages/entities/src/lww-register.ts)'s `timestamp`. Tombstones are that kind of bookkeeping, and keeping `data` an array of rows leaves the row decoding unchanged.
+**Encode tombstones in `data` as `{ rows, tombstones }`.** Tombstones are state, so they could sit next to the rows. We rejected it because our entities already split the encoding this way: `data` holds the value, and `metadata` holds the bookkeeping that makes a merge converge, like [`LWWRegister`](https://github.com/pchalupa/goodstate/blob/be7c2b27d27d93a11901cc72a573e362f088b537/packages/entities/src/lww-register.ts)'s `timestamp`. Tombstones are that kind of bookkeeping, and keeping `data` an array of rows leaves the row decoding unchanged.
 
 **Keep removed rows in the sequence as hidden elements.** This is the structure ADR-03's RGA needs, because a removed element stays in place as an anchor for insertions that name it. We rejected it for now because phase 1 has no anchors to serve, so it would pay for that structure early. The ordering phase changes the encoding for anchors anyway, so we'll restructure then.
 

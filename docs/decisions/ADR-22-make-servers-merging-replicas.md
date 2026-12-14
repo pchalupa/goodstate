@@ -5,17 +5,17 @@ date: 2026-12-06
 
 # ADR-22: Make servers merging replicas
 
-Amended by ADR-27: `LinkSync` is replaced by a plain `SyncEngine` over an internal `LinkTransport`, which `Links.accept` builds for each link.
+Amended by [ADR-27](ADR-27-compose-sync-engines-from-connectors.md): `LinkSync` is replaced by a plain `SyncEngine` over an internal `LinkTransport`, which `Links.accept` builds for each link.
 
 Amends [ADR-15](ADR-15-stream-remote-changes-over-server-sent-events.md).
 
 ## Context
 
-The example server is a relay. [`POST /push`](../../examples/server/src/routes/sync.ts) stores each root as it arrives (`Object.assign` in memory, `HSET` in Redis) and publishes it to every stream. It doesn't merge. Clients converge only because each one merges what it receives and pushes the result again, which ADR-15 accepted.
+The example server is a relay. [`POST /push`](https://github.com/pchalupa/goodstate/blob/f126e795c8f1365ceb5916333cdede3b917678aa/examples/server/src/routes/sync.ts) stores each root as it arrives (`Object.assign` in memory, `HSET` in Redis) and publishes it to every stream. It doesn't merge. Clients converge only because each one merges what it receives and pushes the result again, which ADR-15 accepted.
 
 The [Replication topologies](../notes/research/replication-topologies.md) note measured what that costs. One edit makes n uploads and n² downloads of a whole encoded root. The stored copy can also go back to an older state when two pushes arrive out of order.
 
-The [Server-side replicas](../notes/research/server-side-replicas.md) note found the same core in every merging server it looked at: y-websocket, Hocuspocus, Automerge Repo and Loro. Each keeps one live document per name, shared by many thin per-connection links, and fans out from the document's own update event.
+The Server-side replicas note found the same core in every merging server it looked at: y-websocket, Hocuspocus, Automerge Repo and Loro. Each keeps one live document per name, shared by many thin per-connection links, and fans out from the document's own update event.
 
 [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts) links one `Store` to one outside party. It sends the full state on connect and pushes every change after that. [`Store.onChange`](../../packages/store/src/store.ts) encodes changed roots lazily and caches the result for every listener.
 

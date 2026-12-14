@@ -35,7 +35,7 @@ The result is an opaque string. Consumers compare it for equality and carry it t
 
 ## Consequences
 
-We can generate identities offline without reserving ranges or registering replicas. Native generation also keeps the implementation small. On 2026-10-01, a [focused benchmark](../superpowers/plans/2026-10-01-shared-id.md#benchmark-results) measured about 12.3 million `ID.create()` calls per second on Node.js v26.8.2, macOS arm64. This supports the choice for that runtime; it isn't a cross-runtime performance guarantee.
+We can generate identities offline without reserving ranges or registering replicas. Native generation also keeps the implementation small. On 2026-10-01, a focused benchmark measured about 12.3 million `ID.create()` calls per second on Node.js v26.8.2, macOS arm64. This supports the choice for that runtime; it isn't a cross-runtime performance guarantee.
 
 We accept a nonzero collision probability and depend on the runtime's cryptographic randomness. A collision can make unrelated entities appear to share an identity during a merge. This design doesn't provide a global collision check or a repair protocol for identities already distributed to other replicas.
 

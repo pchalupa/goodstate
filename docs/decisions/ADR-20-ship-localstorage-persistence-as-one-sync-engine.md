@@ -5,13 +5,13 @@ date: 2026-11-28
 
 # ADR-20: Ship localStorage persistence as one sync engine
 
-Amended by ADR-27: `localStorage` persistence ships as `LocalStorageTransport` under a concrete `SyncEngine` instead of the `LocalStorageSync` subclass.
+Amended by [ADR-27](ADR-27-compose-sync-engines-from-connectors.md): `localStorage` persistence ships as `LocalStorageTransport` under a concrete `SyncEngine` instead of the `LocalStorageSync` subclass.
 
 ## Context
 
 ADR-14 settled that a new storage backend is a new engine package built on [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts), with the engine and its storage code shipped together. The [`@goodstate/sync-engine` README](../../packages/sync-engine/README.md) already uses a `localStorage` engine as its teaching example, but no package ships one.
 
-[`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) covers two jobs that need two engines today. It persists across reloads, like [`IndexDbSync`](../../packages/indexdb-sync/src/index-db-sync.ts). Each write also fires a [`storage` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event) in every other same-origin document, which is what [`BroadcastSync`](../../packages/broadcast-sync/src/broadcast-sync.ts) does over a channel. The event names the key that changed and carries its new value. Writing a value equal to the stored one fires no event.
+[`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) covers two jobs that need two engines today. It persists across reloads, like [`IndexDbSync`](https://github.com/pchalupa/goodstate/blob/9a6c1084f136df8fadc8e50faf2013f0b8fe8b56/packages/indexdb-sync/src/index-db-sync.ts). Each write also fires a [`storage` event](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event) in every other same-origin document, which is what [`BroadcastSync`](https://github.com/pchalupa/goodstate/blob/9a6c1084f136df8fadc8e50faf2013f0b8fe8b56/packages/broadcast-sync/src/broadcast-sync.ts) does over a channel. The event names the key that changed and carries its new value. Writing a value equal to the stored one fires no event.
 
 It also has limits. It stores strings only, it holds about 5 MiB per origin in current browsers (as of 2026-11), and every call blocks the main thread. `SyncEngine` pushes one encoded top-level property at a time, and each entry is the whole property with its tombstones ([ADR-19](ADR-19-tombstone-removed-rows.md)).
 
@@ -19,9 +19,9 @@ Whatever key layout we pick becomes the saved format. Users' data sits under tho
 
 ## Decision
 
-We will ship `@goodstate/local-storage-sync`, which exports only [`LocalStorageSync`](../../packages/local-storage-sync/src/local-storage-sync.ts). An app creates it with `new LocalStorageSync(store, name)`, where `name` defaults to `"goodstate-default"` like the other engines.
+We will ship `@goodstate/local-storage-sync`, which exports only [`LocalStorageSync`](https://github.com/pchalupa/goodstate/blob/9a6c1084f136df8fadc8e50faf2013f0b8fe8b56/packages/local-storage-sync/src/local-storage-sync.ts). An app creates it with `new LocalStorageSync(store, name)`, where `name` defaults to `"goodstate-default"` like the other engines.
 
-We will store each top-level property of the schema under its own key, `<name>:<property>`, as `JSON.stringify` of its encoded entry. `pull` reads one key and `push` writes one key, so a change rewrites only the property that changed. The key layout, the JSON encoding and the event filtering live in an internal [`LocalStorage`](../../packages/local-storage-sync/src/local-storage.ts) class, as the IndexedDB code lives in `IndexDb`. The package doesn't export it.
+We will store each top-level property of the schema under its own key, `<name>:<property>`, as `JSON.stringify` of its encoded entry. `pull` reads one key and `push` writes one key, so a change rewrites only the property that changed. The key layout, the JSON encoding and the event filtering live in an internal [`LocalStorage`](https://github.com/pchalupa/goodstate/blob/9a6c1084f136df8fadc8e50faf2013f0b8fe8b56/packages/local-storage-sync/src/local-storage.ts) class, as the IndexedDB code lives in `IndexDb`. The package doesn't export it.
 
 The same engine listens to the `storage` event. It merges a write to one of its keys through `receive`, and ignores `sessionStorage`, other prefixes, removed keys and `clear()`. When another tab removes a key, a tab that's still open keeps its state and writes the property back on its next change. A value that doesn't parse or merge is reported to `onError`, and the engine stays connected.
 
