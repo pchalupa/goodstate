@@ -1,5 +1,16 @@
 # @goodstate/entities
 
+## 11.1.1
+
+### Patch Changes
+
+- dae3bf2: Reading `RGA.current` right after assigning it no longer rebuilds the order from every position the list has recorded, so `Store.query` is faster after a `Store.mutate` that adds, removes or moves array items. The saving grows with the number of moves a list has seen. A list still rebuilds its order after a merge.
+- @goodstate/cache@11.1.1
+  - @goodstate/guards@11.1.1
+  - @goodstate/id@11.1.1
+  - @goodstate/observable@11.1.1
+  - @goodstate/time@11.1.1
+
 ## 11.1.0
 
 ### Patch Changes

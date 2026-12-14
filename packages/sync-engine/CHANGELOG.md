@@ -1,5 +1,11 @@
 # @goodstate/sync-engine
 
+## 11.1.1
+
+### Patch Changes
+
+- @goodstate/observable@11.1.1
+
 ## 11.1.0
 
 ### Patch Changes
