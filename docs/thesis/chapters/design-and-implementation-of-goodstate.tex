@@ -24,18 +24,18 @@ A Goodstate \emph{store} uses that schema to represent the data internally as CR
 The schema defines the allowed values for each ticket's status and priority:
 
 \begin{typescript}
-	import { array, enumeration, object, string } from "@goodstate/schema";
-	import { Store } from "@goodstate/store";
+import { array, enumeration, object, string } from "@goodstate/schema";
+import { Store } from "@goodstate/store";
 
-	const ticket = object({
-			id: string(),
-			title: string(),
-			status: enumeration("backlog", "todo", "in-progress", "done"),
-			priority: enumeration("low", "medium", "high"),
-		});
-	const board = object({ id: string(), tickets: array(ticket) });
-	const schema = object({ boards: array(board) });
-	const store = new Store(schema);
+const ticket = object({
+  id: string(),
+  title: string(),
+  status: enumeration("backlog", "todo", "in-progress", "done"),
+  priority: enumeration("low", "medium", "high"),
+});
+const board = object({ id: string(), tickets: array(ticket) });
+const schema = object({ boards: array(board) });
+const store = new Store(schema);
 \end{typescript}
 
 TypeScript uses the schema to infer the type of the state, so it can reject an assignment of \verb|"high"| to \verb|status| while accepting the same value for \verb|priority|.
@@ -52,10 +52,10 @@ The board has one list of tickets per board, rather than a list for each column.
 Given the selected \verb|boardId|, a query for the \emph{In progress} column can therefore use an ordinary array filter:
 
 \begin{typescript}
-	const inProgress = store.query((state) => {
-			const board = state.boards.find((item) => item.id === boardId);
-			return board?.tickets.filter((t) => t.status === "in-progress") ?? [];
-		});
+const inProgress = store.query((state) => {
+  const board = state.boards.find((item) => item.id === boardId);
+  return board?.tickets.filter((t) => t.status === "in-progress") ?? [];
+});
 \end{typescript}
 
 The query callback receives a readonly snapshot derived from the internal state.
@@ -68,11 +68,11 @@ The following example assumes that Alice has opened a board containing the ticke
 It shows the store operation behind the drag, omitting the event-handling code:
 
 \begin{typescript}
-	store.mutate((draft) => {
-			const board = draft.boards.find((item) => item.id === boardId);
-			const ticket = board?.tickets.find((item) => item.id === ticketId);
-			if (ticket) ticket.status = "in-progress";
-		});
+store.mutate((draft) => {
+  const board = draft.boards.find((item) => item.id === boardId);
+  const ticket = board?.tickets.find((item) => item.id === ticketId);
+  if (ticket) ticket.status = "in-progress";
+});
 \end{typescript}
 
 The two callbacks see the same application-level shape, but only the mutation receives a \emph{draft}: a mutable working copy that describes the next local state.
@@ -138,15 +138,15 @@ The demonstration board uses three connectors, each distributed as a separate pa
 Its setup is equivalent to the following, where \verb|serverUrl| is the address of the example sync service:
 
 \begin{typescript}
-	const db = new IndexDbConnector("example-react");
-	const channel = new BroadcastConnector("example-react");
-	const persistence = new SyncEngine(store, db);
-	const otherTabs = new SyncEngine(store, channel);
-	const remote = new SyncEngine(store, new SseConnector(serverUrl));
+const db = new IndexDbConnector("example-react");
+const channel = new BroadcastConnector("example-react");
+const persistence = new SyncEngine(store, db);
+const otherTabs = new SyncEngine(store, channel);
+const remote = new SyncEngine(store, new SseConnector(serverUrl));
 
-	remote.connect();
-	otherTabs.connect();
-	persistence.connect();
+remote.connect();
+otherTabs.connect();
+persistence.connect();
 \end{typescript}
 
 Each instance has its own connection lifecycle.
