@@ -5,9 +5,9 @@ date: 2026-12-09
 
 # ADR-33: Let apps reconnect sync engines
 
-Amends [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md) and [ADR-32](ADR-32-retry-the-example-remote-engine-with-backoff.md).
+Amends [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md) and ADR-32.
 
-Amended by [ADR-34](ADR-34-keep-undelivered-roots-pending-in-memory.md): the engine no longer skips a rejected push. Its roots go out with the next change or `flush()`, so `reconnect()` is needed only when no later change comes.
+Amended by ADR-34: the engine no longer skips a rejected push. Its roots go out with the next change or `flush()`, so `reconnect()` is needed only when no later change comes.
 
 ## Context
 
@@ -25,7 +25,7 @@ We will add `reconnect()` to [`SyncEngine`](../../packages/sync-engine/src/sync-
 
 The [example app](../../examples/react/src/store.ts) calls `reconnect()` on `online` and on `navigator.connection` changes where the browser has them. It keeps calling `retry()` when the tab becomes visible, because returning to a tab doesn't mean the connection changed.
 
-[`reconnectWithBackoff`](../../examples/react/src/modules/sync/reconnect-with-backoff.ts) replaces `retryWithBackoff` from [ADR-32](ADR-32-retry-the-example-remote-engine-with-backoff.md). It schedules `reconnect()` when the engine disconnects and when it reports an error while connected, which covers a rejected push. The jittered delay doubles with each failure up to 30 seconds. It starts over only once a connection stays up for 30 seconds without an error, because a connection whose full push is rejected connects first and then fails. A scheduled reconnect is cancelled when another one starts.
+[`reconnectWithBackoff`](../../examples/react/src/modules/sync/reconnect-with-backoff.ts) replaces `retryWithBackoff` from ADR-32. It schedules `reconnect()` when the engine disconnects and when it reports an error while connected, which covers a rejected push. The jittered delay doubles with each failure up to 30 seconds. It starts over only once a connection stays up for 30 seconds without an error, because a connection whose full push is rejected connects first and then fails. A scheduled reconnect is cancelled when another one starts.
 
 ## Alternatives considered
 

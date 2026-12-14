@@ -5,7 +5,7 @@ date: 2026-12-06
 
 # ADR-22: Make servers merging replicas
 
-Amended by [ADR-27](ADR-27-compose-sync-engines-from-connectors.md): `LinkSync` is replaced by a plain `SyncEngine` over an internal `LinkTransport`, which `Links.accept` builds for each link.
+Amended by ADR-27: `LinkSync` is replaced by a plain `SyncEngine` over an internal `LinkTransport`, which `Links.accept` builds for each link.
 
 Amends [ADR-15](ADR-15-stream-remote-changes-over-server-sent-events.md).
 

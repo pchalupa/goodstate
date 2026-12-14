@@ -5,6 +5,7 @@ defaultIndent: "\t"
 
 verbatimEnvironments:
   minted: 1
+  typescript: 1
 
 noAdditionalIndent:
   document: 1

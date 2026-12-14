@@ -5,11 +5,11 @@ date: 2026-12-07
 
 # ADR-30: Construct sync engines with `new`
 
-Supersedes [ADR-29](ADR-29-create-sync-engines-through-connector-factories.md).
+Supersedes ADR-29.
 
 ## Context
 
-[ADR-29](ADR-29-create-sync-engines-through-connector-factories.md) added a `createXSync` factory to each connector package, so an app could build an engine without installing `@goodstate/sync-engine`. The rest of the public API is built with `new`: `new Store(schema)` and `new SseServer(store, options)`. An app then mixed two styles in a few lines:
+ADR-29 added a `createXSync` factory to each connector package, so an app could build an engine without installing `@goodstate/sync-engine`. The rest of the public API is built with `new`: `new Store(schema)` and `new SseServer(store, options)`. An app then mixed two styles in a few lines:
 
 ```ts
 const store = new Store(schema);
@@ -17,7 +17,7 @@ const persistence = createIndexDbSync(store, "my-app");
 const sse = new SseServer(store);
 ```
 
-The factories also hid the composition that [ADR-27](ADR-27-compose-sync-engines-from-connectors.md) introduced: one `SyncEngine` with its backend plugged in as a `Connector`.
+The factories also hid the composition that ADR-27 introduced: one `SyncEngine` with its backend plugged in as a `Connector`.
 
 ## Decision
 

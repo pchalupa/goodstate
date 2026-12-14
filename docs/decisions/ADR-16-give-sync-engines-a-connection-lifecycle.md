@@ -5,15 +5,15 @@ date: 2026-11-04
 
 # ADR-16: Give sync engines a connection lifecycle
 
-Amended by [ADR-34](ADR-34-keep-undelivered-roots-pending-in-memory.md): the engine keeps undelivered roots in memory, sends one batch at a time and resends a rejected batch's roots with the next push. A persisted outbox stays rejected.
+Amended by ADR-34: the engine keeps undelivered roots in memory, sends one batch at a time and resends a rejected batch's roots with the next push. A persisted outbox stays rejected.
 
-Amended by [ADR-23](ADR-23-put-a-transport-under-sync-engines.md): `push` takes one batch of entries per commit instead of one property.
+Amended by ADR-23: `push` takes one batch of entries per commit instead of one property.
 
 Amended by [ADR-18](ADR-18-expose-store-and-sync-engines-through-listener-methods.md): the lifecycle getters, `retry`, `detach`, `onStateChange` and `onError` live on the engine. `session` is protected and `syncEngineDidFail` is replaced by `onError`.
 
 Amended by [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md): `retry` leaves `disconnected` for a new attempt, `session.changes` notifies observers of every transition, and `session` is public.
 
-Amends [ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md) and [ADR-14](ADR-14-ship-indexeddb-persistence-as-one-sync-engine.md).
+Amends [ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md) and ADR-14.
 
 ## Context
 

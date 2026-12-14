@@ -5,13 +5,13 @@ date: 2026-11-04
 
 # ADR-15: Stream remote changes over server-sent events
 
-Amended by [ADR-22](ADR-22-make-servers-merging-replicas.md), [ADR-23](ADR-23-put-a-transport-under-sync-engines.md) and [ADR-24](ADR-24-rework-the-sse-protocol.md): the server merges as a full replica, `SseSync` is replaced by `RemoteSync` over `SseTransport`, and the protocol moves to one URL with named `entries` events and one push per commit.
+Amended by [ADR-22](ADR-22-make-servers-merging-replicas.md), ADR-23 and ADR-24: the server merges as a full replica, `SseSync` is replaced by `RemoteSync` over `SseTransport`, and the protocol moves to one URL with named `entries` events and one push per commit.
 
 Amended by [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md): when the browser closes the stream for good, `SseSync` disconnects and waits for the app to call `session.retry()`, instead of reopening after three seconds.
 
 ## Context
 
-[ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md) moved persistence and sync out of `Store` into engines that extend [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts), and said a remote engine would follow. It also kept `Repository` and `Remote` as separate interfaces, and expected the remote engine to sit on `Remote` the way `RepositorySync` sat on `Repository`. [ADR-14](ADR-14-ship-indexeddb-persistence-as-one-sync-engine.md) has since folded `Repository` into `@goodstate/indexdb-sync`.
+[ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md) moved persistence and sync out of `Store` into engines that extend [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts), and said a remote engine would follow. It also kept `Repository` and `Remote` as separate interfaces, and expected the remote engine to sit on `Remote` the way `RepositorySync` sat on `Repository`. ADR-14 has since folded `Repository` into `@goodstate/indexdb-sync`.
 
 `Remote` had one implementation, `HttpRemote`, and no users since ADR-13 took it out of `Store`. [`BroadcastSync`](../../packages/broadcast-sync/src/broadcast-sync.ts), the second engine, owns its `BroadcastChannel` directly and has no transport interface underneath it.
 

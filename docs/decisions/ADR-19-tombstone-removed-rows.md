@@ -5,11 +5,11 @@ date: 2026-11-12
 
 # ADR-19: Tombstone removed rows
 
-Partly supersedes [ADR-11](ADR-11-defer-the-ordering-crdt.md): its clause that `merge` does not remove rows no longer holds. Ordering stays deferred.
+Partly supersedes ADR-11: its clause that `merge` does not remove rows no longer holds. Ordering stays deferred.
 
 ## Context
 
-[ADR-11](ADR-11-defer-the-ordering-crdt.md) reduced [`RGA`](../../packages/entities/src/rga.ts) to a keyed list whose `merge` is a set union. It deferred tombstones and ordering until a sync layer actually merged, because nothing called `RGA.merge` outside tests.
+ADR-11 reduced [`RGA`](../../packages/entities/src/rga.ts) to a keyed list whose `merge` is a set union. It deferred tombstones and ordering until a sync layer actually merged, because nothing called `RGA.merge` outside tests.
 
 That's no longer true. [`SyncEngine`](../../packages/sync-engine/src/sync-engine.ts) calls `Store.merge` when it pulls a root on connect and when it receives one from a peer, and that reaches `RGA.merge`. Engines send whole encoded roots, so every merge carries the full row list a peer holds. A row one tab removed comes back as soon as it merges with another tab, or with an IndexedDB record, that still has it.
 
