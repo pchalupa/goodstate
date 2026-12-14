@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: If you use Goodstate, please cite it as below.
+title: Goodstate
+abstract: Local-first state management for TypeScript.
+type: software
+authors:
+  - family-names: Chalupa
+    given-names: Petr
+repository-code: https://github.com/pchalupa/goodstate
+license: MIT
+keywords:
+  - local-first
+  - CRDT
+  - TypeScript

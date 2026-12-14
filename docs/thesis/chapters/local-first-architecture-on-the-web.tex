@@ -1,0 +1,125 @@
+\section{Local-First Architecture on the Web}
+\label{sec:local-first-architecture-on-the-web}
+
+In Figure~\ref{fig:lww-title-merge}, Bob's title \enquote{Ready} wins because its timestamp \((101,0,B)\) is greater than Alice's \((100,0,A)\).
+Suppose Bob closes the browser tab before his phone sends the edit to Alice.
+To reconstruct the register when the tab reopens, the application must preserve both the title and its original timestamp.
+
+\subsection{Local data persistence}
+
+IndexedDB is a transactional database managed by the browser.
+It allows an application to store replicated state and its metadata in a single transaction, even when they occupy separate records.
+An individual write request may succeed and the transaction may still abort, leaving both records unchanged.
+The transaction's \texttt{complete} event confirms the local save.
+Until then, the interface may already display the edit, but closing the tab risks losing it.
+Transaction completion does not necessarily guarantee that the data will survive a sudden power failure.
+\parencite[§~2.7]{indexeddb}
+
+Table~\ref{tab:browser-storage} compares four browser storage mechanisms.
+The \emph{origin private file system} (OPFS) lets a site read and write files on the device without exposing them as ordinary files in the user's file manager.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Storage choices for a local copy of the board}
+	\label{tab:browser-storage}
+	\begingroup
+	\small
+	\setstretch{1}
+	\setlength{\tabcolsep}{4pt}
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.31\linewidth}>{\raggedright\arraybackslash}p{0.16\linewidth}@{}}
+		\toprule
+		Mechanism & Representation & Coordination of writes & User access \\
+		\midrule
+		\texttt{localStorage} & Strings under keys & No transaction across keys & Via the site \\
+		IndexedDB & Records in object stores & Transactions over one or more stores & Via the site \\
+		OPFS & Private files & A synchronous access handle locks its file & Via the site \\
+		File System Access API & File chosen by the user & The application must handle competing edits & Directly as a file \\
+		\bottomrule
+	\end{tabular}
+	\endgroup
+	\figuresource{Author's comparison based on \textcite{html-standard,indexeddb,file-system,file-system-access}.}
+\end{table}
+\FloatBarrier
+
+Storing the entire replica as one string in \texttt{localStorage} requires rewriting that string on every edit.
+IndexedDB allows the application to update individual records.
+Where the File System Access API is available, users can instead grant the application permission to write to a file they can copy or back up independently.
+
+\subsection{Offline application availability}
+
+Reopening a board offline requires local access to both the replica and the application itself.
+IndexedDB can retain the board even when the browser cannot load the application.
+Conversely, a cached application cannot display a board the device has never received.
+
+On an earlier visit, the application can register a \emph{service worker}, a script that the browser runs in response to events independently of an open page.
+During installation, the worker can use the Cache API to store the HTML page, scripts, style sheets and other resources required for offline operation.
+On subsequent visits, the active worker can intercept navigation requests within its scope and serve the page and its dependencies from the cache.
+The application can then restore the replica from IndexedDB.
+\parencite{service-workers}
+
+\subsection{Synchronization in the browser}
+
+Two tabs sharing an IndexedDB database may hold different copies of a ticket in memory.
+Saving a priority change from a stale copy can overwrite a status change made in another tab.
+\texttt{BroadcastChannel} lets tabs exchange notifications, but these may arrive too late to prevent the overwrite.
+Reading the current ticket, merging the edit and saving the result in one IndexedDB transaction avoids this race.
+\parencite{html-standard,indexeddb}
+
+For synchronization across devices, a WebSocket carries updates in both directions over one connection.
+With \emph{server-sent events}, the browser receives updates over an HTTP stream and sends edits in separate requests.
+The browser's \texttt{online} event can trigger a reconnection attempt but does not confirm that the server is reachable.
+\parencite{websockets,html-standard}
+
+Even with a working network connection, synchronization can stop when the browser freezes or discards a background page.
+The browser can also stop service workers between events.
+The application must therefore be able to resume synchronization from saved state when the page becomes active or reopens.
+\parencite{page-lifecycle,service-workers}
+
+\subsection{Data ownership and longevity}
+
+For top-level pages, browsers separate storage by \emph{origin}, the combination of scheme, host and port for an HTTP or HTTPS address.
+This isolates a site's data from unrelated sites, but also limits portability.
+Even an identical copy of the application served from a new host cannot directly open the original site's IndexedDB database.
+\parencite[§~4.2]{storage-standard}
+
+Exceeding a storage quota can cause new writes to fail.
+Under storage pressure the browser may also remove previously saved data, a process called \emph{eviction}.
+An application can request persistent storage through \texttt{navigator.storage.persist()}.
+If granted, this protects the site's data from automatic eviction under storage pressure.
+Users can still clear site data, including the only copy of an unsynchronized edit.
+\parencite[§§~6--8]{storage-standard}
+
+Exporting the local replica to a user-controlled file allows users to move data between origins.
+Unlike an export generated from the server's copy, a local export can include unsynchronized edits and remain available after the service closes.
+A file containing only the visible values may suffice for import into another tool.
+Resuming synchronization with existing replicas also requires the replication metadata and compatible software to restore it.
+
+Synchronization protects against the loss of a device only to the extent that other replicas have received its changes.
+It can also propagate accidental deletions.
+Recovery then requires a backup or a history that retains earlier versions.
+
+\Needspace{14\baselineskip}
+\subsection{Security and trust}
+
+HTTPS protects data in transit between the browser and the server.
+The server can read any plaintext the application sends over that connection.
+With end-to-end encryption, the participants' devices encrypt outgoing changes and decrypt incoming changes locally.
+A synchronization server that relays only ciphertext and lacks the keys cannot read the contents.
+Independent recovery of an encrypted backup requires access to the decryption keys as well as the data.
+\parencite[160--161]{local-first-software}
+
+The same provider may operate the server and supply the JavaScript that runs in the browser.
+The Web Crypto API supports local encryption and decryption, but the application code has access to the plaintext it displays.
+An update to that code could transmit the plaintext to the provider without disclosing the key.
+Users therefore still have to trust whoever controls client updates.
+\parencite[§~6.2]{web-crypto}
+
+\textcite[165--166, 174--175]{local-first-software} acknowledge that service workers can support offline use.
+In their discussion of the browser as a thin client, they nevertheless speculate that web applications may never fulfil all seven local-first principles.
+The browser need not act as a thin client.
+An application that loads from local storage, commits edits on the device and reconciles them when communication resumes can operate as a full replica throughout a network outage.
+
+Offline editing and synchronization alone do not show whether users can retain control of their data if the provider shuts down the service.
+Long-term access requires software that can still read and edit the data.
+Because browsers isolate storage by origin, moving to a new host also depends on what the application lets users export and restore.
+If synchronization relies on a server, users must be able to connect to another one to continue sharing changes.
