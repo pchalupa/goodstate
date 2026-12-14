@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/broadcast-connector",
-	"version": "11.1.0",
+	"version": "11.1.1",
 	"description": "Connector that shares a store between browsing contexts over a broadcast channel",
 	"keywords": [
 		"broadcast-channel",

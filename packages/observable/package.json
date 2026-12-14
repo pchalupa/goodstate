@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/observable",
-	"version": "11.1.0",
+	"version": "11.1.1",
 	"description": "Observer and delegate primitives for change notification",
 	"keywords": [
 		"delegate",
