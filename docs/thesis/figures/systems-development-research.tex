@@ -1,0 +1,28 @@
+\begin{tikzpicture}[thesis,
+	research step/.style={thesis/box, text width=4.5cm, minimum height=1.05cm},
+	issue/.style={anchor=west, align=left, text width=7.6cm},
+	link/.style={thesis/local, ->}]
+	\node[thesis/heading] at (0,1) {Research step};
+	\node[thesis/heading, anchor=west] at (2.9,1) {Application in this thesis};
+
+	\node[research step] (framework) at (0,0) {Construct a conceptual\\framework};
+	\node[issue] at (2.9,0) {Relate the seven local-first principles to the requirements of a collaborative task board.};
+	\node[research step] (architecture) at (0,-1.6) {Develop a system\\architecture};
+	\node[issue] at (2.9,-1.6) {Assign responsibilities to the browser, the local store and the synchronization server.};
+	\node[research step] (design) at (0,-3.2) {Analyse and design\\the system};
+	\node[issue] at (2.9,-3.2) {Compare ways to represent tickets, merge concurrent edits and exchange state.};
+	\node[research step] (build) at (0,-4.8) {Build the prototype\\system};
+	\node[issue] at (2.9,-4.8) {Implement Goodstate and use it to build the Kanban application.};
+	\node[research step] (evaluate) at (0,-6.4) {Observe and evaluate\\the system};
+	\node[issue] at (2.9,-6.4) {Check the three functional requirements and assess the board against all seven principles.};
+
+	\draw[link] (framework) -- (architecture);
+	\draw[link] (architecture) -- (design);
+	\draw[link] (design) -- (build);
+	\draw[link] (build) -- (evaluate);
+	\draw[thesis/local] (-3.15,-6.4) -- (-3.15,0);
+	\draw[link] (-3.15,0) -- (framework.west);
+	\foreach \stage in {architecture,design,build}
+		\draw[thesis/local, <->] (-3.15,0 |- \stage.west) -- (\stage.west);
+	\draw[link] (evaluate.west) -- (-3.15,-6.4);
+\end{tikzpicture}

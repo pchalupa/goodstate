@@ -80,7 +80,7 @@ Neither the query nor the mutation takes a server address, a timestamp or a conn
 In the C4 model, a container diagram (level~2) shows the applications and data stores that make up a system and how they communicate \parencite[Chapter~4]{c4-model}.
 Figure~\ref{fig:goodstate-kanban-containers} shows where the board's replicas run.
 Each browser tab runs a client with its own Goodstate store.
-The sync server runs a store with the same schema: it merges incoming edits and sends its current state to newly connected clients.
+The synchronization server runs a store with the same schema and sends its current state to newly connected clients.
 
 \begin{illustration}[htbp]
 	\centering
