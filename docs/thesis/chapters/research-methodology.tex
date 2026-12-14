@@ -1,0 +1,76 @@
+\section{Research Methodology}
+\label{sec:research-methodology}
+
+This thesis uses Systems Development Research (SDR) as described by \textcite[89--91]{systems-development-in-is-research}.
+The design and implementation of Goodstate serve to investigate the feasibility of local-first architecture in web applications.
+
+\subsection{Research process}
+
+Figure~\ref{fig:systems-development-research} relates the five steps of SDR to the work on Goodstate.
+The steps organize the account of the research.
+The return paths show how a finding during implementation or evaluation can lead to a change in an earlier design decision.
+
+\begin{illustration}[htbp]
+	\centering
+	\caption{The systems development research process applied to Goodstate}
+	\label{fig:systems-development-research}
+	\begingroup
+	\setstretch{1}
+	\input{figures/systems-development-research.tex}
+	\endgroup
+	\figuresource{Adapted from Figure~3 in \textcite[98]{systems-development-in-is-research}.}
+\end{illustration}
+\FloatBarrier
+
+The order of the practical chapters follows the reader's view of the system.
+Section~\ref{sec:a-local-first-kanban-board} first presents an observation from two browser sessions.
+Section~\ref{sec:design-and-implementation-of-goodstate} then explains how the library distinguishes the field a user edited from the fields that the user left unchanged.
+This distinction determines whether a change of priority can survive a concurrent change of status.
+
+\subsection{Evaluation strategy}
+
+The evaluation will compare the application with its stated requirements, following \textcite[99--101]{systems-development-in-is-research}.
+It draws on three kinds of evidence: an analysis of the two architectures, tests of the running application and an assessment against the seven local-first principles.
+
+The architectural comparison in Section~\ref{sec:comparison-with-three-layered-architecture} follows the same task update in a server-centred design and a local-first design.
+For each design it identifies where the write completes, which operations require communication and where the application can check a rule that depends on shared state.
+For example, a device can accept a move while offline but cannot see whether another team member has just filled the last place in a column.
+This is an analytical comparison of designs rather than a performance test of two implementations.
+
+The functional tests will use two independent browser sessions with the same initial board.
+Each test will record the sequence of edits and connection changes, the expected state and the state observed in each session.
+The three requirements call for different observations:
+
+\begin{description}[leftmargin=0pt, labelsep=0pt, style=nextline]
+	\item[Offline operation.]
+	Disconnect one session and move a ticket.
+	Check that the board displays the new status and allows further edits.
+	After the change has been saved locally, close the tab and reopen the board while still offline.
+	Record separately whether the application loads and whether it restores the edited ticket.
+
+	\item[Synchronization after reconnection.]
+	Change the status in the disconnected session and the priority in the connected one.
+	Restore the connection without refreshing either page or asking either user to resolve the changes.
+	Check that both sessions show the new status and priority.
+	Agreement alone would also be possible if both sessions lost the same edit.
+
+	\item[Real-time collaboration.]
+	With both sessions connected, check that each session displays the other's edits without a manual refresh.
+	Measure the elapsed time from the editing action to the visible update in the other session using a common clock.
+	Report the range and median of the delays over repeated trials, the network conditions and any updates that failed to appear.
+	The assignment specifies no maximum delay, so conclusions about timing will be limited to the observed delays under those conditions.
+\end{description}
+
+The assessment will use the three ratings of \textcite[162]{local-first-software}: the application meets a principle, partly meets it or does not meet it.
+Each rating will identify the supporting observation or design decision and its limits.
+Where the evidence does not support a rating, the assessment will mark the principle as unassessed.
+
+\subsection{Research limitations}
+
+The author's role as both developer and evaluator of Goodstate may introduce bias in the selection of test scenarios and the interpretation of results.
+
+The unit of evaluation is the Kanban application as a whole.
+Goodstate supplies the merge rules, the application chooses how to persist the board, and the browser controls the storage available to it.
+Attributing each finding to the relevant part of the system matters when applying the results elsewhere.
+One working example can establish that a property is achievable under the conditions examined.
+If the example falls short of a principle, that finding alone cannot establish that the web platform prevents other applications from fulfilling it.
