@@ -4,7 +4,7 @@ import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { assertArray } from "@goodstate/guards/assert-array";
 import { assertObject } from "@goodstate/guards/assert-object";
-import { array, boolean, number, object, type Schema, string } from "@goodstate/schema";
+import { array, boolean, number, object, type Shape, string } from "@goodstate/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createProjector } from "./create-projector";
@@ -12,7 +12,7 @@ import { MapProjector } from "./map-projector";
 import { ProjectionCache } from "./projection-cache";
 import { RegisterProjector } from "./register-projector";
 
-const read = (schema: Schema, entity: Entity) => createProjector(schema).read(entity);
+const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
 
 describe("Projector", () => {
 	afterEach(() => vi.restoreAllMocks());

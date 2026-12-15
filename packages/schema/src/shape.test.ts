@@ -1,22 +1,22 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { ArraySchema } from "./array-schema";
-import { BooleanSchema } from "./boolean-schema";
-import { EnumerationSchema } from "./enumeration-schema";
+import { ArrayShape } from "./array-shape";
+import { BooleanShape } from "./boolean-shape";
+import { EnumerationShape } from "./enumeration-shape";
 import { array, boolean, enumeration, number, object, string } from "./index";
-import { NumberSchema } from "./number-schema";
-import { ObjectSchema } from "./object-schema";
-import { type InferStateType, Schema } from "./schema";
-import { StringSchema } from "./string-schema";
+import { NumberShape } from "./number-shape";
+import { ObjectShape } from "./object-shape";
+import { type InferStateType, Shape } from "./shape";
+import { StringShape } from "./string-shape";
 
-describe("Schema", () => {
-	it("creates a schema for each JSON Schema type", () => {
-		expect(string()).toBeInstanceOf(StringSchema);
-		expect(number()).toBeInstanceOf(NumberSchema);
-		expect(boolean()).toBeInstanceOf(BooleanSchema);
-		expect(enumeration("todo")).toBeInstanceOf(EnumerationSchema);
-		expect(object({})).toBeInstanceOf(ObjectSchema);
-		expect(array(string())).toBeInstanceOf(ArraySchema);
+describe("Shape", () => {
+	it("creates a shape for each JSON Schema type", () => {
+		expect(string()).toBeInstanceOf(StringShape);
+		expect(number()).toBeInstanceOf(NumberShape);
+		expect(boolean()).toBeInstanceOf(BooleanShape);
+		expect(enumeration("todo")).toBeInstanceOf(EnumerationShape);
+		expect(object({})).toBeInstanceOf(ObjectShape);
+		expect(array(string())).toBeInstanceOf(ArrayShape);
 	});
 
 	it("names the type after the JSON Schema type", () => {
@@ -31,9 +31,9 @@ describe("Schema", () => {
 	it("chains annotations", () => {
 		const schema = string().entitle("email").describe("An email address");
 
-		expect(schema).toBeInstanceOf(StringSchema);
+		expect(schema).toBeInstanceOf(StringShape);
 		expect(schema).toMatchInlineSnapshot(`
-			StringSchema {
+			StringShape {
 			  "description": "An email address",
 			  "title": "email",
 			  "type": "string",
@@ -49,25 +49,25 @@ describe("Schema", () => {
 	});
 
 	it.each([
-		{ name: "Schema", guard: Schema.is, schema: array(object({})), others: [{ type: "array" }] },
-		{ name: "StringSchema", guard: StringSchema.is, schema: string(), others: [number(), { type: "string" }] },
-		{ name: "NumberSchema", guard: NumberSchema.is, schema: number(), others: [string(), { type: "number" }] },
-		{ name: "BooleanSchema", guard: BooleanSchema.is, schema: boolean(), others: [string(), { type: "boolean" }] },
+		{ name: "Shape", guard: Shape.is, schema: array(object({})), others: [{ type: "array" }] },
+		{ name: "StringShape", guard: StringShape.is, schema: string(), others: [number(), { type: "string" }] },
+		{ name: "NumberShape", guard: NumberShape.is, schema: number(), others: [string(), { type: "number" }] },
+		{ name: "BooleanShape", guard: BooleanShape.is, schema: boolean(), others: [string(), { type: "boolean" }] },
 		{
-			name: "EnumerationSchema",
-			guard: EnumerationSchema.is,
+			name: "EnumerationShape",
+			guard: EnumerationShape.is,
 			schema: enumeration("todo"),
 			others: [string(), { type: "enumeration", literals: ["todo"] }],
 		},
 		{
-			name: "ObjectSchema",
-			guard: ObjectSchema.is,
+			name: "ObjectShape",
+			guard: ObjectShape.is,
 			schema: object({}),
 			others: [array(string()), { properties: {}, type: "object" }],
 		},
 		{
-			name: "ArraySchema",
-			guard: ArraySchema.is,
+			name: "ArrayShape",
+			guard: ArrayShape.is,
 			schema: array(string()),
 			others: [object({}), { items: string(), type: "array" }],
 		},
@@ -80,9 +80,9 @@ describe("Schema", () => {
 	});
 
 	it("infers the declared data type", () => {
-		expectTypeOf<InferStateType<StringSchema>>().toEqualTypeOf<string>();
-		expectTypeOf<InferStateType<NumberSchema>>().toEqualTypeOf<number>();
-		expectTypeOf<InferStateType<BooleanSchema>>().toEqualTypeOf<boolean>();
+		expectTypeOf<InferStateType<StringShape>>().toEqualTypeOf<string>();
+		expectTypeOf<InferStateType<NumberShape>>().toEqualTypeOf<number>();
+		expectTypeOf<InferStateType<BooleanShape>>().toEqualTypeOf<boolean>();
 	});
 
 	it("infers nested objects and arrays", () => {

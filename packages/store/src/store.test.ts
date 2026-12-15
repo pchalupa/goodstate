@@ -108,13 +108,13 @@ describe("Store", () => {
 		});
 
 		it("infers the readonly snapshot and mutable draft from the schema", () => {
-			const shape = new Schema({
+			const schema = new Schema({
 				language: string(),
 				count: number(),
 				enabled: boolean(),
 				board: object({ tickets: array(object({ title: string(), tags: array(string()) })) }),
 			});
-			const store = new Store(shape);
+			const store = new Store(schema);
 
 			expectTypeOf(store.query((state) => state)).toEqualTypeOf<{
 				readonly language: string;
@@ -126,7 +126,7 @@ describe("Store", () => {
 			}>();
 			expectTypeOf(store.query((state) => state.count)).toEqualTypeOf<number>();
 			store.mutate((draft) => {
-				expectTypeOf(draft).toEqualTypeOf<InferStateType<typeof shape>>();
+				expectTypeOf(draft).toEqualTypeOf<InferStateType<typeof schema>>();
 				expectTypeOf<{ title: string }>().not.toExtend<Parameters<typeof draft.board.tickets.push>[0]>();
 			});
 		});
@@ -805,11 +805,11 @@ describe("Store", () => {
 		const titles = (items: ReadonlyArray<{ readonly title: string }>) => items.map(({ title }) => title);
 
 		describe.each([
-			{ order: "a before b", shape: new Schema({ a: array(item), b: array(item) }) },
-			{ order: "b before a", shape: new Schema({ b: array(item), a: array(item) }) },
-		])("with collections declared $order", ({ shape }) => {
+			{ order: "a before b", schema: new Schema({ a: array(item), b: array(item) }) },
+			{ order: "b before a", schema: new Schema({ b: array(item), a: array(item) }) },
+		])("with collections declared $order", ({ schema }) => {
 			it("swaps two collections", () => {
-				const store = new Store(shape);
+				const store = new Store(schema);
 
 				store.mutate((draft) => {
 					draft.a.push({ title: "A" });
@@ -828,11 +828,11 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "x before y", shape: new Schema({ x: person, y: person }) },
-			{ order: "y before x", shape: new Schema({ y: person, x: person }) },
-		])("with objects declared $order", ({ shape }) => {
+			{ order: "x before y", schema: new Schema({ x: person, y: person }) },
+			{ order: "y before x", schema: new Schema({ y: person, x: person }) },
+		])("with objects declared $order", ({ schema }) => {
 			it("swaps two objects", () => {
-				const store = new Store(shape);
+				const store = new Store(schema);
 
 				store.mutate((draft) => {
 					draft.x.name = "X";
@@ -850,11 +850,11 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "tickets before archive", shape: new Schema({ tickets: array(item), archive: array(item) }) },
-			{ order: "archive before tickets", shape: new Schema({ archive: array(item), tickets: array(item) }) },
-		])("with collections declared $order", ({ shape }) => {
+			{ order: "tickets before archive", schema: new Schema({ tickets: array(item), archive: array(item) }) },
+			{ order: "archive before tickets", schema: new Schema({ archive: array(item), tickets: array(item) }) },
+		])("with collections declared $order", ({ schema }) => {
 			it("keeps the items of a collection that is moved and then cleared", () => {
-				const store = new Store(shape);
+				const store = new Store(schema);
 
 				store.mutate((draft) => {
 					draft.tickets.push({ title: "A" }, { title: "B" });
@@ -870,11 +870,11 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "x before y", shape: new Schema({ x: object({ child: person }), y: object({ child: person }) }) },
-			{ order: "y before x", shape: new Schema({ y: object({ child: person }), x: object({ child: person }) }) },
-		])("with nested objects declared $order", ({ shape }) => {
+			{ order: "x before y", schema: new Schema({ x: object({ child: person }), y: object({ child: person }) }) },
+			{ order: "y before x", schema: new Schema({ y: object({ child: person }), x: object({ child: person }) }) },
+		])("with nested objects declared $order", ({ schema }) => {
 			it("swaps two objects with unread nested objects", () => {
-				const store = new Store(shape);
+				const store = new Store(schema);
 
 				store.mutate((draft) => {
 					draft.x.child.name = "X";
@@ -897,15 +897,15 @@ describe("Store", () => {
 		describe.each([
 			{
 				order: "x before y",
-				shape: new Schema({ x: object({ items: array(item) }), y: object({ items: array(item) }) }),
+				schema: new Schema({ x: object({ items: array(item) }), y: object({ items: array(item) }) }),
 			},
 			{
 				order: "y before x",
-				shape: new Schema({ y: object({ items: array(item) }), x: object({ items: array(item) }) }),
+				schema: new Schema({ y: object({ items: array(item) }), x: object({ items: array(item) }) }),
 			},
-		])("with objects holding collections declared $order", ({ shape }) => {
+		])("with objects holding collections declared $order", ({ schema }) => {
 			it("swaps two objects with unread collections", () => {
-				const store = new Store(shape);
+				const store = new Store(schema);
 
 				store.mutate((draft) => {
 					draft.x.items.push({ title: "X1" }, { title: "X2" });

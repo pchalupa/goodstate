@@ -1,5 +1,4 @@
 import type { InferStateType, Schema } from "@goodstate/schema";
-import type { ObjectSchema } from "@goodstate/schema/object-schema";
 import { Store } from "@goodstate/store";
 import { useDebugValue } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
@@ -12,7 +11,7 @@ type ReadonlyData<Value> = {
 
 type Mutate<Data> = (recipe: (draft: Data) => void) => void;
 
-export interface ReactStore<StoreSchema extends ObjectSchema<Record<string, Schema>>> {
+export interface ReactStore<StoreSchema extends Schema> {
 	store: Store<StoreSchema>;
 	/**
 	 * Re-renders when the selected result changes.
@@ -43,9 +42,7 @@ export interface ReactStore<StoreSchema extends ObjectSchema<Record<string, Sche
  *
  * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
  */
-export function createStore<StoreSchema extends ObjectSchema<Record<string, Schema>>>(
-	schema: StoreSchema,
-): ReactStore<StoreSchema> {
+export function createStore<StoreSchema extends Schema>(schema: StoreSchema): ReactStore<StoreSchema> {
 	type Data = InferStateType<StoreSchema>;
 
 	const store = new Store(schema);

@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { enumeration } from ".";
-import type { InferStateType } from "./schema";
+import type { InferStateType } from "./shape";
 
-describe("EnumerationSchema", () => {
+describe("EnumerationShape", () => {
 	it("exposes its literals", () => {
 		const enumerationSchema = enumeration("todo", "in-progress", "done");
 
