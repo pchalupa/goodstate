@@ -9,6 +9,8 @@ const config: UserConfig = libraryConfig({
 	"assert-object": "src/assert-object.ts",
 	"assert-plain-object": "src/assert-plain-object.ts",
 	"assert-string": "src/assert-string.ts",
+	"errors/assertion-failed-error": "src/errors/assertion-failed-error.ts",
+	"errors/guard-error": "src/errors/guard-error.ts",
 });
 
 export default config;

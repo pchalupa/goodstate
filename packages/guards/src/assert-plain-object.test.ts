@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assertPlainObject } from "./assert-plain-object";
+import { AssertionFailedError } from "./errors/assertion-failed-error";
 
 describe("assertPlainObject", () => {
 	it("accepts a plain object", () => {
@@ -8,6 +9,7 @@ describe("assertPlainObject", () => {
 	});
 
 	it("rejects a class instance", () => {
+		expect(() => assertPlainObject(new Map())).toThrow(AssertionFailedError);
 		expect(() => assertPlainObject(new Map())).toThrow("Expected a plain object.");
 	});
 

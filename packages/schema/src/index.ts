@@ -8,11 +8,7 @@ import { StringShape } from "./string-shape";
 
 export type { JSONSchemaDocument, JSONSchemaNode } from "./json-schema-document";
 
-export { JSONSchemaUnsupportedError } from "./json-schema-unsupported-error";
-
 export { Schema } from "./schema";
-
-export { SchemaTitleConflictError } from "./schema-title-conflict-error";
 
 export type { Infer, Shape } from "./shape";
 

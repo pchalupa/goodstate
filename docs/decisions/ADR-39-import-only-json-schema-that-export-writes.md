@@ -20,7 +20,7 @@ JSON Schema is much larger than what a goodstate schema can express. It has opti
 We will have `Schema.fromJSONSchema(document)` accept exactly the documents `schema.toJSONSchema()` can produce, and reject everything else.
 
 - Key order and the order of `required` don't matter. Anything else that export never writes is rejected: an unknown keyword, a `title` on an inline node, a root `title` or `$id`, another `$schema` dialect, a `required` list that doesn't match the properties, a `$ref` outside `#/$defs/`, a definition whose `title` isn't its key, an unused definition, and a definition that refers back to itself.
-- A rejected document throws `JSONSchemaUnsupportedError` ([`json-schema-unsupported-error.ts`](../../packages/schema/src/json-schema-unsupported-error.ts)). Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read, for example `/properties/tickets/items`.
+- A rejected document throws `JSONSchemaUnsupportedError` ([`json-schema-unsupported-error.ts`](../../packages/schema/src/errors/json-schema-unsupported-error.ts)). Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read, for example `/properties/tickets/items`.
 - Every `$ref` to the same definition resolves to one node instance, so exporting the result writes that definition again.
 - On export, titled nodes move into `$defs` under their title. The `$ref` escapes the title as a JSON Pointer segment and then percent-encodes it, because a `$ref` is a URI fragment.
 
@@ -40,4 +40,4 @@ Import is useless for JSON Schema written by other tools, such as an API specifi
 
 Every new builder feature must update export and import together, or the round trip breaks. The round-trip test in [`schema.test.ts`](../../packages/schema/src/schema.test.ts) is the guard for that.
 
-Imported schemas have no static type, so `InferStateType` of one is `{ [key: string]: unknown }`. Code that needs typed state still has to declare the schema in TypeScript.
+Imported schemas have no static type, so `Infer` of one is `{ [key: string]: unknown }`. Code that needs typed state still has to declare the schema in TypeScript.

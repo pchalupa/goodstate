@@ -42,7 +42,7 @@ export function createReconciler(schema: Schema): MapReconciler;
 export function createReconciler(schema: ObjectShape<Record<string, Shape>>): MapReconciler;
 ```
 
-We picked "shape" because the other nouns we looked at are taken. `Node` is a DOM global, and `JSONSchemaNode` already names a node of an exported JSON Schema document. "Type" already means a TypeScript type, as in `InferStateType`, and the runtime `type` field, and `ObjectType` reads like a TypeScript utility type. "Field" names `GMap` fields and doesn't fit array items, "kind" names entity kinds, and "definition" names `$defs` entries. The factories `string()`, `object()` and the rest keep their names, and so does `InferStateType`, which names what it produces, like `InferValueType` in `@goodstate/entities`.
+We picked "shape" because the other nouns we looked at are taken. `Node` is a DOM global, and `JSONSchemaNode` already names a node of an exported JSON Schema document. "Type" already means a TypeScript type, as in `Infer`, and the runtime `type` field, and `ObjectType` reads like a TypeScript utility type. "Field" names `GMap` fields and doesn't fit array items, "kind" names entity kinds, and "definition" names `$defs` entries. The factories `string()`, `object()` and the rest keep their names, and so does `Infer`, which names what it produces, like `InferValueType` in `@goodstate/entities`.
 
 ## Alternatives considered
 

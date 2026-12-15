@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assertObject } from "./assert-object";
+import { AssertionFailedError } from "./errors/assertion-failed-error";
 
 describe("assertObject", () => {
 	it("accepts an object", () => {
@@ -8,6 +9,7 @@ describe("assertObject", () => {
 	});
 
 	it("rejects null", () => {
+		expect(() => assertObject(null)).toThrow(AssertionFailedError);
 		expect(() => assertObject(null)).toThrow("Expected an object.");
 	});
 
