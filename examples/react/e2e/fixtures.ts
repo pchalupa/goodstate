@@ -176,6 +176,19 @@ export async function setOnline(page: Page, online: boolean) {
 	for (const socket of connections.get(page.context()) ?? []) socket.end();
 }
 
+/** Cuts a device off from the sync server while the app keeps loading, or lets it sync again. */
+export async function setSyncing(page: Page, syncing: boolean) {
+	if (syncing) {
+		await page.unroute("http://localhost:3002/**");
+
+		return;
+	}
+
+	await page.route("http://localhost:3002/**", (route) => route.abort());
+
+	for (const socket of connections.get(page.context()) ?? []) socket.end();
+}
+
 /** Creates an account with a new passkey. */
 async function signUp(page: Page) {
 	await page.goto("/sign-up");

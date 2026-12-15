@@ -442,6 +442,9 @@ importers:
       '@goodstate/broadcast-connector':
         specifier: workspace:^
         version: link:../../packages/broadcast-connector
+      '@goodstate/guards':
+        specifier: workspace:^
+        version: link:../../packages/guards
       '@goodstate/indexdb-connector':
         specifier: workspace:^
         version: link:../../packages/indexdb-connector
