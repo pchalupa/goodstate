@@ -13,10 +13,10 @@ npm install @goodstate/store @goodstate/schema
 ```
 
 ```ts
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 
-const schema = object({ todos: array(object({ id: string(), title: string() })) });
+const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
 
 const store = new Store(schema);
 
@@ -36,11 +36,11 @@ npm install @goodstate/react @goodstate/sync-engine @goodstate/indexdb-connector
 ```ts
 import { IndexDbConnector } from "@goodstate/indexdb-connector";
 import { createStore } from "@goodstate/react";
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { SseConnector } from "@goodstate/sse-connector";
 import { SyncEngine } from "@goodstate/sync-engine";
 
-const schema = object({ todos: array(object({ id: string(), title: string() })) });
+const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
 
 export const { store, useQuery, useMutation } = createStore(schema);
 

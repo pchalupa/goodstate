@@ -5,6 +5,8 @@ date: 2026-09-21
 
 # ADR-01: Adopt JSON Schema as the schema format
 
+Amended by [ADR-39](ADR-39-import-only-json-schema-that-export-writes.md).
+
 ## Context
 
 `@goodstate/schema` declares the shape of a store. Today it is a fluent builder (`string()`, `object()`, `array()`) that produces `Schema` objects, and the shape it describes lives only in TypeScript's type system through the `Infer` helper. TypeScript types are erased when the code compiles, so at runtime there is nothing to read.
