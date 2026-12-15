@@ -1,18 +1,18 @@
-import { array, enumeration, type InferStateType, number, object, Schema, string } from "@goodstate/schema";
+import { array, enumeration, type Infer, number, object, Schema, string } from "@goodstate/schema";
 
-export type Status = InferStateType<typeof status>;
+export type Status = Infer<typeof status>;
 
-export type Priority = InferStateType<typeof priority>;
+export type Priority = Infer<typeof priority>;
 
-export type Language = InferStateType<typeof language>;
+export type Language = Infer<typeof language>;
 
-export type Ticket = InferStateType<typeof ticket>;
+export type Ticket = Infer<typeof ticket>;
 
-export type Comment = InferStateType<typeof comment>;
+export type Comment = Infer<typeof comment>;
 
-export type Link = InferStateType<typeof link>;
+export type Link = Infer<typeof link>;
 
-export type Board = InferStateType<typeof board>;
+export type Board = Infer<typeof board>;
 
 export const status = enumeration("backlog", "todo", "in-progress", "done");
 

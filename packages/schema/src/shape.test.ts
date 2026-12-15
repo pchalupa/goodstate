@@ -6,7 +6,7 @@ import { EnumerationShape } from "./enumeration-shape";
 import { array, boolean, enumeration, number, object, string } from "./index";
 import { NumberShape } from "./number-shape";
 import { ObjectShape } from "./object-shape";
-import { type InferStateType, Shape } from "./shape";
+import { type Infer, Shape } from "./shape";
 import { StringShape } from "./string-shape";
 
 describe("Shape", () => {
@@ -80,9 +80,9 @@ describe("Shape", () => {
 	});
 
 	it("infers the declared data type", () => {
-		expectTypeOf<InferStateType<StringShape>>().toEqualTypeOf<string>();
-		expectTypeOf<InferStateType<NumberShape>>().toEqualTypeOf<number>();
-		expectTypeOf<InferStateType<BooleanShape>>().toEqualTypeOf<boolean>();
+		expectTypeOf<Infer<StringShape>>().toEqualTypeOf<string>();
+		expectTypeOf<Infer<NumberShape>>().toEqualTypeOf<number>();
+		expectTypeOf<Infer<BooleanShape>>().toEqualTypeOf<boolean>();
 	});
 
 	it("infers nested objects and arrays", () => {
@@ -91,7 +91,7 @@ describe("Shape", () => {
 			language: string(),
 		});
 
-		expectTypeOf<InferStateType<typeof schema>>().toEqualTypeOf<{
+		expectTypeOf<Infer<typeof schema>>().toEqualTypeOf<{
 			tickets: Array<{ title: string; assignee: { name: string } }>;
 			language: string;
 		}>();

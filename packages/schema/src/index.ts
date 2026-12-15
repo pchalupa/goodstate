@@ -14,7 +14,7 @@ export { Schema } from "./schema";
 
 export { SchemaTitleConflictError } from "./schema-title-conflict-error";
 
-export type { InferStateType, Shape } from "./shape";
+export type { Infer, Shape } from "./shape";
 
 /**
  * Describes a string.
@@ -54,7 +54,7 @@ export function boolean(): BooleanShape {
  * @example
  * const status = enumeration("todo", "in-progress", "done");
  *
- * type Status = InferStateType<typeof status>; // "todo" | "in-progress" | "done"
+ * type Status = Infer<typeof status>; // "todo" | "in-progress" | "done"
  */
 export function enumeration<const Literals extends readonly [string, ...string[]]>(
 	...literals: Literals

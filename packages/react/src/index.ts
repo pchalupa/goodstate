@@ -1,4 +1,4 @@
-import type { InferStateType, Schema } from "@goodstate/schema";
+import type { Infer, Schema } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { useDebugValue } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
@@ -19,7 +19,7 @@ export interface ReactStore<StoreSchema extends Schema> {
 	 * @example
 	 * const openTickets = useQuery((state) => state.tickets.filter((ticket) => ticket.status !== "done"));
 	 */
-	useQuery<Result>(selector: (data: ReadonlyData<InferStateType<StoreSchema>>) => Result): Result;
+	useQuery<Result>(selector: (data: ReadonlyData<Infer<StoreSchema>>) => Result): Result;
 	/**
 	 * Returns a stable `Store.mutate`.
 	 *
@@ -31,7 +31,7 @@ export interface ReactStore<StoreSchema extends Schema> {
 	 * 		state.language = "cs";
 	 * 	});
 	 */
-	useMutation(): Mutate<InferStateType<StoreSchema>>;
+	useMutation(): Mutate<Infer<StoreSchema>>;
 }
 
 /**
@@ -43,7 +43,7 @@ export interface ReactStore<StoreSchema extends Schema> {
  * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
  */
 export function createStore<StoreSchema extends Schema>(schema: StoreSchema): ReactStore<StoreSchema> {
-	type Data = InferStateType<StoreSchema>;
+	type Data = Infer<StoreSchema>;
 
 	const store = new Store(schema);
 

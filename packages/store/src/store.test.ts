@@ -6,7 +6,7 @@ import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { ID } from "@goodstate/id";
-import { array, boolean, type InferStateType, number, object, Schema, string } from "@goodstate/schema";
+import { array, boolean, type Infer, number, object, Schema, string } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -126,7 +126,7 @@ describe("Store", () => {
 			}>();
 			expectTypeOf(store.query((state) => state.count)).toEqualTypeOf<number>();
 			store.mutate((draft) => {
-				expectTypeOf(draft).toEqualTypeOf<InferStateType<typeof schema>>();
+				expectTypeOf(draft).toEqualTypeOf<Infer<typeof schema>>();
 				expectTypeOf<{ title: string }>().not.toExtend<Parameters<typeof draft.board.tickets.push>[0]>();
 			});
 		});
@@ -443,7 +443,7 @@ describe("Store", () => {
 			expect(Object.keys(listener.mock.calls[0][0])).toContain("first");
 		});
 
-		it.each<{ name: string; recipe: (draft: InferStateType<typeof assignedSchema>) => void }>([
+		it.each<{ name: string; recipe: (draft: Infer<typeof assignedSchema>) => void }>([
 			{ name: "an empty recipe", recipe: () => {} },
 			{
 				name: "an equal assignment",
@@ -599,7 +599,7 @@ describe("Store", () => {
 	});
 
 	describe("lazy mutations", () => {
-		type Ticket = InferStateType<typeof assignedSchema>["tickets"][number];
+		type Ticket = Infer<typeof assignedSchema>["tickets"][number];
 
 		it("reads the collection once for a one-field item mutation", () => {
 			const store = setup();

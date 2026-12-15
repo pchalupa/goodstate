@@ -1,8 +1,20 @@
-export type InferStateType<FromSchema> = FromSchema extends Schema<infer Type> ? Type : never;
+/** The data type a schema or shape describes, read from each shape's `type`. */
+export type Infer<Schema> = Schema extends { readonly type: "string" }
+	? string
+	: Schema extends { readonly type: "number" }
+		? number
+		: Schema extends { readonly type: "boolean" }
+			? boolean
+			: Schema extends { readonly type: "enumeration"; readonly literals: ReadonlyArray<infer Literal> }
+				? Literal
+				: Schema extends { readonly type: "array"; readonly items: infer Item }
+					? Array<Infer<Item>>
+					: Schema extends { readonly properties: infer Properties }
+						? { [Key in keyof Properties]: Infer<Properties[Key]> }
+						: unknown;
 
-/** Describes the shape of data. */
-export abstract class Schema<Type = unknown> {
-	declare protected readonly inferredType: Type;
+/** Describes the shape of one value in a schema. */
+export abstract class Shape {
 	public abstract readonly type: "string" | "number" | "boolean" | "enumeration" | "object" | "array";
 	declare public title?: string;
 	declare public description?: string;
@@ -31,7 +43,7 @@ export abstract class Schema<Type = unknown> {
 		return this;
 	}
 
-	public static is(schema: unknown): schema is Schema {
-		return schema instanceof Schema;
+	public static is(shape: unknown): shape is Shape {
+		return shape instanceof Shape;
 	}
 }

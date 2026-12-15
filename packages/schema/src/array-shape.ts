@@ -1,7 +1,7 @@
-import { type InferStateType, Shape } from "./shape";
+import { Shape } from "./shape";
 
 /** Shape of a list of items. */
-export class ArrayShape<Item extends Shape> extends Shape<Array<InferStateType<Item>>> {
+export class ArrayShape<Item extends Shape> extends Shape {
 	public override readonly type = "array" as const;
 
 	public readonly items: Item;

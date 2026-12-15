@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /** Shape of one of a fixed list of string literals. */
-export class EnumerationShape<Literals extends readonly [string, ...string[]]> extends Shape<Literals[number]> {
+export class EnumerationShape<Literals extends readonly [string, ...string[]]> extends Shape {
 	public override readonly type = "enumeration" as const;
 
 	public readonly literals: Literals;

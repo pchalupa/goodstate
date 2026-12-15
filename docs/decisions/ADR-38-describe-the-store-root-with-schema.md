@@ -24,8 +24,8 @@ const store = new Store(schema);
 
 - `Schema` lives in [`packages/schema/src/schema.ts`](../../packages/schema/src/schema.ts). It holds `properties`, and it has no `type`, `title`, `description`, `entitle()` or `describe()`.
 - The abstract base of every value class gives up the name `Schema` and becomes `Shape` ([`shape.ts`](../../packages/schema/src/shape.ts)), with its subclasses renamed to match ([ADR-40](ADR-40-name-base-classes-after-their-family-noun.md)). `object()` and `array()` accept only `Shape` children, so a `Schema` can't be nested.
-- `Schema` declares a protected member, which makes TypeScript compare it by class instead of by shape. Without it an `ObjectShape` would type-check as a `Schema`, because both have `properties`.
-- `InferStateType` works on both a `Schema` and a `Shape`.
+- `Schema` and every `Shape` declare a type-only `inferredType` property that holds the state type they describe, and `InferStateType` reads it. One rule covers roots and shapes alike, the same approach as [Zod](https://zod.dev)'s `_output`.
+- The two kinds stay apart through their other members. An `ObjectShape` isn't accepted as a `Schema` because it has no `toJSONSchema()`, and a `Schema` isn't accepted as a `Shape` because it has no `type` or `entitle()`.
 - `createReconciler` and `createProjector` build the root `GMap` from `schema.properties`. Nested objects keep the `ObjectShape` path from [ADR-37](ADR-37-hide-crdts-behind-schema-typed-values.md).
 - The conversions to and from JSON Schema live on `Schema` as `toJSONSchema()` and the static `Schema.fromJSONSchema()`.
 
@@ -42,5 +42,7 @@ The types now carry the rule that top-level keys are roots. A root can't be nest
 This is a breaking change to `@goodstate/schema`, `@goodstate/store` and `@goodstate/react`. Consumers replace the root `object()` with `new Schema()` and rename any `Schema` type import to `Shape`, and [ADR-40](ADR-40-name-base-classes-after-their-family-noun.md) renames the value classes in the same release. Inside this repository that meant rewriting every store root in tests, examples, READMEs and the thesis. ADR-13, ADR-30 and other records keep the old `object()` root, because they describe decisions as they stood.
 
 A `Schema` has no annotations, so a root can't carry a title or description, either in code or in an exported document. If we need document-level metadata later, it will be a new option on `Schema`.
+
+`inferredType` shows up in editor autocomplete on every schema and shape, even though it's `undefined` at runtime. Because the classes are told apart by their members, a future method that makes an `ObjectShape` look like a `Schema` would let one pass as the other. The type tests in `schema.test.ts` and `store.test.ts` catch that.
 
 Anything that reads `store.schema` structurally, such as [`sync-engine`](../../packages/sync-engine/src/replica.ts), keeps working, because it only reads `schema.properties`.

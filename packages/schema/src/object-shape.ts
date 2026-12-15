@@ -1,9 +1,7 @@
-import { type InferStateType, Shape } from "./shape";
+import { Shape } from "./shape";
 
 /** Shape of an object with a fixed set of properties. */
-export class ObjectShape<Properties extends Record<string, Shape>> extends Shape<{
-	[Key in keyof Properties]: InferStateType<Properties[Key]>;
-}> {
+export class ObjectShape<Properties extends Record<string, Shape>> extends Shape {
 	public override readonly type = "object" as const;
 
 	public readonly properties: Properties;
