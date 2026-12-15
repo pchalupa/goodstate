@@ -1,4 +1,4 @@
-import { array, boolean, enumeration, number, object, string } from "@goodstate/schema";
+import { array, boolean, enumeration, number, object, Schema, string } from "@goodstate/schema";
 import { describe, it } from "vitest";
 
 import { Store } from "./store";
@@ -24,7 +24,7 @@ describe("Store rows", () => {
 		);
 	const colours = "red yellow blue green pink brown purple brown white black orange".split(" ");
 	const nouns = "table chair house bbq desk car pony cookie sandwich burger pizza mouse keyboard".split(" ");
-	const schema = object({ rows: array(object({ id: number(), label: string() })), selected: number() });
+	const schema = new Schema({ rows: array(object({ id: number(), label: string() })), selected: number() });
 
 	/** A rendered store with `initial` rows, plus `count` new rows to write, generated the same way every time. */
 	function setup(initial: number, count = 0) {
@@ -193,7 +193,7 @@ describe("Store rows", () => {
 });
 
 describe("Store tags", () => {
-	const schema = object({ tags: array(string()) });
+	const schema = new Schema({ tags: array(string()) });
 
 	/** A rendered store with 1,000 tags. */
 	function setup() {
@@ -223,7 +223,7 @@ describe("Store tags", () => {
 });
 
 describe("Store settings", () => {
-	const schema = object({
+	const schema = new Schema({
 		settings: object({
 			language: enumeration("en", "cs"),
 			notifications: boolean(),

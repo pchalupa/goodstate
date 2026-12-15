@@ -11,10 +11,10 @@ npm install @goodstate/store @goodstate/schema
 ## Usage
 
 ```ts
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 
-const schema = object({ todos: array(object({ id: string(), title: string() })) });
+const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
 
 const store = new Store(schema);
 

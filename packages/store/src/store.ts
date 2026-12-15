@@ -4,7 +4,6 @@ import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 import type { InferStateType, Schema } from "@goodstate/schema";
-import type { ObjectSchema } from "@goodstate/schema/object-schema";
 import { Time } from "@goodstate/time";
 
 import { createProjector } from "./projections/create-projector";
@@ -21,7 +20,7 @@ type ReadonlyData<Value> = {
  * State container
  *
  * @example
- * const store = new Store(object({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) }));
+ * const store = new Store(new Schema({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) }));
  *
  * store.mutate((state) => {
  * 	state.language = "cs";
@@ -30,7 +29,7 @@ type ReadonlyData<Value> = {
  *
  * store.query((state) => state.tags.length); // 1
  */
-export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = ObjectSchema<Record<string, Schema>>> {
+export class Store<StateSchema extends Schema = Schema> {
 	private codec = new Codec();
 	private changes = new Observable<[Readonly<Record<string, Encoded>>]>();
 	private reconciler: MapReconciler;

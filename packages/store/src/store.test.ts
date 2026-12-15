@@ -6,7 +6,7 @@ import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { ID } from "@goodstate/id";
-import { array, boolean, type InferStateType, number, object, string } from "@goodstate/schema";
+import { array, boolean, type InferStateType, number, object, Schema, string } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -14,10 +14,10 @@ import { createReconciler } from "./reconciliation/create-reconciler";
 import { Store } from "./store";
 
 const ticket = object({ title: string() });
-const ticketsSchema = object({ tickets: array(ticket), language: string() });
+const ticketsSchema = new Schema({ tickets: array(ticket), language: string() });
 
 const assignedTicket = object({ title: string(), assignee: object({ name: string() }) });
-const assignedSchema = object({ tickets: array(assignedTicket), language: string() });
+const assignedSchema = new Schema({ tickets: array(assignedTicket), language: string() });
 
 const setup = () => {
 	const store = new Store(assignedSchema);
@@ -54,6 +54,21 @@ describe("Store", () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	describe("schema", () => {
+		it("accepts a Schema root", () => {
+			const store = new Store(new Schema({ language: string() }));
+
+			store.mutate((draft) => {
+				draft.language = "cs";
+			});
+
+			expect(store.query((state) => state.language)).toBe("cs");
+		});
+
+		it("rejects an object schema root", () => {
+			// @ts-expect-error The root must be a `Schema`.
+			expectTypeOf(Store).toBeConstructibleWith(object({ language: string() }));
+		});
+
 		it("creates an inferred store from a schema", () => {
 			const store = new Store(ticketsSchema);
 
@@ -66,7 +81,12 @@ describe("Store", () => {
 		it("initializes every declared shape without minting timestamps", () => {
 			const now = vi.spyOn(Time, "now");
 			const store = new Store(
-				object({ count: number(), enabled: boolean(), settings: object({ theme: string() }), tags: array(string()) }),
+				new Schema({
+					count: number(),
+					enabled: boolean(),
+					settings: object({ theme: string() }),
+					tags: array(string()),
+				}),
 			);
 
 			expect(store.query((state) => state)).toStrictEqual({
@@ -79,7 +99,7 @@ describe("Store", () => {
 		});
 
 		it("supports an empty schema", () => {
-			const store = new Store(object({}));
+			const store = new Store(new Schema({}));
 			const before = store.query((state) => state);
 
 			store.mutate(() => {});
@@ -88,7 +108,7 @@ describe("Store", () => {
 		});
 
 		it("infers the readonly snapshot and mutable draft from the schema", () => {
-			const shape = object({
+			const shape = new Schema({
 				language: string(),
 				count: number(),
 				enabled: boolean(),
@@ -184,7 +204,7 @@ describe("Store", () => {
 		});
 
 		it("preserves an object entry's snapshot when another entry changes", () => {
-			const store = new Store(object({ settings: object({ theme: string() }), tickets: array(assignedTicket) }));
+			const store = new Store(new Schema({ settings: object({ theme: string() }), tickets: array(assignedTicket) }));
 			const before = store.query((state) => state).settings;
 
 			store.mutate((draft) => {
@@ -401,7 +421,7 @@ describe("Store", () => {
 		});
 
 		it("applies and reports edits made before a reconciliation failure", () => {
-			const store = new Store(object({ first: string(), items: array(object({ tags: array(string()) })) }));
+			const store = new Store(new Schema({ first: string(), items: array(object({ tags: array(string()) })) }));
 			const listener = listen(store);
 			const create = ID.create;
 
@@ -459,7 +479,7 @@ describe("Store", () => {
 
 		const setupItems = (...titles: string[]) => {
 			const store = new Store(
-				object({
+				new Schema({
 					language: string(),
 					tickets: array(
 						object({ title: string(), assignee: object({ name: string(), key: string() }), tags: array(string()) }),
@@ -703,7 +723,7 @@ describe("Store", () => {
 	describe("nested collections", () => {
 		const setupBoards = () => {
 			const store = new Store(
-				object({ boards: array(object({ comments: array(object({ key: string(), text: string() })) })) }),
+				new Schema({ boards: array(object({ comments: array(object({ key: string(), text: string() })) })) }),
 			);
 
 			store.mutate((draft) => {
@@ -715,7 +735,7 @@ describe("Store", () => {
 
 		it("edits scalar and object collections under an object entry", () => {
 			const store = new Store(
-				object({
+				new Schema({
 					board: object({
 						title: string(),
 						tickets: array(
@@ -785,8 +805,8 @@ describe("Store", () => {
 		const titles = (items: ReadonlyArray<{ readonly title: string }>) => items.map(({ title }) => title);
 
 		describe.each([
-			{ order: "a before b", shape: object({ a: array(item), b: array(item) }) },
-			{ order: "b before a", shape: object({ b: array(item), a: array(item) }) },
+			{ order: "a before b", shape: new Schema({ a: array(item), b: array(item) }) },
+			{ order: "b before a", shape: new Schema({ b: array(item), a: array(item) }) },
 		])("with collections declared $order", ({ shape }) => {
 			it("swaps two collections", () => {
 				const store = new Store(shape);
@@ -808,8 +828,8 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "x before y", shape: object({ x: person, y: person }) },
-			{ order: "y before x", shape: object({ y: person, x: person }) },
+			{ order: "x before y", shape: new Schema({ x: person, y: person }) },
+			{ order: "y before x", shape: new Schema({ y: person, x: person }) },
 		])("with objects declared $order", ({ shape }) => {
 			it("swaps two objects", () => {
 				const store = new Store(shape);
@@ -830,8 +850,8 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "tickets before archive", shape: object({ tickets: array(item), archive: array(item) }) },
-			{ order: "archive before tickets", shape: object({ archive: array(item), tickets: array(item) }) },
+			{ order: "tickets before archive", shape: new Schema({ tickets: array(item), archive: array(item) }) },
+			{ order: "archive before tickets", shape: new Schema({ archive: array(item), tickets: array(item) }) },
 		])("with collections declared $order", ({ shape }) => {
 			it("keeps the items of a collection that is moved and then cleared", () => {
 				const store = new Store(shape);
@@ -850,8 +870,8 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "x before y", shape: object({ x: object({ child: person }), y: object({ child: person }) }) },
-			{ order: "y before x", shape: object({ y: object({ child: person }), x: object({ child: person }) }) },
+			{ order: "x before y", shape: new Schema({ x: object({ child: person }), y: object({ child: person }) }) },
+			{ order: "y before x", shape: new Schema({ y: object({ child: person }), x: object({ child: person }) }) },
 		])("with nested objects declared $order", ({ shape }) => {
 			it("swaps two objects with unread nested objects", () => {
 				const store = new Store(shape);
@@ -875,8 +895,14 @@ describe("Store", () => {
 		});
 
 		describe.each([
-			{ order: "x before y", shape: object({ x: object({ items: array(item) }), y: object({ items: array(item) }) }) },
-			{ order: "y before x", shape: object({ y: object({ items: array(item) }), x: object({ items: array(item) }) }) },
+			{
+				order: "x before y",
+				shape: new Schema({ x: object({ items: array(item) }), y: object({ items: array(item) }) }),
+			},
+			{
+				order: "y before x",
+				shape: new Schema({ y: object({ items: array(item) }), x: object({ items: array(item) }) }),
+			},
 		])("with objects holding collections declared $order", ({ shape }) => {
 			it("swaps two objects with unread collections", () => {
 				const store = new Store(shape);
@@ -926,7 +952,7 @@ describe("Store", () => {
 		});
 
 		it("keeps a field it read before an inner mutation", () => {
-			const store = new Store(object({ title: string(), note: string() }));
+			const store = new Store(new Schema({ title: string(), note: string() }));
 
 			store.mutate((draft) => {
 				draft.title = "A";
@@ -945,7 +971,7 @@ describe("Store", () => {
 		});
 
 		it("keeps an inner change to a field the outer draft never read", () => {
-			const store = new Store(object({ title: string(), note: string() }));
+			const store = new Store(new Schema({ title: string(), note: string() }));
 
 			store.mutate((draft) => {
 				draft.title = "A";
@@ -1131,7 +1157,7 @@ describe("Store", () => {
 		});
 
 		it("notifies once when a merge changes several fields of one entry", () => {
-			const store = new Store(object({ profile: object({ name: string(), score: number() }) }));
+			const store = new Store(new Schema({ profile: object({ name: string(), score: number() }) }));
 			const listener = listen(store);
 
 			store.merge({
@@ -1251,10 +1277,10 @@ describe("Store", () => {
 
 		describe("merging data saved by another schema", () => {
 			const comment = object({ body: string(), author: string() });
-			const current = object({ tickets: array(object({ title: string(), comments: array(comment) })) });
+			const current = new Schema({ tickets: array(object({ title: string(), comments: array(comment) })) });
 
 			it("fills a field added after the item was saved", () => {
-				const older = new Store(object({ tickets: array(object({ title: string() })) }));
+				const older = new Store(new Schema({ tickets: array(object({ title: string() })) }));
 				const store = new Store(current);
 
 				older.mutate((draft) => {
@@ -1267,7 +1293,7 @@ describe("Store", () => {
 
 			it("fills a field missing from a nested item", () => {
 				const older = new Store(
-					object({ tickets: array(object({ title: string(), comments: array(object({ body: string() })) })) }),
+					new Schema({ tickets: array(object({ title: string(), comments: array(object({ body: string() })) })) }),
 				);
 				const store = new Store(current);
 
@@ -1283,7 +1309,7 @@ describe("Store", () => {
 
 			it("hides fields the schema does not declare on a new item", () => {
 				const newer = new Store(
-					object({ tickets: array(object({ title: string(), comments: array(comment), priority: number() })) }),
+					new Schema({ tickets: array(object({ title: string(), comments: array(comment), priority: number() })) }),
 				);
 				const store = new Store(current);
 
@@ -1297,7 +1323,7 @@ describe("Store", () => {
 			});
 
 			it("keeps every item when a nested field changed kind", () => {
-				const older = new Store(object({ tickets: array(object({ title: string(), comments: string() })) }));
+				const older = new Store(new Schema({ tickets: array(object({ title: string(), comments: string() })) }));
 				const store = new Store(current);
 
 				older.mutate((draft) => {
@@ -1353,7 +1379,7 @@ describe("Store", () => {
 			});
 
 			it("merges an item whose undeclared field changed kind", () => {
-				const store = new Store(object({ tickets: array(object({ title: string(), note: string() })) }));
+				const store = new Store(new Schema({ tickets: array(object({ title: string(), note: string() })) }));
 				const listener = listen(store);
 				const first = new GMap(
 					{
@@ -1466,7 +1492,7 @@ describe("Store", () => {
 	});
 
 	it("keeps a primitive read when another field of its object is written", () => {
-		const store = new Store(object({ items: array(object({ title: string(), done: boolean() })) }));
+		const store = new Store(new Schema({ items: array(object({ title: string(), done: boolean() })) }));
 
 		store.mutate((state) => {
 			state.items = [{ title: "A", done: false }];
@@ -1482,8 +1508,8 @@ describe("Store", () => {
 });
 
 describe("two schema versions", () => {
-	const v1 = object({ tickets: array(object({ title: string() })), settings: object({ language: string() }) });
-	const v2 = object({
+	const v1 = new Schema({ tickets: array(object({ title: string() })), settings: object({ language: string() }) });
+	const v2 = new Schema({
 		tickets: array(object({ title: string(), done: boolean() })),
 		settings: object({ language: string(), theme: string() }),
 	});
@@ -1517,7 +1543,7 @@ describe("two schema versions", () => {
 
 	it("keeps a newer version's nested object through an older replica", () => {
 		const newer = new Store(
-			object({
+			new Schema({
 				tickets: array(object({ title: string() })),
 				settings: object({ language: string(), display: object({ font: string() }) }),
 			}),
