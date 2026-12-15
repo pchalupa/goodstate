@@ -1,4 +1,4 @@
-import { array, boolean, number, object, string } from "@goodstate/schema";
+import { array, boolean, number, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Tree } from ".";
 
 describe("Tree", () => {
-	const schema = object({
+	const schema = new Schema({
 		tickets: array(object({ title: string(), done: boolean(), points: number() })),
 		language: string(),
 	});

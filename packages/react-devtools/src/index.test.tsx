@@ -1,11 +1,11 @@
-import { object, string } from "@goodstate/schema";
+import { Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { act, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Devtools } from "./index";
 
-const schema = object({ language: string() });
+const schema = new Schema({ language: string() });
 
 describe("Devtools", () => {
 	it("renders nothing outside development", async () => {

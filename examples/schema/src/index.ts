@@ -1,4 +1,4 @@
-import { array, enumeration, type InferStateType, number, object, string } from "@goodstate/schema";
+import { array, enumeration, type InferStateType, number, object, Schema, string } from "@goodstate/schema";
 
 export type Status = InferStateType<typeof status>;
 
@@ -76,7 +76,7 @@ const board = object({
 	.entitle("board")
 	.describe("A board and the tickets on it.");
 
-export const schema = object({
+export const schema = new Schema({
 	users: array(user).describe("List of users"),
 	boards: array(board).describe("List of boards"),
 	language,

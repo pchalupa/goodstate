@@ -1,4 +1,4 @@
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
@@ -9,7 +9,7 @@ import { RedisMessageError } from "./errors/redis-message-error";
 import type { RedisClient } from "./redis-client";
 import { RedisConnector } from "./redis-connector";
 
-const schema = object({ tickets: array(object({ title: string() })), language: string() });
+const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
 const engines: SyncEngine[] = [];
 

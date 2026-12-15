@@ -1,4 +1,4 @@
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LocalStorageConnector } from "./local-storage-connector";
 
-const schema = object({ tickets: array(object({ title: string() })), language: string() });
+const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
 const engines: SyncEngine[] = [];
 
