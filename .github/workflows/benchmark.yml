@@ -16,6 +16,7 @@ jobs:
         with:
           node-version: 26.11.1
           cache: "pnpm"
+      - uses: pchalupa/install-safe-chain-action@v1
       - run: pnpm install
       - uses: CodSpeedHQ/action@v5
         env:
