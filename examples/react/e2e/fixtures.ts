@@ -180,13 +180,11 @@ export async function setOnline(page: Page, online: boolean) {
 export async function setSyncing(page: Page, syncing: boolean) {
 	if (syncing) {
 		await page.unroute("http://localhost:3002/**");
+	} else {
+		await page.route("http://localhost:3002/**", (route) => route.abort());
 
-		return;
+		for (const socket of connections.get(page.context()) ?? []) socket.end();
 	}
-
-	await page.route("http://localhost:3002/**", (route) => route.abort());
-
-	for (const socket of connections.get(page.context()) ?? []) socket.end();
 }
 
 /** Creates an account with a new passkey. */
