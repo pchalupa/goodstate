@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 26
           cache: "pnpm"
+      - uses: pchalupa/install-safe-chain-action@v1
       - run: pnpm install
       - run: pnpm --filter "./packages/*" build
       - uses: changesets/action@v2
