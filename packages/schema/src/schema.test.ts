@@ -218,10 +218,10 @@ describe("fromJSONSchema", () => {
 	});
 
 	it.each([
-		{ name: "null", document: null, message: "Expected a JSON Schema object" },
-		{ name: "an array", document: [], message: "Expected a JSON Schema object" },
-		{ name: "a string", document: "x", message: "Expected a JSON Schema object" },
-		{ name: "a number", document: 1, message: "Expected a JSON Schema object" },
+		{ name: "null", document: null, message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
+		{ name: "an array", document: [], message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
+		{ name: "a string", document: "x", message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
+		{ name: "a number", document: 1, message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
 		{ name: "a root title", document: root({}, { title: "x" }), message: 'Unsupported keyword "title"' },
 		{
 			name: "a root description",
@@ -237,17 +237,17 @@ describe("fromJSONSchema", () => {
 		{
 			name: "a missing $schema",
 			document: { type: "object", properties: {}, required: [] },
-			message: `Expected "$schema" to be "${JSON_SCHEMA_DIALECT}"`,
+			message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`,
 		},
 		{
 			name: "another dialect",
 			document: root({}, { $schema: "http://json-schema.org/draft-07/schema#" }),
-			message: `Expected "$schema" to be "${JSON_SCHEMA_DIALECT}"`,
+			message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`,
 		},
 		{
 			name: "a root of another type",
 			document: root({}, { type: "array" }),
-			message: 'Expected the root "type" to be "object"',
+			message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`,
 		},
 		{
 			name: "properties that aren't an object",

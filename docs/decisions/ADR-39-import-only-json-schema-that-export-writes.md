@@ -19,10 +19,9 @@ JSON Schema is much larger than what a goodstate schema can express. It has opti
 
 We will have `Schema.fromJSONSchema(document)` accept exactly the documents `schema.toJSONSchema()` can produce, and reject everything else.
 
-- Key order and the order of `required` don't matter. Anything else that export never writes is rejected: an unknown keyword, a `title` on an inline node, a root `title` or `$id`, another `$schema` dialect, a `required` list that doesn't match the properties, a `$ref` outside `#/$defs/`, a definition whose `title` isn't its key, an unused definition, and a definition that refers back to itself.
-- A rejected document throws `JSONSchemaUnsupportedError` ([`json-schema-unsupported-error.ts`](../../packages/schema/src/errors/json-schema-unsupported-error.ts)). Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read, for example `/properties/tickets/items`.
-- Every `$ref` to the same definition resolves to one node instance, so exporting the result writes that definition again.
-- On export, titled nodes move into `$defs` under their title. The `$ref` escapes the title as a JSON Pointer segment and then percent-encodes it, because a `$ref` is a URI fragment.
+- Key order and the order of `required` don't matter. Anything else that export never writes is rejected: an unknown keyword, a root `title` or `$id`, a missing or different `$schema`, a `required` list that doesn't match the properties, and any `$ref` or `$defs`.
+- A rejected document throws `JSONSchemaUnsupportedError` ([`json-schema-unsupported-error.ts`](../../packages/schema/src/errors/json-schema-unsupported-error.ts)). Its message names what it couldn't read, for example `Unsupported keyword "minLength"`. It doesn't say where in the document that is. Documents come from export, so a rejection usually means a newer version wrote something this one can't read, and the keyword is enough to tell which.
+- Export writes every node inline, with its `title` and `description` on the node itself. A title is only an annotation, so two different nodes may share one. Reusable definitions in `$defs` are left for a later version.
 
 This gives a simple guarantee: exporting, importing and exporting again produces the same document.
 
@@ -36,7 +35,7 @@ This gives a simple guarantee: exporting, importing and exporting again produces
 
 A document read back is exactly the schema that was written, and comparing two stored documents compares two real schemas.
 
-Import is useless for JSON Schema written by other tools, such as an API specification or AI tool schemas. A hand-edited document that adds anything export wouldn't write is rejected with a pointer to the problem.
+Import is useless for JSON Schema written by other tools, such as an API specification or AI tool schemas. A hand-edited document that adds anything export wouldn't write is rejected, but the error doesn't say where. A `pointer` field can be added later without breaking callers.
 
 Every new builder feature must update export and import together, or the round trip breaks. The round-trip test in [`schema.test.ts`](../../packages/schema/src/schema.test.ts) is the guard for that.
 

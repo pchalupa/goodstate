@@ -66,7 +66,7 @@ Every property is listed in `required`, and every node is written inline, with i
 
 `toJSONSchema()` throws a `ShapeUnsupportedError` when a shape isn't one of the built-in shapes.
 
-`fromJSONSchema()` reads only what a goodstate schema can express, which is exactly what `toJSONSchema()` writes. Anything else, such as `minLength`, `anyOf`, an optional property or a `$ref`, throws a `JSONSchemaUnsupportedError`. Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read:
+`fromJSONSchema()` reads only what a goodstate schema can express, which is exactly what `toJSONSchema()` writes. Anything else, such as `minLength`, `anyOf`, an optional property or a `$ref`, throws a `JSONSchemaUnsupportedError` whose message names what it couldn't read:
 
 ```ts
 import { Schema } from "@goodstate/schema";
@@ -75,6 +75,6 @@ import { JSONSchemaUnsupportedError } from "@goodstate/schema/errors/json-schema
 try {
 	Schema.fromJSONSchema(document);
 } catch (error) {
-	if (error instanceof JSONSchemaUnsupportedError) console.error(error.pointer); // "/properties/todos/items"
+	if (error instanceof JSONSchemaUnsupportedError) console.error(error.message); // Unsupported keyword "minLength"
 }
 ```
