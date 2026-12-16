@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { MobileHeader } from "@/components/mobile-header";
 import { HeaderButton } from "@/components/mobile-header/parts/header-button";
 import { PageHeader } from "@/components/page-header";
-import { LocalData } from "@/features/local-data/components/local-data";
+import { LocalData } from "@/features/backup/components/local-data";
 import { Drawer, type DrawerHandle } from "@/features/navigation/components/drawer";
 import { Identity } from "@/features/profile/components/identity";
 import { ProfileForm } from "@/features/profile/components/profile-form";
