@@ -8524,7 +8524,7 @@
               "type": "image",
               "opacity": 0.9,
               "enabled": true,
-              "url": "brand-book-assets/generated-6.png",
+              "url": "brand-book-assets/generated.png",
               "mode": "cover"
             },
             {
@@ -8958,6 +8958,621 @@
                       "fontSize": 30,
                       "fontWeight": "normal",
                       "letterSpacing": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "E2S24t",
+              "name": "Favicon Section",
+              "width": "fill_container",
+              "fill": "$suit-white",
+              "gap": 64,
+              "padding": 48,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ryqdh",
+                  "name": "Favicon Variants",
+                  "layout": "vertical",
+                  "gap": 32,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "cvZvG",
+                      "name": "Favicon Light Sizes",
+                      "gap": 40,
+                      "alignItems": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ttVJI",
+                          "name": "Light Size 128",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "QkI9H",
+                              "name": "Goodstate Favicon Light",
+                              "reusable": true,
+                              "clip": true,
+                              "width": 128,
+                              "height": 128,
+                              "fill": "$suit-white",
+                              "cornerRadius": 28.16,
+                              "stroke": "#1C130C1F",
+                              "strokeWidth": 2,
+                              "strokeAlignment": "inner",
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "GAPGJ",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 14.079999999999998,
+                                  "y": 14.079999999999998,
+                                  "width": 99.812856,
+                                  "height": 99.84,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$space",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 98.19139200000001,
+                                      "height": 99.84
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$space",
+                                      "x": 13.755456,
+                                      "y": 13.79976,
+                                      "width": 70.894512,
+                                      "height": 72.240168
+                                    },
+                                    "F9s1y": {
+                                      "x": 86.79372000000001,
+                                      "y": 43.3992,
+                                      "width": 13.019136,
+                                      "height": 13.019448
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "WfRiF",
+                              "name": "Light Size 128 Label",
+                              "fill": "$ink-muted",
+                              "content": "128 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "OqLgN",
+                          "name": "Light Size 64",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "PgjGE",
+                              "name": "Favicon Light 64",
+                              "clip": true,
+                              "width": 64,
+                              "height": 64,
+                              "fill": "$suit-white",
+                              "cornerRadius": 14.08,
+                              "stroke": "#1C130C1F",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "Gb3KA",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 7.039999999999999,
+                                  "y": 7.039999999999999,
+                                  "width": 49.906428,
+                                  "height": 49.92,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$space",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 49.095696000000004,
+                                      "height": 49.92
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$space",
+                                      "x": 6.877728,
+                                      "y": 6.89988,
+                                      "width": 35.447256,
+                                      "height": 36.120084
+                                    },
+                                    "F9s1y": {
+                                      "x": 43.396860000000004,
+                                      "y": 21.6996,
+                                      "width": 6.509568,
+                                      "height": 6.509724
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "k2agS",
+                              "name": "Light Size 64 Label",
+                              "fill": "$ink-muted",
+                              "content": "64 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "n2wbIF",
+                          "name": "Light Size 32",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "z1wKM3",
+                              "name": "Favicon Light 32",
+                              "clip": true,
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$suit-white",
+                              "cornerRadius": 7.04,
+                              "stroke": "#1C130C1F",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "x17F8X",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 3.5199999999999996,
+                                  "y": 3.5199999999999996,
+                                  "width": 24.953214,
+                                  "height": 24.96,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$space",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 24.547848000000002,
+                                      "height": 24.96
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$space",
+                                      "x": 3.438864,
+                                      "y": 3.44994,
+                                      "width": 17.723628,
+                                      "height": 18.060042
+                                    },
+                                    "F9s1y": {
+                                      "x": 21.698430000000002,
+                                      "y": 10.8498,
+                                      "width": 3.254784,
+                                      "height": 3.254862
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "et7Ft",
+                              "name": "Light Size 32 Label",
+                              "fill": "$ink-muted",
+                              "content": "32 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AQyX3",
+                          "name": "Light Size 16",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "VTZNC",
+                              "name": "Favicon Light 16",
+                              "clip": true,
+                              "width": 16,
+                              "height": 16,
+                              "fill": "$suit-white",
+                              "cornerRadius": 3.52,
+                              "stroke": "#1C130C1F",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "PEccv",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 1.7599999999999998,
+                                  "y": 1.7599999999999998,
+                                  "width": 12.476607,
+                                  "height": 12.48,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$space",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 12.273924000000001,
+                                      "height": 12.48
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$space",
+                                      "x": 1.719432,
+                                      "y": 1.72497,
+                                      "width": 8.861814,
+                                      "height": 9.030021
+                                    },
+                                    "F9s1y": {
+                                      "x": 10.849215000000001,
+                                      "y": 5.4249,
+                                      "width": 1.627392,
+                                      "height": 1.627431
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "BMMTy",
+                              "name": "Light Size 16 Label",
+                              "fill": "$ink-muted",
+                              "content": "16 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "yALP8",
+                      "name": "Favicon Dark Sizes",
+                      "gap": 40,
+                      "alignItems": "end",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "uO0eH",
+                          "name": "Dark Size 128",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "v3Baic",
+                              "name": "Goodstate Favicon Dark",
+                              "reusable": true,
+                              "clip": true,
+                              "width": 128,
+                              "height": 128,
+                              "fill": "$space",
+                              "cornerRadius": 28.16,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "m6Waa",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 14.079999999999998,
+                                  "y": 14.079999999999998,
+                                  "width": 99.812856,
+                                  "height": 99.84,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$suit-white",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 98.19139200000001,
+                                      "height": 99.84
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$suit-white",
+                                      "x": 13.755456,
+                                      "y": 13.79976,
+                                      "width": 70.894512,
+                                      "height": 72.240168
+                                    },
+                                    "F9s1y": {
+                                      "x": 86.79372000000001,
+                                      "y": 43.3992,
+                                      "width": 13.019136,
+                                      "height": 13.019448
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ylCQQ",
+                              "name": "Dark Size 128 Label",
+                              "fill": "$ink-muted",
+                              "content": "128 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "uJ7jn",
+                          "name": "Dark Size 64",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "fKKk9",
+                              "name": "Favicon Dark 64",
+                              "clip": true,
+                              "width": 64,
+                              "height": 64,
+                              "fill": "$space",
+                              "cornerRadius": 14.08,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "nYQVb",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 7.039999999999999,
+                                  "y": 7.039999999999999,
+                                  "width": 49.906428,
+                                  "height": 49.92,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$suit-white",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 49.095696000000004,
+                                      "height": 49.92
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$suit-white",
+                                      "x": 6.877728,
+                                      "y": 6.89988,
+                                      "width": 35.447256,
+                                      "height": 36.120084
+                                    },
+                                    "F9s1y": {
+                                      "x": 43.396860000000004,
+                                      "y": 21.6996,
+                                      "width": 6.509568,
+                                      "height": 6.509724
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "NvY0F",
+                              "name": "Dark Size 64 Label",
+                              "fill": "$ink-muted",
+                              "content": "64 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "voNN0",
+                          "name": "Dark Size 32",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "pa8wx",
+                              "name": "Favicon Dark 32",
+                              "clip": true,
+                              "width": 32,
+                              "height": 32,
+                              "fill": "$space",
+                              "cornerRadius": 7.04,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "DvbUq",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 3.5199999999999996,
+                                  "y": 3.5199999999999996,
+                                  "width": 24.953214,
+                                  "height": 24.96,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$suit-white",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 24.547848000000002,
+                                      "height": 24.96
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$suit-white",
+                                      "x": 3.438864,
+                                      "y": 3.44994,
+                                      "width": 17.723628,
+                                      "height": 18.060042
+                                    },
+                                    "F9s1y": {
+                                      "x": 21.698430000000002,
+                                      "y": 10.8498,
+                                      "width": 3.254784,
+                                      "height": 3.254862
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "eji7X",
+                              "name": "Dark Size 32 Label",
+                              "fill": "$ink-muted",
+                              "content": "32 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ETtp6",
+                          "name": "Dark Size 16",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "X41DTn",
+                              "name": "Favicon Dark 16",
+                              "clip": true,
+                              "width": 16,
+                              "height": 16,
+                              "fill": "$space",
+                              "cornerRadius": 3.52,
+                              "layout": "none",
+                              "children": [
+                                {
+                                  "id": "HXtAa",
+                                  "type": "ref",
+                                  "ref": "M67um",
+                                  "name": "Favicon Mark",
+                                  "x": 1.7599999999999998,
+                                  "y": 1.7599999999999998,
+                                  "width": 12.476607,
+                                  "height": 12.48,
+                                  "descendants": {
+                                    "D19Iu": {
+                                      "fill": "$suit-white",
+                                      "x": 0,
+                                      "y": 0,
+                                      "width": 12.273924000000001,
+                                      "height": 12.48
+                                    },
+                                    "hCo3K": {
+                                      "fill": "$suit-white",
+                                      "x": 1.719432,
+                                      "y": 1.72497,
+                                      "width": 8.861814,
+                                      "height": 9.030021
+                                    },
+                                    "F9s1y": {
+                                      "x": 10.849215000000001,
+                                      "y": 5.4249,
+                                      "width": 1.627392,
+                                      "height": 1.627431
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "xzkq7",
+                              "name": "Dark Size 16 Label",
+                              "fill": "$ink-muted",
+                              "content": "16 PX",
+                              "fontFamily": "IBM Plex Mono",
+                              "fontSize": 12,
+                              "fontWeight": "normal",
+                              "letterSpacing": 1.5
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "tQAbr",
+                  "name": "Favicon Notes",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Azhhq",
+                      "name": "Favicon Kicker",
+                      "fill": "$suit-orange",
+                      "content": "FAVICON",
+                      "fontFamily": "IBM Plex Mono",
+                      "fontSize": 13,
+                      "fontWeight": "normal",
+                      "letterSpacing": 1.5
+                    },
+                    {
+                      "type": "text",
+                      "id": "o3JEV",
+                      "name": "Favicon Body",
+                      "fill": "$ink-muted",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "The full mark, orbit included, on a rounded tile. Use the light tile on dark browser chrome and the dark tile on light chrome, or serve both through prefers-color-scheme.",
+                      "lineHeight": 1.45,
+                      "fontFamily": "IBM Plex Sans",
+                      "fontSize": 17,
+                      "fontWeight": "normal"
                     }
                   ]
                 }

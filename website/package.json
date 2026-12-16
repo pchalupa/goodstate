@@ -9,10 +9,10 @@
 		"deploy": "wrangler deploy"
 	},
 	"devDependencies": {
-		"@astrojs/starlight": "catalog:",
-		"@fontsource-variable/ibm-plex-sans": "catalog:",
-		"@fontsource/ibm-plex-mono": "catalog:",
-		"@fontsource/michroma": "catalog:",
+		"@astrojs/starlight": "^0.43.1",
+		"@fontsource-variable/ibm-plex-sans": "^5.3.1",
+		"@fontsource/ibm-plex-mono": "^5.3.2",
+		"@fontsource/michroma": "^5.3.1",
 		"@goodstate/backup": "workspace:^",
 		"astro": "catalog:",
 		"wrangler": "catalog:"

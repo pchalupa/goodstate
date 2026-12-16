@@ -11,13 +11,21 @@
 			"description": "Identifies this file as a backup and names its format version. Importers compare it as a string and never fetch it. Any change to the wrapper or to the entity encoding gets a new URL.",
 			"const": "https://goodstate.dev/schemas/backup/v1.json"
 		},
-		"creator": {
-			"description": "The app the data was made in, as the app named itself when it exported. Left out when the app gave none. For people and agents; importers ignore it.",
-			"$ref": "#/$defs/software"
-		},
 		"producer": {
 			"description": "The package and version that wrote this file. For people and agents; importers ignore it.",
-			"$ref": "#/$defs/software"
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["name", "version"],
+			"properties": {
+				"name": {
+					"description": "The name of the package.",
+					"type": "string"
+				},
+				"version": {
+					"description": "The version of the package.",
+					"type": "string"
+				}
+			}
 		},
 		"produced": {
 			"description": "When the producer wrote the file, as an ISO 8601 UTC time. It says when the file was written, not how fresh the data is; the timestamps in `content` show that. Importers ignore it.",
@@ -35,22 +43,6 @@
 		}
 	},
 	"$defs": {
-		"software": {
-			"description": "A program and its version.",
-			"type": "object",
-			"additionalProperties": false,
-			"required": ["name", "version"],
-			"properties": {
-				"name": {
-					"description": "The name of the app or package.",
-					"type": "string"
-				},
-				"version": {
-					"description": "The version of the app or package.",
-					"type": "string"
-				}
-			}
-		},
 		"entity": {
 			"description": "An encoded value, written as `{ key, data, metadata }`. `metadata.kind` tells which kind it is and what `data` and the rest of `metadata` hold.",
 			"oneOf": [{ "$ref": "#/$defs/lwwRegister" }, { "$ref": "#/$defs/gMap" }, { "$ref": "#/$defs/rga" }]

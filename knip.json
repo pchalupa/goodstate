@@ -1,6 +1,14 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"workspaces": {
+		"website": {
+			"ignoreDependencies": [
+				"@goodstate/backup",
+				"@fontsource-variable/ibm-plex-sans",
+				"@fontsource/ibm-plex-mono",
+				"@fontsource/michroma"
+			]
+		},
 		"packages/build-config": {
 			"ignoreDependencies": ["babel-plugin-react-compiler"]
 		}

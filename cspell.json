@@ -53,8 +53,7 @@
 		"wayfinder",
 		"fontsource",
 		"Michroma",
-		"wght",
-		"wordmark"
+		"wght"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}"],
 	"useGitignore": true
