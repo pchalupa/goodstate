@@ -17,9 +17,8 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	}
 
 	/**
-	 * Exports a JSON Schema 2020-12 document. Titled schemas move into `$defs`.
+	 * Exports a JSON Schema 2020-12 document.
 	 *
-	 * @throws {SchemaTitleConflictError} When two different schemas share a title.
 	 * @throws {ShapeUnsupportedError} When a shape isn't one of the built-in shapes.
 	 *
 	 * @example

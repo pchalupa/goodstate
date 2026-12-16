@@ -31,7 +31,6 @@
 		"./enumeration-shape": "./src/enumeration-shape.ts",
 		"./errors/json-schema-unsupported-error": "./src/errors/json-schema-unsupported-error.ts",
 		"./errors/schema-error": "./src/errors/schema-error.ts",
-		"./errors/schema-title-conflict-error": "./src/errors/schema-title-conflict-error.ts",
 		"./errors/shape-unsupported-error": "./src/errors/shape-unsupported-error.ts",
 		"./number-shape": "./src/number-shape.ts",
 		"./object-shape": "./src/object-shape.ts",
@@ -48,7 +47,6 @@
 			"./enumeration-shape": "./dist/enumeration-shape.js",
 			"./errors/json-schema-unsupported-error": "./dist/errors/json-schema-unsupported-error.js",
 			"./errors/schema-error": "./dist/errors/schema-error.js",
-			"./errors/schema-title-conflict-error": "./dist/errors/schema-title-conflict-error.js",
 			"./errors/shape-unsupported-error": "./dist/errors/shape-unsupported-error.js",
 			"./number-shape": "./dist/number-shape.js",
 			"./object-shape": "./dist/object-shape.js",
@@ -63,6 +61,9 @@
 		"ts:check": "tsc --noEmit",
 		"test": "vitest run",
 		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^"
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",

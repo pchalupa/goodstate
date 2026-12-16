@@ -4,12 +4,10 @@ export interface JSONSchemaDocument {
 	type: "object";
 	properties: Record<string, JSONSchemaNode>;
 	required: string[];
-	$defs?: Record<string, JSONSchemaNode>;
 }
 
 /** A JSON Schema node in the subset goodstate exports. */
 export type JSONSchemaNode =
-	| { $ref: string }
 	| (JSONSchemaAnnotations & { type: "string"; enum?: string[] })
 	| (JSONSchemaAnnotations & { type: "number" })
 	| (JSONSchemaAnnotations & { type: "boolean" })
