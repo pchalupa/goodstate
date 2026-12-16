@@ -7,6 +7,7 @@ export default defineConfig({
 		starlight({
 			title: "goodstate",
 			social: [{ icon: "github", label: "GitHub", href: "https://github.com/pchalupa/goodstate" }],
+			customCss: ["./src/styles/theme.css"],
 		}),
 	],
 });

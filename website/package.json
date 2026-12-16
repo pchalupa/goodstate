@@ -1,0 +1,20 @@
+{
+	"name": "website",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro build && wrangler dev",
+		"deploy": "wrangler deploy"
+	},
+	"devDependencies": {
+		"@astrojs/starlight": "catalog:",
+		"@fontsource-variable/ibm-plex-sans": "catalog:",
+		"@fontsource/ibm-plex-mono": "catalog:",
+		"@fontsource/michroma": "catalog:",
+		"@goodstate/backup": "workspace:^",
+		"astro": "catalog:",
+		"wrangler": "catalog:"
+	}
+}
