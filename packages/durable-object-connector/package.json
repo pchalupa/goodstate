@@ -26,6 +26,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/durable-object-connector.ts",
 		"./tests/memory-storage": "./tests/memory-storage.ts",

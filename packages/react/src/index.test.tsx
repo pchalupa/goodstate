@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { array, type InferStateType, object, string } from "@goodstate/schema";
+import { array, type Infer, object, Schema, string } from "@goodstate/schema";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { startTransition, Suspense, useState, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
@@ -7,12 +7,12 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { createStore } from "./index";
 
-const schema = object({
+const schema = new Schema({
 	tickets: array(object({ id: string(), title: string(), status: string() })),
 	language: string(),
 });
 
-type Data = InferStateType<typeof schema>;
+type Data = Infer<typeof schema>;
 
 const setup = () => {
 	const result = createStore(schema);

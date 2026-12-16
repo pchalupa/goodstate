@@ -24,6 +24,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/time.ts",
 		"./errors/counter-overflow-error": "./src/errors/counter-overflow-error.ts",

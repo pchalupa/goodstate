@@ -26,6 +26,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/redis-connector.ts",
 		"./errors/redis-connector-error": "./src/errors/redis-connector-error.ts",

@@ -23,11 +23,14 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		"./assert-array": "./src/assert-array.ts",
 		"./assert-object": "./src/assert-object.ts",
 		"./assert-plain-object": "./src/assert-plain-object.ts",
 		"./assert-string": "./src/assert-string.ts",
+		"./errors/assertion-failed-error": "./src/errors/assertion-failed-error.ts",
+		"./errors/guard-error": "./src/errors/guard-error.ts",
 		"./is-array": "./src/is-array.ts",
 		"./is-object": "./src/is-object.ts",
 		"./is-plain-object": "./src/is-plain-object.ts",
@@ -40,6 +43,8 @@
 			"./assert-object": "./dist/assert-object.js",
 			"./assert-plain-object": "./dist/assert-plain-object.js",
 			"./assert-string": "./dist/assert-string.js",
+			"./errors/assertion-failed-error": "./dist/errors/assertion-failed-error.js",
+			"./errors/guard-error": "./dist/errors/guard-error.js",
 			"./is-array": "./dist/is-array.js",
 			"./is-object": "./dist/is-object.js",
 			"./is-plain-object": "./dist/is-plain-object.js",

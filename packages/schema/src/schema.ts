@@ -1,37 +1,46 @@
-export type InferStateType<FromSchema> = FromSchema extends Schema<infer Type> ? Type : never;
+import { ExportConverter } from "./json-schema/export-converter";
+import { ImportConverter } from "./json-schema/import-converter";
+import type { JSONSchemaDocument } from "./json-schema/json-schema-document";
+import type { Shape } from "./shape";
 
-/** Describes the shape of data. */
-export abstract class Schema<Type = unknown> {
-	declare protected readonly inferredType: Type;
-	public abstract readonly type: "string" | "number" | "boolean" | "enumeration" | "object" | "array";
-	declare public title?: string;
-	declare public description?: string;
+/**
+ * Describes the root of a store's state. Each property is a root the store persists and syncs on its own.
+ *
+ * @example
+ * const schema = new Schema({ language: enumeration("en", "cs"), tickets: array(object({ title: string() })) });
+ */
+export class Schema<Properties extends Record<string, Shape> = Record<string, Shape>> {
+	public readonly properties: Properties;
 
-	/**
-	 * Sets a short name.
-	 *
-	 * @example
-	 * const comment = object({ author: string(), body: string() }).entitle("Ticket comment");
-	 */
-	public entitle(title: string): this {
-		this.title = title;
-
-		return this;
+	constructor(properties: Properties) {
+		this.properties = properties;
 	}
 
 	/**
-	 * Sets a longer explanation.
+	 * Exports a JSON Schema 2020-12 document.
+	 *
+	 * @throws {ShapeUnsupportedError} When a shape isn't one of the built-in shapes.
 	 *
 	 * @example
-	 * const assignee = string().describe("User id of the assignee.");
+	 * await writeFile("schema.json", JSON.stringify(schema.toJSONSchema()));
 	 */
-	public describe(description: string): this {
-		this.description = description;
-
-		return this;
+	public toJSONSchema(): JSONSchemaDocument {
+		return ExportConverter.export(this.properties);
 	}
 
-	public static is(schema: unknown): schema is Schema {
-		return schema instanceof Schema;
+	/**
+	 * Builds a schema from a document `toJSONSchema` could have produced.
+	 *
+	 * @throws {JSONSchemaUnsupportedError} When the document uses anything a schema can't express.
+	 *
+	 * @example
+	 * const schema = Schema.fromJSONSchema(JSON.parse(await readFile("schema.json", "utf8")));
+	 */
+	public static fromJSONSchema(document: unknown): Schema {
+		return new Schema(ImportConverter.import(document));
+	}
+
+	public static is(value: unknown): value is Schema {
+		return value instanceof Schema;
 	}
 }

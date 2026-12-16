@@ -23,6 +23,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/delegatable.ts",
 		"./observable": "./src/observable.ts",

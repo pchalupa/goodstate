@@ -14,9 +14,9 @@ npm install @goodstate/react @goodstate/schema
 
 ```tsx
 import { createStore } from "@goodstate/react";
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 
-const schema = object({ todos: array(object({ id: string(), title: string() })) });
+const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
 
 export const { store, useQuery, useMutation } = createStore(schema);
 

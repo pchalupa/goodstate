@@ -23,6 +23,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/store.ts",
 		"./errors/schema-unsupported-error": "./src/errors/schema-unsupported-error.ts",

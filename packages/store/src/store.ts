@@ -3,8 +3,7 @@ import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
-import type { InferStateType, Schema } from "@goodstate/schema";
-import type { ObjectSchema } from "@goodstate/schema/object-schema";
+import type { Infer, Schema } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 
 import { createProjector } from "./projections/create-projector";
@@ -21,7 +20,7 @@ type ReadonlyData<Value> = {
  * State container
  *
  * @example
- * const store = new Store(object({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) }));
+ * const store = new Store(new Schema({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) }));
  *
  * store.mutate((state) => {
  * 	state.language = "cs";
@@ -30,7 +29,7 @@ type ReadonlyData<Value> = {
  *
  * store.query((state) => state.tags.length); // 1
  */
-export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = ObjectSchema<Record<string, Schema>>> {
+export class Store<StateSchema extends Schema = Schema> {
 	private codec = new Codec();
 	private changes = new Observable<[Readonly<Record<string, Encoded>>]>();
 	private reconciler: MapReconciler;
@@ -52,10 +51,10 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	 * const language = store.query((state) => state.language);
 	 * const urgent = store.query((state) => state.tags.filter((tag) => tag.name === "urgent"));
 	 */
-	public query<Result>(selector: (state: ReadonlyData<InferStateType<StateSchema>>) => Result): Result {
+	public query<Result>(selector: (state: ReadonlyData<Infer<StateSchema>>) => Result): Result {
 		// TODO: Avoid type cast
 		// oxlint-disable-next-line typescript/consistent-type-assertions
-		const state = this.projector.read(this.root) as ReadonlyData<InferStateType<StateSchema>>;
+		const state = this.projector.read(this.root) as ReadonlyData<Infer<StateSchema>>;
 
 		return selector(state);
 	}
@@ -68,11 +67,11 @@ export class Store<StateSchema extends ObjectSchema<Record<string, Schema>> = Ob
 	 * 	state.tags = state.tags.filter((tag) => tag.name !== "urgent");
 	 * });
 	 */
-	public mutate(recipe: (draft: InferStateType<StateSchema>) => void): void {
+	public mutate(recipe: (draft: Infer<StateSchema>) => void): void {
 		const draft = new Draft(this.root, this.projector);
 
 		// oxlint-disable-next-line typescript/consistent-type-assertions todo: fix this type casting
-		recipe(draft.value as InferStateType<StateSchema>);
+		recipe(draft.value as Infer<StateSchema>);
 
 		this.commit(() =>
 			this.reconciler.reconcile(this.root, draft.value, {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { assertString } from "./assert-string";
+import { AssertionFailedError } from "./errors/assertion-failed-error";
 
 describe("assertString", () => {
 	it("accepts a string", () => {
@@ -8,6 +9,7 @@ describe("assertString", () => {
 	});
 
 	it("rejects a number", () => {
+		expect(() => assertString(1)).toThrow(AssertionFailedError);
 		expect(() => assertString(1)).toThrow("Expected a string.");
 	});
 

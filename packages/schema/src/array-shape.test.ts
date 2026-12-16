@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { string } from ".";
-import { ArraySchema } from "./array-schema";
+import { ArrayShape } from "./array-shape";
 
-describe("ArraySchema", () => {
+describe("ArrayShape", () => {
 	it("exposes its items", () => {
 		const items = string();
-		const arraySchema = new ArraySchema(items);
+		const arraySchema = new ArrayShape(items);
 
 		expect(arraySchema.items).toBe(items);
 	});
