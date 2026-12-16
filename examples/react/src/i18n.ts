@@ -121,8 +121,8 @@ const resources = {
 			dragOutside: "{{title}} is not over a column.",
 			dragEnd: "Dropped {{title}} at position {{position}} of {{count}} in {{column}}.",
 			dragCancel: "Moving {{title}} was cancelled.",
-			localData: "Data on this device",
-			localDataBody:
+			backup: "Data on this device",
+			backupBody:
 				"Your boards are stored in this browser. Export a copy to back them up, or import one to merge it with what's here; the newer edit of each item wins.",
 			storagePersisted: "The browser keeps this data until you delete it.",
 			storageBestEffort: "The browser may clear this data when the device runs low on space.",
@@ -243,8 +243,8 @@ const resources = {
 			dragOutside: "{{title}} není nad žádným sloupcem.",
 			dragEnd: "Položeno: {{title}} na pozici {{position}} z {{count}} ve sloupci {{column}}.",
 			dragCancel: "Přesun úkolu {{title}} byl zrušen.",
-			localData: "Data v tomto zařízení",
-			localDataBody:
+			backup: "Data v tomto zařízení",
+			backupBody:
 				"Vaše nástěnky jsou uložené v tomto prohlížeči. Exportujte si kopii jako zálohu, nebo importujte kopii a slučte ji s tím, co tu je; u každé položky platí novější úprava.",
 			storagePersisted: "Prohlížeč tato data uchová, dokud je nesmažete.",
 			storageBestEffort: "Prohlížeč může tato data smazat, když v zařízení dochází místo.",

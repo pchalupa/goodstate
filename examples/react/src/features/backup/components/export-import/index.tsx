@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { store } from "@/store";
 
 /** Renders the Export copy and Import copy actions with the outcome of the last import. */
-export const LocalCopy = () => {
+export const ExportImport = () => {
 	const { t } = useTranslation();
 	const [imported, setImported] = useState<"succeeded" | "mismatched" | "failed">();
 	const fileInput = useRef<HTMLInputElement>(null);

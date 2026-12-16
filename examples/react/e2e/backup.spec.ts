@@ -1,6 +1,6 @@
 import { createBoard, expect, setSyncing, test } from "./fixtures";
 
-test.describe("LocalData", () => {
+test.describe("Backup", () => {
 	test("should merge a copy exported on one device into another that doesn't sync", async ({ page, openDevice }) => {
 		const phone = await openDevice({ passkeysFrom: page, signedIn: true });
 
