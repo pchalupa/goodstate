@@ -75,7 +75,7 @@ describe("format schema v1", () => {
 		const store = new Store(createStore().schema);
 
 		file.content.language.metadata.timestamp = timestamp;
-		Backup.merge(store, JSON.stringify(file));
+		Backup.import(store, JSON.stringify(file));
 
 		const exported = JSON.parse(Backup.export(store));
 
