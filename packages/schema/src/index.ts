@@ -6,8 +6,6 @@ import { ObjectShape } from "./object-shape";
 import type { Shape } from "./shape";
 import { StringShape } from "./string-shape";
 
-export type { JSONSchemaDocument, JSONSchemaNode } from "./json-schema-document";
-
 export { Schema } from "./schema";
 
 export type { Infer, Shape } from "./shape";

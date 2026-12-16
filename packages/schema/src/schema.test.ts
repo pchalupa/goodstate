@@ -5,13 +5,13 @@ import { JSONSchemaUnsupportedError } from "./errors/json-schema-unsupported-err
 import { SchemaTitleConflictError } from "./errors/schema-title-conflict-error";
 import { ShapeUnsupportedError } from "./errors/shape-unsupported-error";
 import { array, boolean, enumeration, number, object, Schema, string } from "./index";
-import { DIALECT } from "./json-schema-document";
+import { JSONSchemaConverter } from "./json-schema/json-schema-converter";
 import { ObjectShape } from "./object-shape";
 import { type Infer, Shape } from "./shape";
 import type { StringShape } from "./string-shape";
 
 const root = (properties: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
-	$schema: DIALECT,
+	$schema: JSONSchemaConverter.dialect,
 	type: "object",
 	properties,
 	required: Object.keys(properties),
@@ -99,7 +99,7 @@ describe("toJSONSchema", () => {
 		});
 
 		expect(schema.toJSONSchema()).toStrictEqual({
-			$schema: DIALECT,
+			$schema: JSONSchemaConverter.dialect,
 			type: "object",
 			properties: {
 				title: { type: "string" },
@@ -125,7 +125,7 @@ describe("toJSONSchema", () => {
 		const schema = new Schema({ owner: user, tickets: array(ticket) });
 
 		expect(schema.toJSONSchema()).toStrictEqual({
-			$schema: DIALECT,
+			$schema: JSONSchemaConverter.dialect,
 			type: "object",
 			properties: {
 				owner: { $ref: "#/$defs/user" },
@@ -188,7 +188,7 @@ describe("toJSONSchema", () => {
 
 	it("exports an empty root", () => {
 		expect(new Schema({}).toJSONSchema()).toStrictEqual({
-			$schema: DIALECT,
+			$schema: JSONSchemaConverter.dialect,
 			type: "object",
 			properties: {},
 			required: [],
@@ -220,11 +220,11 @@ describe("fromJSONSchema", () => {
 				a: { type: "string" },
 			},
 			type: "object",
-			$schema: DIALECT,
+			$schema: JSONSchemaConverter.dialect,
 		};
 
 		expect(Schema.fromJSONSchema(shuffled).toJSONSchema()).toStrictEqual({
-			$schema: DIALECT,
+			$schema: JSONSchemaConverter.dialect,
 			type: "object",
 			properties: {
 				b: { type: "object", properties: { d: { type: "number" }, c: { type: "number" } }, required: ["d", "c"] },

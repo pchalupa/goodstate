@@ -1,6 +1,6 @@
-import type { JSONSchemaDocument } from "./json-schema-document";
-import { JSONSchemaExporter } from "./json-schema-exporter";
-import { JSONSchemaImporter } from "./json-schema-importer";
+import { ExportConverter } from "./json-schema/export-converter";
+import { ImportConverter } from "./json-schema/import-converter";
+import type { JSONSchemaDocument } from "./json-schema/json-schema-document";
 import type { Shape } from "./shape";
 
 /**
@@ -26,7 +26,7 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	 * await writeFile("schema.json", JSON.stringify(schema.toJSONSchema()));
 	 */
 	public toJSONSchema(): JSONSchemaDocument {
-		return JSONSchemaExporter.export(this.properties);
+		return ExportConverter.export(this.properties);
 	}
 
 	/**
@@ -38,7 +38,7 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	 * const schema = Schema.fromJSONSchema(JSON.parse(await readFile("schema.json", "utf8")));
 	 */
 	public static fromJSONSchema(document: unknown): Schema {
-		return new Schema(JSONSchemaImporter.import(document));
+		return new Schema(ImportConverter.import(document));
 	}
 
 	public static is(value: unknown): value is Schema {
