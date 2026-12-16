@@ -58,7 +58,12 @@ test.describe("Backup", () => {
 			$schema: "https://goodstate.dev/schemas/backup/v1.json",
 			producer: { name: "@goodstate/backup", version: "0.0.0" },
 			produced: "2026-12-15T00:00:00.000Z",
-			schema: { $schema: "https://json-schema.org/draft/2020-12/schema", type: "object", properties: {}, required: [] },
+			schema: {
+				$schema: "https://json-schema.org/draft/2020-12/schema",
+				type: "object",
+				properties: { unknownField: { type: "string" } },
+				required: ["unknownField"],
+			},
 			content: {},
 		};
 
