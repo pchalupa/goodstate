@@ -1,4 +1,4 @@
-import { object, string } from "@goodstate/schema";
+import { Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useStore } from "./use-store";
 
 describe("useStore", () => {
-	const schema = object({ language: string() });
+	const schema = new Schema({ language: string() });
 
 	it("unsubscribes on unmount", () => {
 		const store = new Store(schema);

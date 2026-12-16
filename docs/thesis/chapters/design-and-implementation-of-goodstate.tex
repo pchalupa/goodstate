@@ -18,7 +18,7 @@ A Goodstate \emph{store} holds the local replica and uses the application's sche
 The following simplified schema defines the allowed values for each ticket's status and priority:
 
 \begin{typescript}
-import { array, enumeration, object, string } from "@goodstate/schema";
+import { array, enumeration, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 
 const ticket = object({
@@ -28,7 +28,7 @@ const ticket = object({
   priority: enumeration("low", "medium", "high"),
 });
 const board = object({ id: string(), tickets: array(ticket) });
-const schema = object({ boards: array(board) });
+const schema = new Schema({ boards: array(board) });
 const store = new Store(schema);
 \end{typescript}
 

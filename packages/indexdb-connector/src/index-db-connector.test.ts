@@ -1,5 +1,5 @@
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
@@ -10,7 +10,7 @@ import { IndexDbUninitializedError } from "./errors/index-db-uninitialized-error
 import { IndexDb } from "./index-db";
 import { IndexDbConnector } from "./index-db-connector";
 
-const schema = object({ tickets: array(object({ title: string() })), language: string() });
+const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 const roots = Object.keys(schema.properties);
 const entry = { key: "language", data: "cs", metadata: { kind: "register" } };
 

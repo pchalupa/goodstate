@@ -1,4 +1,4 @@
-import { object, string } from "@goodstate/schema";
+import { Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { fireEvent, render, within } from "@testing-library/react";
 import { StrictMode } from "react";
@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import Devtools from "./devtools";
 
 describe("Devtools", () => {
-	const schema = object({ language: string() });
+	const schema = new Schema({ language: string() });
 
 	const devtools = () => {
 		const container = document.querySelector("[data-goodstate-devtools]")?.shadowRoot?.querySelector("[data-devtools]");

@@ -1,9 +1,9 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { enumeration } from ".";
-import type { InferStateType } from "./schema";
+import type { Infer } from "./shape";
 
-describe("EnumerationSchema", () => {
+describe("EnumerationShape", () => {
 	it("exposes its literals", () => {
 		const enumerationSchema = enumeration("todo", "in-progress", "done");
 
@@ -13,7 +13,7 @@ describe("EnumerationSchema", () => {
 	it("infers a union of its literals", () => {
 		const enumerationSchema = enumeration("todo", "in-progress", "done");
 
-		expectTypeOf<InferStateType<typeof enumerationSchema>>().toEqualTypeOf<"todo" | "in-progress" | "done">();
+		expectTypeOf<Infer<typeof enumerationSchema>>().toEqualTypeOf<"todo" | "in-progress" | "done">();
 	});
 
 	it("requires at least one value", () => {

@@ -1,13 +1,13 @@
 import { getHeapStatistics } from "node:v8";
 
-import { array, boolean, object, string } from "@goodstate/schema";
+import { array, boolean, object, Schema, string } from "@goodstate/schema";
 import { describe, expect, it } from "vitest";
 
 import { Store } from "./store";
 
 describe("Memory", () => {
 	function populate() {
-		const store = new Store(object({ tickets: array(object({ title: string(), done: boolean() })) }));
+		const store = new Store(new Schema({ tickets: array(object({ title: string(), done: boolean() })) }));
 
 		store.mutate((draft) => {
 			draft.tickets = Array.from({ length: 1_000 }, (_, index) => ({ title: `Ticket ${index}`, done: false }));

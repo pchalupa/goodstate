@@ -1,6 +1,6 @@
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { Observable } from "@goodstate/observable/observable";
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,7 @@ import { SyncEngineNotConnectedError } from "./errors/sync-engine-not-connected-
 import type { Replica } from "./replica";
 import { SyncEngine } from "./sync-engine";
 
-const schema = object({ tickets: array(object({ title: string() })), language: string() });
+const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
 /** Delivers its initial state on open and records every batch it sends. */
 class MemoryConnector implements Connector {

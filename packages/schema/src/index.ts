@@ -1,12 +1,14 @@
-import { ArraySchema } from "./array-schema";
-import { BooleanSchema } from "./boolean-schema";
-import { EnumerationSchema } from "./enumeration-schema";
-import { NumberSchema } from "./number-schema";
-import { ObjectSchema } from "./object-schema";
-import type { Schema } from "./schema";
-import { StringSchema } from "./string-schema";
+import { ArrayShape } from "./array-shape";
+import { BooleanShape } from "./boolean-shape";
+import { EnumerationShape } from "./enumeration-shape";
+import { NumberShape } from "./number-shape";
+import { ObjectShape } from "./object-shape";
+import type { Shape } from "./shape";
+import { StringShape } from "./string-shape";
 
-export type { InferStateType, Schema } from "./schema";
+export { Schema } from "./schema";
+
+export type { Infer, Shape } from "./shape";
 
 /**
  * Describes a string.
@@ -14,8 +16,8 @@ export type { InferStateType, Schema } from "./schema";
  * @example
  * const title = string().describe("Ticket title.");
  */
-export function string(): StringSchema {
-	return new StringSchema();
+export function string(): StringShape {
+	return new StringShape();
 }
 
 /**
@@ -24,8 +26,8 @@ export function string(): StringSchema {
  * @example
  * const algorithm = number().describe("COSE algorithm identifier.");
  */
-export function number(): NumberSchema {
-	return new NumberSchema();
+export function number(): NumberShape {
+	return new NumberShape();
 }
 
 /**
@@ -34,8 +36,8 @@ export function number(): NumberSchema {
  * @example
  * const archived = boolean().describe("Hidden from the board when true.");
  */
-export function boolean(): BooleanSchema {
-	return new BooleanSchema();
+export function boolean(): BooleanShape {
+	return new BooleanShape();
 }
 
 /**
@@ -46,12 +48,12 @@ export function boolean(): BooleanSchema {
  * @example
  * const status = enumeration("todo", "in-progress", "done");
  *
- * type Status = InferStateType<typeof status>; // "todo" | "in-progress" | "done"
+ * type Status = Infer<typeof status>; // "todo" | "in-progress" | "done"
  */
 export function enumeration<const Literals extends readonly [string, ...string[]]>(
 	...literals: Literals
-): EnumerationSchema<Literals> {
-	return new EnumerationSchema(literals);
+): EnumerationShape<Literals> {
+	return new EnumerationShape(literals);
 }
 
 /**
@@ -63,8 +65,8 @@ export function enumeration<const Literals extends readonly [string, ...string[]
  * 	tickets: array(object({ id: string(), title: string() })),
  * });
  */
-export function object<Properties extends Record<string, Schema>>(properties: Properties): ObjectSchema<Properties> {
-	return new ObjectSchema(properties);
+export function object<Properties extends Record<string, Shape>>(properties: Properties): ObjectShape<Properties> {
+	return new ObjectShape(properties);
 }
 
 /**
@@ -73,6 +75,6 @@ export function object<Properties extends Record<string, Schema>>(properties: Pr
  * @example
  * const tags = array(object({ name: string() }));
  */
-export function array<Item extends Schema>(items: Item): ArraySchema<Item> {
-	return new ArraySchema(items);
+export function array<Item extends Shape>(items: Item): ArrayShape<Item> {
+	return new ArrayShape(items);
 }

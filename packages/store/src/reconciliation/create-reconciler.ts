@@ -1,10 +1,10 @@
-import type { Schema } from "@goodstate/schema";
-import { ArraySchema } from "@goodstate/schema/array-schema";
-import { BooleanSchema } from "@goodstate/schema/boolean-schema";
-import { EnumerationSchema } from "@goodstate/schema/enumeration-schema";
-import { NumberSchema } from "@goodstate/schema/number-schema";
-import { ObjectSchema } from "@goodstate/schema/object-schema";
-import { StringSchema } from "@goodstate/schema/string-schema";
+import { Schema, type Shape } from "@goodstate/schema";
+import { ArrayShape } from "@goodstate/schema/array-shape";
+import { BooleanShape } from "@goodstate/schema/boolean-shape";
+import { EnumerationShape } from "@goodstate/schema/enumeration-shape";
+import { NumberShape } from "@goodstate/schema/number-shape";
+import { ObjectShape } from "@goodstate/schema/object-shape";
+import { StringShape } from "@goodstate/schema/string-shape";
 
 import { SchemaUnsupportedError } from "../errors/schema-unsupported-error";
 import { ListReconciler } from "./list-reconciler";
@@ -12,15 +12,16 @@ import { MapReconciler } from "./map-reconciler";
 import type { Reconciler } from "./reconciler";
 import { RegisterReconciler } from "./register-reconciler";
 
-/** Maps schema types to reconcilers: object to `GMap`, array to `RGA`, everything else to `LWWRegister` */
-export function createReconciler(schema: ObjectSchema<Record<string, Schema>>): MapReconciler;
-export function createReconciler(schema: ArraySchema<Schema>): ListReconciler;
+/** Maps shapes to reconcilers: object to `GMap`, array to `RGA`, everything else to `LWWRegister` */
+export function createReconciler(schema: Schema): MapReconciler;
+export function createReconciler(schema: ObjectShape<Record<string, Shape>>): MapReconciler;
+export function createReconciler(schema: ArrayShape<Shape>): ListReconciler;
 export function createReconciler(
-	schema: StringSchema | NumberSchema | BooleanSchema | EnumerationSchema<readonly [string, ...string[]]>,
+	schema: StringShape | NumberShape | BooleanShape | EnumerationShape<readonly [string, ...string[]]>,
 ): RegisterReconciler;
-export function createReconciler(schema: Schema): Reconciler;
-export function createReconciler(schema: Schema): Reconciler {
-	if (ObjectSchema.is(schema)) {
+export function createReconciler(schema: Shape): Reconciler;
+export function createReconciler(schema: Schema | Shape): Reconciler {
+	if (Schema.is(schema) || ObjectShape.is(schema)) {
 		const fields = new Map<string, Reconciler>();
 
 		for (const name in schema.properties) {
@@ -30,19 +31,19 @@ export function createReconciler(schema: Schema): Reconciler {
 		return new MapReconciler(fields);
 	}
 
-	if (ArraySchema.is(schema)) {
+	if (ArrayShape.is(schema)) {
 		const items = createReconciler(schema.items);
 
 		return new ListReconciler(items);
 	}
 
-	if (StringSchema.is(schema)) return new RegisterReconciler("");
+	if (StringShape.is(schema)) return new RegisterReconciler("");
 
-	if (NumberSchema.is(schema)) return new RegisterReconciler(0);
+	if (NumberShape.is(schema)) return new RegisterReconciler(0);
 
-	if (BooleanSchema.is(schema)) return new RegisterReconciler(false);
+	if (BooleanShape.is(schema)) return new RegisterReconciler(false);
 
-	if (EnumerationSchema.is(schema)) return new RegisterReconciler(schema.literals.at(0));
+	if (EnumerationShape.is(schema)) return new RegisterReconciler(schema.literals.at(0));
 
 	throw new SchemaUnsupportedError(schema.type);
 }

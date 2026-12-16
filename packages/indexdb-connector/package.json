@@ -24,6 +24,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/index-db-connector.ts",
 		"./errors/index-db-connector-error": "./src/errors/index-db-connector-error.ts",

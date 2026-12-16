@@ -1,5 +1,5 @@
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
-import { array, object, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SsePushError } from "./errors/sse-push-error";
 import { SseConnector } from "./sse-connector";
 
-const schema = object({ tickets: array(object({ title: string() })), language: string() });
+const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
 let sources: FakeEventSource[] = [];
 
