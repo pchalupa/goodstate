@@ -3,13 +3,13 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { JSONSchemaUnsupportedError } from "./errors/json-schema-unsupported-error";
 import { ShapeUnsupportedError } from "./errors/shape-unsupported-error";
 import { array, boolean, enumeration, number, object, Schema, string } from "./index";
-import { JSONSchemaConverter } from "./json-schema/json-schema-converter";
+import { JSON_SCHEMA_DIALECT } from "./json-schema/json-schema-document";
 import type { ObjectShape } from "./object-shape";
 import { type Infer, Shape } from "./shape";
 import type { StringShape } from "./string-shape";
 
 const root = (properties: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
-	$schema: JSONSchemaConverter.dialect,
+	$schema: JSON_SCHEMA_DIALECT,
 	type: "object",
 	properties,
 	required: Object.keys(properties),
@@ -97,7 +97,7 @@ describe("toJSONSchema", () => {
 		});
 
 		expect(schema.toJSONSchema()).toStrictEqual({
-			$schema: JSONSchemaConverter.dialect,
+			$schema: JSON_SCHEMA_DIALECT,
 			type: "object",
 			properties: {
 				title: { type: "string" },
@@ -161,7 +161,7 @@ describe("toJSONSchema", () => {
 
 	it("exports an empty root", () => {
 		expect(new Schema({}).toJSONSchema()).toStrictEqual({
-			$schema: JSONSchemaConverter.dialect,
+			$schema: JSON_SCHEMA_DIALECT,
 			type: "object",
 			properties: {},
 			required: [],
@@ -184,11 +184,11 @@ describe("fromJSONSchema", () => {
 				a: { type: "string" },
 			},
 			type: "object",
-			$schema: JSONSchemaConverter.dialect,
+			$schema: JSON_SCHEMA_DIALECT,
 		};
 
 		expect(Schema.fromJSONSchema(shuffled).toJSONSchema()).toStrictEqual({
-			$schema: JSONSchemaConverter.dialect,
+			$schema: JSON_SCHEMA_DIALECT,
 			type: "object",
 			properties: {
 				b: { type: "object", properties: { d: { type: "number" }, c: { type: "number" } }, required: ["d", "c"] },
@@ -202,12 +202,6 @@ describe("fromJSONSchema", () => {
 		const imported = Schema.fromJSONSchema(root({ a: { type: "string", title: "x" } }));
 
 		expect(imported.properties.a?.title).toBe("x");
-	});
-
-	it("accepts a document without $schema", () => {
-		const { $schema: _, ...document } = new Schema({ a: string() }).toJSONSchema();
-
-		expect(Schema.fromJSONSchema(document).properties.a?.type).toBe("string");
 	});
 
 	it("keeps __proto__ as a property", () => {
@@ -224,73 +218,97 @@ describe("fromJSONSchema", () => {
 	});
 
 	it.each([
-		{ name: "null", document: null, pointer: "" },
-		{ name: "an array", document: [], pointer: "" },
-		{ name: "a string", document: "x", pointer: "" },
-		{ name: "a number", document: 1, pointer: "" },
-		{ name: "a root title", document: root({}, { title: "x" }), pointer: "" },
-		{ name: "a root description", document: root({}, { description: "x" }), pointer: "" },
-		{ name: "a root $id", document: root({}, { $id: "https://example.com/schema" }), pointer: "" },
+		{ name: "null", document: null, message: "Expected a JSON Schema object" },
+		{ name: "an array", document: [], message: "Expected a JSON Schema object" },
+		{ name: "a string", document: "x", message: "Expected a JSON Schema object" },
+		{ name: "a number", document: 1, message: "Expected a JSON Schema object" },
+		{ name: "a root title", document: root({}, { title: "x" }), message: 'Unsupported keyword "title"' },
+		{
+			name: "a root description",
+			document: root({}, { description: "x" }),
+			message: 'Unsupported keyword "description"',
+		},
+		{
+			name: "a root $id",
+			document: root({}, { $id: "https://example.com/schema" }),
+			message: 'Unsupported keyword "$id"',
+		},
+		{ name: "a root $defs", document: root({}, { $defs: {} }), message: 'Unsupported keyword "$defs"' },
+		{
+			name: "a missing $schema",
+			document: { type: "object", properties: {}, required: [] },
+			message: `Expected "$schema" to be "${JSON_SCHEMA_DIALECT}"`,
+		},
 		{
 			name: "another dialect",
 			document: root({}, { $schema: "http://json-schema.org/draft-07/schema#" }),
-			pointer: "/$schema",
+			message: `Expected "$schema" to be "${JSON_SCHEMA_DIALECT}"`,
 		},
-		{ name: "properties that aren't an object", document: root({}, { properties: [] }), pointer: "/properties" },
-		{ name: "an unknown type", document: root({ a: { type: "integer" } }), pointer: "/properties/a" },
-		{ name: "a missing type", document: root({ a: {} }), pointer: "/properties/a" },
-		{ name: "an empty enum", document: root({ a: { type: "string", enum: [] } }), pointer: "/properties/a" },
-		{ name: "a non-string enum", document: root({ a: { type: "string", enum: [1] } }), pointer: "/properties/a" },
+		{
+			name: "a root of another type",
+			document: root({}, { type: "array" }),
+			message: 'Expected the root "type" to be "object"',
+		},
+		{
+			name: "properties that aren't an object",
+			document: root({}, { properties: [] }),
+			message: 'Expected "properties" to be an object',
+		},
+		{ name: "an unknown type", document: root({ a: { type: "integer" } }), message: 'Unsupported type "integer"' },
+		{ name: "a missing type", document: root({ a: {} }), message: "Unsupported type undefined" },
+		{ name: "a $ref", document: root({ a: { $ref: "#/$defs/u" } }), message: "Unsupported type undefined" },
+		{ name: "a node that isn't an object", document: root({ a: "string" }), message: "Expected a schema object" },
+		{
+			name: "an unknown keyword",
+			document: root({ a: { type: "array", items: { type: "string", minLength: 1 } } }),
+			message: 'Unsupported keyword "minLength"',
+		},
+		{
+			name: "an empty enum",
+			document: root({ a: { type: "string", enum: [] } }),
+			message: 'Expected "enum" to list strings',
+		},
+		{
+			name: "a non-string enum",
+			document: root({ a: { type: "string", enum: [1] } }),
+			message: 'Expected "enum" to list strings',
+		},
 		{
 			name: "a sparse enum",
 			document: root({ a: { type: "string", enum: Object.assign(["a", "b"], { length: 3 }) } }),
-			pointer: "/properties/a",
+			message: 'Expected "enum" to list strings',
 		},
 		{
 			name: "a non-string title",
 			document: root({ a: { type: "string", title: 1 } }),
-			pointer: "/properties/a",
+			message: 'Expected "title" to be a string',
 		},
 		{
 			name: "a non-string description",
 			document: root({ a: { type: "string", description: 1 } }),
-			pointer: "/properties/a",
+			message: 'Expected "description" to be a string',
 		},
 		{
 			name: "a required key missing",
 			document: root({ a: { type: "string" } }, { required: [] }),
-			pointer: "/required",
+			message: 'Expected "required" to list every property once',
 		},
-		{ name: "an extra required key", document: root({}, { required: ["a"] }), pointer: "/required" },
+		{
+			name: "an extra required key",
+			document: root({}, { required: ["a"] }),
+			message: 'Expected "required" to list every property once',
+		},
 		{
 			name: "a duplicate required key",
 			document: root({ a: { type: "string" } }, { required: ["a", "a"] }),
-			pointer: "/required",
+			message: 'Expected "required" to list every property once',
 		},
 		{
 			name: "a nested required key missing",
 			document: root({ a: { type: "object", properties: { b: { type: "string" } }, required: [] } }),
-			pointer: "/properties/a/required",
+			message: 'Expected "required" to list every property once',
 		},
-		{
-			name: "an escaped key in the pointer",
-			document: root({ "a/b": { type: "integer" } }),
-			pointer: "/properties/a~1b",
-		},
-		{ name: "a $ref", document: root({ a: { $ref: "#/$defs/u" } }), pointer: "/properties/a" },
-		{ name: "root $defs", document: root({}, { $defs: {} }), pointer: "" },
-	])("rejects $name", ({ document, pointer }) => {
-		expect(rejection(document).pointer).toBe(pointer);
-	});
-
-	it("names the unsupported keyword", () => {
-		const error = rejection(root({ tickets: { type: "array", items: { type: "string", minLength: 1 } } }));
-
-		expect(error.pointer).toBe("/properties/tickets/items");
-		expect(error.message).toBe('Unsupported keyword "minLength" at /properties/tickets/items');
-	});
-
-	it("describes the root in messages", () => {
-		expect(rejection(null).message).toMatch(/at the root$/);
+	])("rejects $name", ({ document, message }) => {
+		expect(rejection(document).message).toBe(message);
 	});
 });

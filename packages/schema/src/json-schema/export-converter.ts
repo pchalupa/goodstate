@@ -8,14 +8,13 @@ import { NumberShape } from "../number-shape";
 import { ObjectShape } from "../object-shape";
 import type { Shape } from "../shape";
 import { StringShape } from "../string-shape";
-import { JSONSchemaConverter } from "./json-schema-converter";
-import type { JSONSchemaDocument, JSONSchemaNode } from "./json-schema-document";
+import { JSON_SCHEMA_DIALECT, type JSONSchemaDocument, type JSONSchemaNode } from "./json-schema-document";
 
 /** Writes shapes into a JSON Schema document, every node inline. */
-export class ExportConverter extends JSONSchemaConverter {
+export class ExportConverter {
 	/** Exports root properties as a JSON Schema 2020-12 document. */
 	public static export(properties: Record<string, Shape>): JSONSchemaDocument {
-		return { $schema: JSONSchemaConverter.dialect, type: "object", ...ExportConverter.exportProperties(properties) };
+		return { $schema: JSON_SCHEMA_DIALECT, type: "object", ...ExportConverter.exportProperties(properties) };
 	}
 
 	/** Exports properties, all of them required. */
