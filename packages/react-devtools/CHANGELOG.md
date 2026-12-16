@@ -1,5 +1,13 @@
 # @goodstate/react-devtools
 
+## 12.0.0
+
+### Patch Changes
+
+- Updated dependencies [b85b326]
+- Updated dependencies [b85b326]
+  - @goodstate/guards@12.0.0
+
 ## 11.1.1
 
 ### Patch Changes
