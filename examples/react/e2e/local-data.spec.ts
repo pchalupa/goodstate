@@ -14,7 +14,7 @@ test.describe("LocalData", () => {
 			page.getByRole("button", { name: "Export copy" }).click(),
 		]);
 
-		expect(download.suggestedFilename()).toMatch(/^goodstate-\d{4}-\d{2}-\d{2}\.json$/);
+		expect(download.suggestedFilename()).toMatch(/^goodstate-backup-\d{4}-\d{2}-\d{2}\.json$/);
 
 		const [fileChooser] = await Promise.all([
 			phone.waitForEvent("filechooser"),
@@ -44,6 +44,31 @@ test.describe("LocalData", () => {
 		await fileChooser.setFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from("{}") });
 
 		await expect(page.getByRole("alert")).toHaveText("This file isn't a copy exported from this app.");
+	});
+
+	test("should reject a copy exported with a different schema", async ({ page }) => {
+		await page.goto("/profile");
+
+		const [fileChooser] = await Promise.all([
+			page.waitForEvent("filechooser"),
+			page.getByRole("button", { name: "Import copy" }).click(),
+		]);
+
+		const copy = {
+			$schema: "https://goodstate.dev/schemas/backup/v1.json",
+			producer: { name: "@goodstate/backup", version: "0.0.0" },
+			produced: "2026-12-15T00:00:00.000Z",
+			schema: { $schema: "https://json-schema.org/draft/2020-12/schema", type: "object", properties: {}, required: [] },
+			content: {},
+		};
+
+		await fileChooser.setFiles({
+			name: "other.json",
+			mimeType: "application/json",
+			buffer: Buffer.from(JSON.stringify(copy)),
+		});
+
+		await expect(page.getByRole("alert")).toHaveText("This copy is from a different version of the app.");
 	});
 
 	test("should keep data after the browser grants persistent storage", async ({ page }) => {
