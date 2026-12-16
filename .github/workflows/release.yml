@@ -24,6 +24,7 @@ jobs:
       - uses: changesets/action@v2
         with:
           version-script: pnpm changeset:version
-          publish-script: pnpm changeset publish
+					# safe-chain proxy bug temporal solution
+          publish-script: pnpm exec changeset publish
           commit-message: "Version packages"
           pr-title: "Version packages"
