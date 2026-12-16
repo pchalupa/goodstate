@@ -23,6 +23,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		"./assert-array": "./src/assert-array.ts",
 		"./assert-object": "./src/assert-object.ts",

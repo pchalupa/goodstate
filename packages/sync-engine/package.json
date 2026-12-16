@@ -24,6 +24,7 @@
 		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
 	"exports": {
 		".": "./src/sync-engine.ts",
 		"./connector": "./src/connector.ts",
