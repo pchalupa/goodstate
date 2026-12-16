@@ -21,4 +21,4 @@ Pages live in [`src/content/docs`](src/content/docs) as Markdown or MDX, and the
 
 ## Deployment
 
-The `goodstate-docs` Worker serves `dist` as [static assets](https://developers.cloudflare.com/workers/static-assets/) on the https://goodstate.dev [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), with Starlight's `404.html` for unknown paths. It is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `website` and the build command `pnpm build`. [`.node-version`](.node-version) pins Node 24 for the build.
+The `goodstate-website` Worker serves `dist` as [static assets](https://developers.cloudflare.com/workers/static-assets/) on the https://goodstate.dev [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), with Starlight's `404.html` for unknown paths. It is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `website` and the build command `pnpm build`. [`.node-version`](.node-version) pins Node 24 for the build.
