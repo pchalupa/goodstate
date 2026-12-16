@@ -1,0 +1,66 @@
+{
+	"name": "@goodstate/backup",
+	"version": "11.1.1",
+	"description": "Exports a store to a self-describing JSON file and merges it back",
+	"keywords": [
+		"backup",
+		"export",
+		"json-schema",
+		"local-first",
+		"portability"
+	],
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/backup#readme",
+	"bugs": {
+		"url": "https://github.com/pchalupa/goodstate/issues"
+	},
+	"license": "MIT",
+	"author": "pchalupa <chalupa.petr93@gmail.com> (https://github.com/pchalupa)",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pchalupa/goodstate.git",
+		"directory": "packages/backup"
+	},
+	"files": [
+		"dist",
+		"schemas"
+	],
+	"type": "module",
+	"exports": {
+		".": "./src/backup.ts",
+		"./errors/backup-error": "./src/errors/backup-error.ts",
+		"./errors/backup-malformed-error": "./src/errors/backup-malformed-error.ts",
+		"./errors/backup-schema-mismatch-error": "./src/errors/backup-schema-mismatch-error.ts",
+		"./package.json": "./package.json",
+		"./schemas/*": "./schemas/*"
+	},
+	"publishConfig": {
+		"exports": {
+			".": "./dist/index.js",
+			"./errors/backup-error": "./dist/errors/backup-error.js",
+			"./errors/backup-malformed-error": "./dist/errors/backup-malformed-error.js",
+			"./errors/backup-schema-mismatch-error": "./dist/errors/backup-schema-mismatch-error.js",
+			"./package.json": "./package.json",
+			"./schemas/*": "./schemas/*"
+		}
+	},
+	"scripts": {
+		"build": "tsdown",
+		"ts:check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^",
+		"@goodstate/schema": "workspace:^"
+	},
+	"devDependencies": {
+		"@goodstate/build-config": "workspace:^",
+		"@goodstate/entities": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/typescript-config": "workspace:^",
+		"ajv": "catalog:",
+		"tsdown": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

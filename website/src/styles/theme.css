@@ -1,0 +1,131 @@
+@import "@fontsource-variable/ibm-plex-sans/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/michroma/400.css";
+
+:root {
+	--gs-martian-night: #1c130c;
+	--gs-sunlight: #faf0de;
+	--gs-paper: #eeddc2;
+	--gs-mars-orange: #d9621e;
+	--gs-bronze: #b48a55;
+	--gs-amber: #f5a623;
+	--gs-rust-dust: #8e4a26;
+	--gs-ink-muted: #6b4a34;
+	--gs-mars-orange-deep: #a3410e;
+	--gs-mars-orange-light: #e4733a;
+	--gs-amber-deep: #7f5300;
+	--gs-bronze-deep: #76552a;
+	--gs-rust-light: #c7744a;
+	--gs-abort-red: #a82b1e;
+	--gs-abort-red-light: #f2705c;
+	--gs-night-raised: #241810;
+
+	--gs-font-display: "Michroma", "IBM Plex Sans Variable", system-ui, sans-serif;
+	--gs-font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+	--gs-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+	--gs-tracking-headline: -0.0125em;
+
+	--sl-font: var(--gs-font-sans);
+	--sl-font-mono: var(--gs-font-mono);
+
+	--sl-color-white: var(--gs-sunlight);
+	--sl-color-gray-1: color-mix(in oklab, var(--gs-sunlight) 92%, var(--gs-martian-night));
+	--sl-color-gray-2: color-mix(in oklab, var(--gs-sunlight) 84%, var(--gs-martian-night));
+	--sl-color-gray-3: color-mix(in oklab, var(--gs-sunlight) 70%, var(--gs-martian-night));
+	--sl-color-gray-4: color-mix(in oklab, var(--gs-sunlight) 40%, var(--gs-martian-night));
+	--sl-color-gray-5: color-mix(in oklab, var(--gs-sunlight) 16%, var(--gs-martian-night));
+	--sl-color-gray-6: var(--gs-night-raised);
+	--sl-color-black: var(--gs-martian-night);
+
+	--sl-color-accent-low: color-mix(in oklab, var(--gs-mars-orange) 25%, var(--gs-martian-night));
+	--sl-color-accent: var(--gs-mars-orange);
+	--sl-color-accent-high: var(--gs-mars-orange-light);
+
+	--sl-color-orange-low: color-mix(in oklab, var(--gs-mars-orange) 25%, var(--gs-martian-night));
+	--sl-color-orange: var(--gs-mars-orange-light);
+	--sl-color-orange-high: color-mix(in oklab, var(--gs-mars-orange-light) 55%, var(--gs-sunlight));
+	--sl-color-green-low: color-mix(in oklab, var(--gs-amber) 20%, var(--gs-martian-night));
+	--sl-color-green: var(--gs-amber);
+	--sl-color-green-high: color-mix(in oklab, var(--gs-amber) 55%, var(--gs-sunlight));
+	--sl-color-blue-low: color-mix(in oklab, var(--gs-bronze) 22%, var(--gs-martian-night));
+	--sl-color-blue: var(--gs-bronze);
+	--sl-color-blue-high: color-mix(in oklab, var(--gs-bronze) 50%, var(--gs-sunlight));
+	--sl-color-purple-low: color-mix(in oklab, var(--gs-rust-light) 22%, var(--gs-martian-night));
+	--sl-color-purple: var(--gs-rust-light);
+	--sl-color-purple-high: color-mix(in oklab, var(--gs-rust-light) 50%, var(--gs-sunlight));
+	--sl-color-red-low: color-mix(in oklab, var(--gs-abort-red) 30%, var(--gs-martian-night));
+	--sl-color-red: var(--gs-abort-red-light);
+	--sl-color-red-high: color-mix(in oklab, var(--gs-abort-red-light) 55%, var(--gs-sunlight));
+
+	--sl-color-text-accent: var(--gs-mars-orange-light);
+	--sl-color-text-invert: var(--gs-martian-night);
+	--sl-color-bg-accent: var(--gs-mars-orange);
+	--sl-color-backdrop-overlay: color-mix(in srgb, var(--gs-martian-night) 66%, transparent);
+
+	--sl-badge-default-text: var(--gs-sunlight);
+	--sl-badge-note-text: var(--gs-sunlight);
+	--sl-badge-danger-text: var(--gs-sunlight);
+	--sl-badge-success-text: var(--gs-sunlight);
+	--sl-badge-caution-text: var(--gs-sunlight);
+	--sl-badge-tip-text: var(--gs-sunlight);
+}
+
+:root[data-theme="light"] {
+	--sl-color-white: var(--gs-martian-night);
+	--sl-color-gray-1: color-mix(in oklab, var(--gs-martian-night) 92%, var(--gs-sunlight));
+	--sl-color-gray-2: color-mix(in oklab, var(--gs-martian-night) 84%, var(--gs-sunlight));
+	--sl-color-gray-3: var(--gs-ink-muted);
+	--sl-color-gray-4: color-mix(in oklab, var(--gs-martian-night) 45%, var(--gs-sunlight));
+	--sl-color-gray-5: color-mix(in oklab, var(--gs-martian-night) 18%, var(--gs-sunlight));
+	--sl-color-gray-6: var(--gs-paper);
+	--sl-color-gray-7: color-mix(in oklab, var(--gs-paper) 50%, var(--gs-sunlight));
+	--sl-color-black: var(--gs-sunlight);
+
+	--sl-color-accent-low: color-mix(in oklab, var(--gs-mars-orange) 18%, var(--gs-sunlight));
+	--sl-color-accent: var(--gs-mars-orange);
+	--sl-color-accent-high: var(--gs-mars-orange-deep);
+
+	--sl-color-orange-low: color-mix(in oklab, var(--gs-mars-orange) 15%, var(--gs-sunlight));
+	--sl-color-orange: var(--gs-mars-orange);
+	--sl-color-orange-high: var(--gs-mars-orange-deep);
+	--sl-color-green-low: color-mix(in oklab, var(--gs-amber) 20%, var(--gs-sunlight));
+	--sl-color-green: var(--gs-amber);
+	--sl-color-green-high: var(--gs-amber-deep);
+	--sl-color-blue-low: color-mix(in oklab, var(--gs-bronze) 20%, var(--gs-sunlight));
+	--sl-color-blue: var(--gs-bronze);
+	--sl-color-blue-high: var(--gs-bronze-deep);
+	--sl-color-purple-low: color-mix(in oklab, var(--gs-rust-dust) 15%, var(--gs-sunlight));
+	--sl-color-purple: var(--gs-rust-light);
+	--sl-color-purple-high: var(--gs-rust-dust);
+	--sl-color-red-low: color-mix(in oklab, var(--gs-abort-red) 12%, var(--gs-sunlight));
+	--sl-color-red: var(--gs-abort-red);
+	--sl-color-red-high: var(--gs-abort-red);
+
+	--sl-color-text-accent: var(--gs-mars-orange-deep);
+	--sl-color-bg-accent: var(--gs-mars-orange);
+	--sl-color-backdrop-overlay: color-mix(in srgb, var(--gs-martian-night) 40%, transparent);
+}
+
+.sidebar-content [aria-current="page"],
+.sidebar-content [aria-current="page"]:hover,
+.sidebar-content [aria-current="page"]:focus {
+	color: var(--sl-color-white);
+	background-color: transparent;
+	border-inline-start: 2px solid var(--gs-mars-orange);
+	border-radius: 0;
+}
+
+.site-title img {
+	height: 2rem;
+}
+
+h1 {
+	font-family: var(--gs-font-display);
+	font-weight: 400;
+	letter-spacing: var(--gs-tracking-headline);
+}
+
+.sl-markdown-content :is(h2, h3, h4, h5, h6) {
+	font-weight: 500;
+}

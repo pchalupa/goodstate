@@ -1,0 +1,169 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://goodstate.dev/schemas/backup/v1.json",
+	"title": "goodstate backup",
+	"description": "A backup of a goodstate store: the store's schema next to its data. The plain data comes from keeping each `data` in `content` and dropping `metadata`.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": ["$schema", "producer", "produced", "schema", "content"],
+	"properties": {
+		"$schema": {
+			"description": "Identifies this file as a backup and names its format version. Importers compare it as a string and never fetch it. Any change to the wrapper or to the entity encoding gets a new URL.",
+			"const": "https://goodstate.dev/schemas/backup/v1.json"
+		},
+		"producer": {
+			"description": "The package and version that wrote this file. For people and agents; importers ignore it.",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["name", "version"],
+			"properties": {
+				"name": {
+					"description": "The name of the package.",
+					"type": "string"
+				},
+				"version": {
+					"description": "The version of the package.",
+					"type": "string"
+				}
+			}
+		},
+		"produced": {
+			"description": "When the producer wrote the file, as an ISO 8601 UTC time. It says when the file was written, not how fresh the data is; the timestamps in `content` show that. Importers ignore it.",
+			"type": "string",
+			"format": "date-time"
+		},
+		"schema": {
+			"description": "The store's schema as a JSON Schema 2020-12 document, with the titles and descriptions of its fields. It describes the data as it reads after decoding, not the encoded `content`. Importers compare it with the importing store's schema and refuse a backup that differs.",
+			"$ref": "https://json-schema.org/draft/2020-12/schema"
+		},
+		"content": {
+			"description": "The store's encoded state, one entity per root property of the store's schema. The plain data comes from keeping each `data` and dropping `metadata`.",
+			"type": "object",
+			"additionalProperties": { "$ref": "#/$defs/entity" }
+		}
+	},
+	"$defs": {
+		"entity": {
+			"description": "An encoded value, written as `{ key, data, metadata }`. `metadata.kind` tells which kind it is and what `data` and the rest of `metadata` hold.",
+			"oneOf": [{ "$ref": "#/$defs/lwwRegister" }, { "$ref": "#/$defs/gMap" }, { "$ref": "#/$defs/rga" }]
+		},
+		"lwwRegister": {
+			"description": "A single value where the newest write wins. It holds a string, number, boolean or an enumeration literal.",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["key", "data", "metadata"],
+			"properties": {
+				"key": {
+					"description": "The identity of this entity. Entities merge when their keys match.",
+					"type": "string"
+				},
+				"data": {
+					"description": "The value itself. Any JSON value."
+				},
+				"metadata": {
+					"description": "What merging needs: the kind and the time of the newest write.",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["kind", "timestamp"],
+					"properties": {
+						"kind": {
+							"description": "The entity kind.",
+							"const": "LWWRegister"
+						},
+						"timestamp": {
+							"description": "When the value was written, as a hybrid logical clock timestamp: ISO 8601 time, a hexadecimal counter and the id of the replica that wrote it, joined by `+`. The newest timestamp wins a merge.",
+							"type": "string",
+							"pattern": "^(?:\\d{4}|[+-]\\d{6})-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{3})?)?(?:Z|[+-]\\d{2}:\\d{2})\\+[0-9a-f]{5}\\+[^+]+$"
+						}
+					}
+				}
+			}
+		},
+		"gMap": {
+			"description": "An object with a fixed set of properties. Each property is merged on its own.",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["key", "data", "metadata"],
+			"properties": {
+				"key": {
+					"description": "The identity of this entity. Entities merge when their keys match.",
+					"type": "string"
+				},
+				"data": {
+					"description": "The properties of the object, one entity per property name.",
+					"type": "object",
+					"additionalProperties": { "$ref": "#/$defs/entity" }
+				},
+				"metadata": {
+					"description": "What merging needs: the kind.",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["kind"],
+					"properties": {
+						"kind": {
+							"description": "The entity kind.",
+							"const": "GMap"
+						}
+					}
+				}
+			}
+		},
+		"rga": {
+			"description": "An array whose items can be added, removed and reordered by several replicas. `data` holds the live items in display order; `metadata` holds the ordering and the removed items.",
+			"type": "object",
+			"additionalProperties": false,
+			"required": ["key", "data", "metadata"],
+			"properties": {
+				"key": {
+					"description": "The identity of this entity. Entities merge when their keys match.",
+					"type": "string"
+				},
+				"data": {
+					"description": "The live items in display order, one entity per item. Removed items are not listed.",
+					"type": "array",
+					"items": { "$ref": "#/$defs/entity" }
+				},
+				"metadata": {
+					"description": "What merging needs: the kind, the removed items and where each item was placed.",
+					"type": "object",
+					"additionalProperties": false,
+					"required": ["kind", "tombstones", "positions"],
+					"properties": {
+						"kind": {
+							"description": "The entity kind.",
+							"const": "RGA"
+						},
+						"tombstones": {
+							"description": "The keys of the items that were removed. A removed item stays recorded so a merge doesn't bring it back.",
+							"type": "array",
+							"items": {
+								"description": "The key of a removed item.",
+								"type": "string"
+							}
+						},
+						"positions": {
+							"description": "Every time an item was placed in the list, keyed by that time's timestamp. The newest position of an item decides where it shows.",
+							"type": "object",
+							"additionalProperties": {
+								"description": "One placement of an item.",
+								"type": "object",
+								"additionalProperties": false,
+								"required": ["key"],
+								"properties": {
+									"key": {
+										"description": "The key of the item that was placed.",
+										"type": "string"
+									},
+									"after": {
+										"description": "The timestamp of the position this item was placed after. Left out when it was placed first.",
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}

@@ -1,0 +1,19 @@
+---
+"@goodstate/backup": minor
+---
+
+Adds `@goodstate/backup`, whose `Backup` class exports a store to a self-describing JSON file and imports such a file back by merging it.
+
+```ts
+import { Backup } from "@goodstate/backup";
+
+const json = Backup.export(store);
+Backup.import(store, json);
+```
+
+`Backup.export(store)` returns the backup as a JSON string. The file names its format with a `$schema` URL, records which package produced it and when, and embeds the store's `schema.toJSONSchema()`, so another program can read it without the store's code.
+
+`Backup.import(store, json)` merges the backup into the store, so for each value the newer edit wins, or throws and merges nothing. It throws one of two errors:
+
+- `BackupMalformedError`, from `@goodstate/backup/errors/backup-malformed-error`, when the text isn't JSON, has a `$schema` it doesn't know, doesn't have the shape of a backup, has a schema `Schema.fromJSONSchema` can't read, or holds entries the store can't decode.
+- `BackupSchemaMismatchError`, from `@goodstate/backup/errors/backup-schema-mismatch-error`, when the store's schema can't hold the backup's. A backup written before the store added properties or enumeration literals merges, and the added properties keep their defaults. A property the store doesn't declare, a literal it doesn't allow or a changed type is refused. Titles, descriptions and the order of properties and enumeration literals don't count.

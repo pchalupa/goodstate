@@ -6,6 +6,7 @@
 	"dictionaries": ["softwareTerms"],
 	"words": [
 		"jetpack",
+		"filechooser",
 		"prebuild",
 		"simctl",
 		"simpool",
@@ -49,7 +50,10 @@
 		"goodstate",
 		"Hocuspocus",
 		"srvx",
-		"wayfinder"
+		"wayfinder",
+		"fontsource",
+		"Michroma",
+		"wght"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}"],
 	"useGitignore": true

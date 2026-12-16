@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { MobileHeader } from "@/components/mobile-header";
 import { HeaderButton } from "@/components/mobile-header/parts/header-button";
 import { PageHeader } from "@/components/page-header";
+import { Backup } from "@/features/backup/components/backup";
 import { Drawer, type DrawerHandle } from "@/features/navigation/components/drawer";
 import { Identity } from "@/features/profile/components/identity";
 import { ProfileForm } from "@/features/profile/components/profile-form";
@@ -31,11 +32,11 @@ const Profile = () => {
 			<PageHeader icon={<UserIcon size={16} color="var(--gray-a11)" />} title={t("profile")} />
 			<Grid
 				areas={{
-					initial: '"identity" "form" "sign-out" "actions"',
-					md: '"identity identity sign-out" "form . ." "actions . ."',
+					initial: '"identity" "form" "backup" "sign-out" "actions"',
+					md: '"identity identity sign-out" "form . ." "actions . ." "backup . ."',
 				}}
 				columns={{ initial: "1", md: "560px 1fr auto" }}
-				rows={{ initial: "auto auto auto 1fr", md: "auto" }}
+				rows={{ initial: "auto auto auto auto 1fr", md: "auto" }}
 				alignContent="start"
 				gapX="4"
 				gapY={{ initial: "5", md: "0" }}
@@ -48,6 +49,7 @@ const Profile = () => {
 			>
 				<Identity />
 				<ProfileForm />
+				<Backup />
 				<Flex gridArea="sign-out" direction="column" alignSelf={{ initial: "stretch", md: "center" }}>
 					<SignOutButton />
 				</Flex>
