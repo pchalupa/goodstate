@@ -116,6 +116,10 @@
 	border-radius: 0;
 }
 
+.site-title img {
+	height: 2rem;
+}
+
 h1 {
 	font-family: var(--gs-font-display);
 	font-weight: 400;
