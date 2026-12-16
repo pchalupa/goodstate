@@ -37,36 +37,36 @@ const document = schema.toJSONSchema();
 const restored = Schema.fromJSONSchema(document);
 ```
 
-Every property is listed in `required`. Titled schemas move into `$defs`, and each place that uses one refers to it with `$ref`. For the schema above, the document is:
+Every property is listed in `required`, and every node is written inline, with its `title` and `description` beside it. For the schema above, the document is:
 
 ```json
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
 	"type": "object",
 	"properties": {
-		"todos": { "type": "array", "items": { "$ref": "#/$defs/todo" } }
-	},
-	"required": ["todos"],
-	"$defs": {
-		"todo": {
-			"type": "object",
-			"title": "todo",
-			"properties": {
-				"id": { "type": "string" },
-				"title": { "type": "string", "description": "What needs to be done." },
-				"priority": { "type": "number" },
-				"done": { "type": "boolean" },
-				"status": { "type": "string", "enum": ["todo", "in-progress", "done"] }
-			},
-			"required": ["id", "title", "priority", "done", "status"]
+		"todos": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"title": "todo",
+				"properties": {
+					"id": { "type": "string" },
+					"title": { "type": "string", "description": "What needs to be done." },
+					"priority": { "type": "number" },
+					"done": { "type": "boolean" },
+					"status": { "type": "string", "enum": ["todo", "in-progress", "done"] }
+				},
+				"required": ["id", "title", "priority", "done", "status"]
+			}
 		}
-	}
+	},
+	"required": ["todos"]
 }
 ```
 
-`toJSONSchema()` throws a `SchemaTitleConflictError` when two different schemas share a title, and a `ShapeUnsupportedError` when a shape isn't one of the built-in shapes.
+`toJSONSchema()` throws a `ShapeUnsupportedError` when a shape isn't one of the built-in shapes.
 
-`fromJSONSchema()` reads only what a goodstate schema can express, which is exactly what `toJSONSchema()` writes. Anything else, such as `minLength`, `anyOf`, an optional property or a `$ref` to another document, throws a `JSONSchemaUnsupportedError`. Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read:
+`fromJSONSchema()` reads only what a goodstate schema can express, which is exactly what `toJSONSchema()` writes. Anything else, such as `minLength`, `anyOf`, an optional property or a `$ref`, throws a `JSONSchemaUnsupportedError`. Its `pointer` is the [JSON Pointer](https://datatracker.ietf.org/doc/rfc6901/) of the part it couldn't read:
 
 ```ts
 import { Schema } from "@goodstate/schema";

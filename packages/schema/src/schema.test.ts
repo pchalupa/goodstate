@@ -1,12 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { ArrayShape } from "./array-shape";
 import { JSONSchemaUnsupportedError } from "./errors/json-schema-unsupported-error";
-import { SchemaTitleConflictError } from "./errors/schema-title-conflict-error";
 import { ShapeUnsupportedError } from "./errors/shape-unsupported-error";
 import { array, boolean, enumeration, number, object, Schema, string } from "./index";
 import { JSONSchemaConverter } from "./json-schema/json-schema-converter";
-import { ObjectShape } from "./object-shape";
+import type { ObjectShape } from "./object-shape";
 import { type Infer, Shape } from "./shape";
 import type { StringShape } from "./string-shape";
 
@@ -119,51 +117,38 @@ describe("toJSONSchema", () => {
 		expect(schema.toJSONSchema().properties.name).toStrictEqual({ type: "string", description: "d" });
 	});
 
-	it("moves a titled shape into $defs once", () => {
+	it("exports titles inline", () => {
 		const user = object({ name: string() }).entitle("user").describe("A user.");
-		const ticket = object({ assignee: user });
-		const schema = new Schema({ owner: user, tickets: array(ticket) });
 
-		expect(schema.toJSONSchema()).toStrictEqual({
-			$schema: JSONSchemaConverter.dialect,
+		expect(new Schema({ owner: user }).toJSONSchema().properties.owner).toStrictEqual({
 			type: "object",
-			properties: {
-				owner: { $ref: "#/$defs/user" },
-				tickets: {
-					type: "array",
-					items: { type: "object", properties: { assignee: { $ref: "#/$defs/user" } }, required: ["assignee"] },
-				},
-			},
-			required: ["owner", "tickets"],
-			$defs: {
-				user: {
-					type: "object",
-					title: "user",
-					description: "A user.",
-					properties: { name: { type: "string" } },
-					required: ["name"],
-				},
-			},
+			title: "user",
+			description: "A user.",
+			properties: { name: { type: "string" } },
+			required: ["name"],
 		});
 	});
 
-	it("writes untitled reused shapes inline", () => {
-		const point = object({ x: number() });
+	it("writes reused shapes inline", () => {
+		const point = object({ x: number() }).entitle("point");
 		const document = new Schema({ start: point, end: point }).toJSONSchema();
 
 		expect(document.properties.start).toStrictEqual(document.properties.end);
 		expect(document.properties.start).toStrictEqual({
 			type: "object",
+			title: "point",
 			properties: { x: { type: "number" } },
 			required: ["x"],
 		});
-		expect(document).not.toHaveProperty("$defs");
 	});
 
-	it("throws when two schemas share a title", () => {
-		const schema = new Schema({ a: string().entitle("x"), b: string().entitle("x") });
+	it("exports different shapes that share a title", () => {
+		const document = new Schema({ a: string().entitle("x"), b: number().entitle("x") }).toJSONSchema();
 
-		expect(() => schema.toJSONSchema()).toThrow(SchemaTitleConflictError);
+		expect(document.properties).toStrictEqual({
+			a: { type: "string", title: "x" },
+			b: { type: "number", title: "x" },
+		});
 	});
 
 	it("throws when a shape isn't a built-in shape", () => {
@@ -172,18 +157,6 @@ describe("toJSONSchema", () => {
 		}
 
 		expect(() => new Schema({ value: new CustomShape() }).toJSONSchema()).toThrow(ShapeUnsupportedError);
-	});
-
-	it.each([
-		{ title: "a/b", ref: "#/$defs/a~1b" },
-		{ title: "a~b", ref: "#/$defs/a~0b" },
-		{ title: "Ticket comment", ref: "#/$defs/Ticket%20comment" },
-		{ title: "100% č", ref: "#/$defs/100%25%20%C4%8D" },
-	])("encodes the title $title in $ref", ({ title, ref }) => {
-		const document = new Schema({ value: string().entitle(title) }).toJSONSchema();
-
-		expect(document.properties.value).toStrictEqual({ $ref: ref });
-		expect(Object.keys(document.$defs ?? {})).toStrictEqual([title]);
 	});
 
 	it("exports an empty root", () => {
@@ -201,15 +174,6 @@ describe("fromJSONSchema", () => {
 		const document = fixture().toJSONSchema();
 
 		expect(Schema.fromJSONSchema(JSON.parse(JSON.stringify(document))).toJSONSchema()).toStrictEqual(document);
-	});
-
-	it("shares one shape per definition", () => {
-		const imported = Schema.fromJSONSchema(fixture().toJSONSchema());
-		const tickets = imported.properties.tickets;
-
-		if (!ArrayShape.is(tickets) || !ObjectShape.is(tickets.items)) throw new Error("Expected an array of objects.");
-
-		expect(imported.properties.owner).toBe(tickets.items.properties.assignee);
 	});
 
 	it("accepts any key order", () => {
@@ -234,6 +198,12 @@ describe("fromJSONSchema", () => {
 		});
 	});
 
+	it("imports a title on an inline node", () => {
+		const imported = Schema.fromJSONSchema(root({ a: { type: "string", title: "x" } }));
+
+		expect(imported.properties.a?.title).toBe("x");
+	});
+
 	it("accepts a document without $schema", () => {
 		const { $schema: _, ...document } = new Schema({ a: string() }).toJSONSchema();
 
@@ -247,23 +217,6 @@ describe("fromJSONSchema", () => {
 		expect(Object.getPrototypeOf(imported.properties)).toBe(Object.prototype);
 		expect(Object.keys(imported.properties)).toStrictEqual(["__proto__"]);
 		expect(imported.toJSONSchema()).toStrictEqual(JSON.parse(JSON.stringify(document)));
-	});
-
-	it.each(["a/b", "a~b", "100% č", "Ticket comment"])("round-trips the title %s through $ref", (title) => {
-		const document = JSON.parse(JSON.stringify(new Schema({ value: string().entitle(title) }).toJSONSchema()));
-
-		expect(Schema.fromJSONSchema(document).toJSONSchema()).toStrictEqual(document);
-	});
-
-	it.each([
-		{ name: "an encoded slash", reference: "#/$defs/a%2Fb", title: "a/b" },
-		{ name: "an encoded letter", reference: "#/$defs/%75ser", title: "user" },
-		{ name: "an invalid pointer escape", reference: "#/$defs/a~2b", title: "a~2b" },
-		{ name: "a raw space", reference: "#/$defs/a b", title: "a b" },
-	])("rejects a reference with $name", ({ reference, title }) => {
-		const document = root({ a: { $ref: reference } }, { $defs: { [title]: { type: "string", title } } });
-
-		expect(rejection(document).pointer).toBe("/properties/a");
 	});
 
 	it("imports an empty root", () => {
@@ -294,8 +247,13 @@ describe("fromJSONSchema", () => {
 			pointer: "/properties/a",
 		},
 		{
-			name: "a title on an inline node",
-			document: root({ a: { type: "string", title: "x" } }),
+			name: "a non-string title",
+			document: root({ a: { type: "string", title: 1 } }),
+			pointer: "/properties/a",
+		},
+		{
+			name: "a non-string description",
+			document: root({ a: { type: "string", description: 1 } }),
 			pointer: "/properties/a",
 		},
 		{
@@ -319,58 +277,8 @@ describe("fromJSONSchema", () => {
 			document: root({ "a/b": { type: "integer" } }),
 			pointer: "/properties/a~1b",
 		},
-		{ name: "a non-local $ref", document: root({ a: { $ref: "https://example.com/x" } }), pointer: "/properties/a" },
-		{ name: "a dangling $ref", document: root({ a: { $ref: "#/$defs/missing" } }), pointer: "/properties/a" },
-		{
-			name: "a $ref with other keywords",
-			document: root({ a: { $ref: "#/$defs/u", description: "x" } }, { $defs: { u: { type: "string", title: "u" } } }),
-			pointer: "/properties/a",
-		},
-		{
-			name: "$defs that aren't an object",
-			document: root({}, { $defs: [] }),
-			pointer: "/$defs",
-		},
-		{
-			name: "a definition without a title",
-			document: root({ a: { $ref: "#/$defs/u" } }, { $defs: { u: { type: "string" } } }),
-			pointer: "/$defs/u",
-		},
-		{
-			name: "a definition whose title isn't its key",
-			document: root({ a: { $ref: "#/$defs/u" } }, { $defs: { u: { type: "string", title: "v" } } }),
-			pointer: "/$defs/u",
-		},
-		{
-			name: "an unused definition",
-			document: root({}, { $defs: { u: { type: "string", title: "u" } } }),
-			pointer: "/$defs/u",
-		},
-		{
-			name: "a definition that refers to itself",
-			document: root(
-				{ a: { $ref: "#/$defs/u" } },
-				{
-					$defs: {
-						u: { type: "object", title: "u", properties: { next: { $ref: "#/$defs/u" } }, required: ["next"] },
-					},
-				},
-			),
-			pointer: "/$defs/u",
-		},
-		{
-			name: "definitions that refer to each other",
-			document: root(
-				{ a: { $ref: "#/$defs/u" } },
-				{
-					$defs: {
-						u: { type: "object", title: "u", properties: { v: { $ref: "#/$defs/v" } }, required: ["v"] },
-						v: { type: "object", title: "v", properties: { u: { $ref: "#/$defs/u" } }, required: ["u"] },
-					},
-				},
-			),
-			pointer: "/$defs/u",
-		},
+		{ name: "a $ref", document: root({ a: { $ref: "#/$defs/u" } }), pointer: "/properties/a" },
+		{ name: "root $defs", document: root({}, { $defs: {} }), pointer: "" },
 	])("rejects $name", ({ document, pointer }) => {
 		expect(rejection(document).pointer).toBe(pointer);
 	});
