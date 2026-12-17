@@ -15,13 +15,15 @@ The stream and the pushes are different problems. The stream is one long [server
 
 ## Decision
 
-We will compress the stream on the server and leave it to the server. The example server in [`examples/server`](../../examples/server) picks brotli at quality 4 when `Accept-Encoding` allows it, and gzip at level 6 otherwise. It keeps one `node:zlib` compressor per response and flushes it after every chunk, so each event leaves at once. Because one compressor sees every event, a later event refers back to earlier ones. The code is in [`examples/server/src/server.ts`](../../examples/server/src/server.ts). The connector's README tells other servers to flush after every event in the same way.
+We will leave the stream to Cloudflare. The example server in [`examples/server`](../../examples/server) only runs as a Cloudflare Worker, and Cloudflare compresses responses at its edge with the encodings each client accepts. It doesn't compress `text/event-stream` by default, so the server's zone has a [Compression Rule](https://developers.cloudflare.com/rules/compression-rules/) that turns on Brotli and Gzip for that content type. The server itself sends the stream as plain text. The connector's README tells servers that compress the stream themselves to flush after every event.
 
 We will make gzip part of the push protocol. `SseConnector` gzips every push with `CompressionStream` and sends it with `Content-Encoding: gzip`. There's no option to turn it off and no fallback: a server that rejects the body gets the error reported like any failed push. Where `CompressionStream` is missing, as in React Native, the connector sends plain JSON, so a server has to accept both. The example server gunzips pushes up to 32 MiB with `node:zlib` in the same file, and reads any other push as plain JSON. It answers `413` above 32 MiB and `400` for a body that isn't JSON entries.
 
-Each side keeps its own few lines of compression code. The connector gzips with `CompressionStream` inside `send`. The example server already depends on `node:zlib` for the stream, so it gunzips with `zlib.gunzip` and its `maxOutputLength`.
+Each side keeps its own few lines of compression code. The connector gzips with `CompressionStream` inside `send`. The example server gunzips with `zlib.gunzip` from `node:zlib` and its `maxOutputLength`, which also works in the Worker.
 
 ## Alternatives considered
+
+**Compress the stream in the server with `node:zlib`.** The server picked brotli at quality 4 or gzip at level 6 from `Accept-Encoding`, kept one compressor per stream and flushed it after every event, so a later event referred back to earlier ones. It lost because the Worker is the only deployment target, and there it can't work. Cloudflare replaces the client's `Accept-Encoding` with `br, gzip` before the Worker sees it, so the server picked brotli for every client. Cloudflare then compressed the response again to match the `Content-Encoding` the Worker set, so clients got brotli inside brotli and read no events. Sending the body with `encodeBody: "manual"` would stop the second pass, but the server still couldn't tell which encodings a client accepts, and Android's default HTTP client only accepts gzip.
 
 **Web `CompressionStream` or Hono's [`compress`](https://hono.dev/docs/middleware/builtin/compress) for the stream.** Both are portable across runtimes. They lost because neither can flush. When we piped the stream through `CompressionStream("gzip")`, the first event never reached the client: 17.8 KB of it waited in the compressor's buffer. Hono's `compress` skips `text/event-stream` for this reason.
 
@@ -41,11 +43,11 @@ Each side keeps its own few lines of compression code. The connector gzips with 
 
 ## Consequences
 
-Traffic drops a lot. In our measurements, a 564 KB event compressed alone becomes 59 KB with gzip and 51 KB with brotli. With one compressor per stream, later events average 6 KB with gzip and 1.2 KB with brotli. End to end, 200 tickets with a snapshot and 20 edits took 11.6 MB without compression, 735 KB with gzip and 34 KB with brotli. Delivery latency stayed at about 8 ms. Ten gzipped pushes took 271 KB instead of 4.1 MB.
+Pushes drop a lot: ten gzipped pushes took 271 KB instead of 4.1 MB. For the stream, our `node:zlib` measurements show what's possible. A 564 KB event compressed alone becomes 59 KB with gzip and 51 KB with brotli. With one compressor per stream, later events average 6 KB with gzip and 1.2 KB with brotli. End to end, 200 tickets with a snapshot and 20 edits took 11.6 MB without compression, 735 KB with gzip and 34 KB with brotli. We haven't measured what Cloudflare's compression reaches.
 
-The server pays per open stream. Each one holds its own compressor: about 0.5 MB for gzip and 2.5 MB for brotli. Every change is compressed once per open stream, which took 0.5 to 1 ms for a 556 KB event. A server with thousands of streams has to plan for that memory and CPU.
+The server doesn't pay for compressing the stream. With `node:zlib`, each open stream held a compressor of about 0.5 MB for gzip and 2.5 MB for brotli, and every change was compressed once per open stream. Cloudflare now does that work at its edge.
 
-The stream code depends on `node:zlib` and its flush. A server on another runtime, such as Bun, Deno or Cloudflare Workers, needs its own way to flush after every event. We haven't checked whether Vercel's edge buffers or compresses `text/event-stream` again. React Native clients haven't been tested on a device. Android's default HTTP client decodes gzip but not brotli, and it only asks for gzip.
+The stream is only compressed while the Compression Rule exists. `wrangler dev` and the local Node server send it uncompressed. Cloudflare's docs don't say whether its compression flushes after every event, and community reports say it can hold server-sent events back until about 100 KB has built up. If events arrive late on a preview deployment, we'll remove the rule and send the stream uncompressed. React Native clients haven't been tested on a device. Android's default HTTP client decodes gzip but not brotli, and it only asks for gzip.
 
 Servers that don't decode gzip pushes break, so `@goodstate/sse-connector` ships this as a major release. Such a server has to decode `Content-Encoding: gzip` before its clients upgrade, for example with `zlib.gunzip` from `node:zlib` as the example server does.
 
