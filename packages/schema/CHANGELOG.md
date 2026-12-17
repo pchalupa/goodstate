@@ -1,5 +1,42 @@
 # @goodstate/schema
 
+## 12.0.0
+
+### Major Changes
+
+- b85b326: Describe a store's root with `new Schema({...})` instead of `object({...})`. Each property of a `Schema` is a root the store persists and syncs on its own, and the types no longer let you nest a root or give it a title.
+
+  `new Store()` and `createStore()` accept only a `Schema` now, and the schema classes are renamed: the base class `Schema` becomes `Shape`, and its subclasses become `StringShape`, `NumberShape`, `BooleanShape`, `EnumerationShape`, `ObjectShape` and `ArrayShape`, imported from `@goodstate/schema/*-shape`. `Shape` no longer takes a type parameter, and `InferStateType` is renamed to `Infer`, which gives the data type a schema or shape describes. To migrate, replace the root `object()` and rename the types you import:
+
+  ```ts
+  // Before
+  import { array, object, type Schema, string } from "@goodstate/schema";
+
+  const schema = object({ todos: array(object({ title: string() })) });
+  const field: Schema = string();
+
+  // After
+  import { array, object, Schema, type Shape, string } from "@goodstate/schema";
+
+  const schema = new Schema({ todos: array(object({ title: string() })) });
+  const field: Shape = string();
+  ```
+
+### Minor Changes
+
+- b85b326: Add `schema.toJSONSchema()` and `Schema.fromJSONSchema(document)`, which convert a `Schema` to and from a JSON Schema 2020-12 document, so you can store a schema next to your data or send it to a server.
+
+  Every node is written inline, with its title and description beside it. A shape that isn't one of the built-in shapes throws a `ShapeUnsupportedError`. `fromJSONSchema` reads exactly what `toJSONSchema` writes. Anything else, such as `minLength`, `anyOf` or an optional property, throws a `JSONSchemaUnsupportedError` whose message names what it couldn't read.
+
+  Import the errors from `@goodstate/schema/errors/shape-unsupported-error` and `@goodstate/schema/errors/json-schema-unsupported-error`. Both extend `SchemaError` from `@goodstate/schema/errors/schema-error`.
+
+### Patch Changes
+
+- b85b326: Every package now declares `"sideEffects": false`, so bundlers such as webpack can drop the modules you don't import.
+- Updated dependencies [b85b326]
+- Updated dependencies [b85b326]
+  - @goodstate/guards@12.0.0
+
 ## 11.1.1
 
 No changes in this release.

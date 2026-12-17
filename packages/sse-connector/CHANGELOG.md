@@ -1,5 +1,16 @@
 # @goodstate/sse-connector
 
+## 12.0.0
+
+### Patch Changes
+
+- b85b326: Every package now declares `"sideEffects": false`, so bundlers such as webpack can drop the modules you don't import.
+- Updated dependencies [b85b326]
+- Updated dependencies [b85b326]
+  - @goodstate/guards@12.0.0
+  - @goodstate/observable@12.0.0
+  - @goodstate/sync-engine@12.0.0
+
 ## 11.1.1
 
 ### Patch Changes

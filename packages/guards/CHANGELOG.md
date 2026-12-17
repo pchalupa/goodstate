@@ -1,5 +1,17 @@
 # @goodstate/guards
 
+## 12.0.0
+
+### Major Changes
+
+- b85b326: `assertArray`, `assertObject`, `assertPlainObject` and `assertString` now throw `AssertionFailedError` instead of a `TypeError`, so you can tell a failed guard apart from other failures. It extends the new `GuardError` base class, the parent of every `@goodstate/guards` error. `@goodstate/sse-connector` reports a malformed event to its delegate with this error too.
+
+  Import them from `@goodstate/guards/errors/assertion-failed-error` and `@goodstate/guards/errors/guard-error`. If you caught a failed assertion with `error instanceof TypeError`, check for `AssertionFailedError` instead.
+
+### Patch Changes
+
+- b85b326: Every package now declares `"sideEffects": false`, so bundlers such as webpack can drop the modules you don't import.
+
 ## 11.1.1
 
 No changes in this release.

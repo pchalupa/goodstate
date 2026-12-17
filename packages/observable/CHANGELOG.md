@@ -1,5 +1,11 @@
 # @goodstate/observable
 
+## 12.0.0
+
+### Patch Changes
+
+- b85b326: Every package now declares `"sideEffects": false`, so bundlers such as webpack can drop the modules you don't import.
+
 ## 11.1.1
 
 No changes in this release.

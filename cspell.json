@@ -5,6 +5,11 @@
 	"language": "en,cs",
 	"dictionaries": ["softwareTerms"],
 	"words": [
+		"backpressure",
+		"gunzipping",
+		"gzipping",
+		"permessage",
+		"zstd",
 		"jetpack",
 		"filechooser",
 		"prebuild",
