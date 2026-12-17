@@ -1273,6 +1273,9 @@ importers:
       '@goodstate/backup':
         specifier: workspace:^
         version: link:../packages/backup
+      '@goodstate/guards':
+        specifier: workspace:^
+        version: link:../packages/guards
       '@goodstate/local-storage-connector':
         specifier: workspace:^
         version: link:../packages/local-storage-connector
