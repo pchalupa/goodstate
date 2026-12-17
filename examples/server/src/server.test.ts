@@ -1,11 +1,12 @@
 import { once } from "node:events";
+import zlib from "node:zlib";
 
 import { Store } from "@goodstate/store";
 import { serve } from "@hono/node-server";
 import { schema } from "example-schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createServer, type ServerOptions } from "./server.js";
+import { createServer, MAX_PUSH_BYTES, type ServerOptions } from "./server.js";
 
 const url = "http://localhost/sync";
 
@@ -27,12 +28,15 @@ const encodedLanguage = (language: "en" | "cs") => {
 	return { language: source.encode().data.language };
 };
 
-const push = (app: App, body: string) =>
+const push = (app: App, body: string | Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
 	app.request(url, {
 		method: "POST",
-		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
+		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", ...headers },
 		body,
 	});
+
+/** Copies a Node buffer into a `Uint8Array` that `fetch` accepts as a body. */
+const bytes = (buffer: Buffer) => new Uint8Array(buffer);
 
 /** Collects the text of a stream until it ends. */
 const readText = (response: Response) => {
@@ -218,6 +222,65 @@ describe("createServer", () => {
 		expect(response.status).toBe(400);
 		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
 		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("merges a gzip push into the store", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync(JSON.stringify(encodedLanguage("cs")))), {
+			"Content-Encoding": "gzip",
+		});
+
+		expect(response.status).toBe(204);
+		expect(store.query((state) => state.language)).toBe("cs");
+	});
+
+	it("answers 400 to a gzip push that isn't an object of entries", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync("[1]")), { "Content-Encoding": "gzip" });
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("answers 400 to a corrupt gzip push", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, new Uint8Array([1, 2, 3]), { "Content-Encoding": "gzip" });
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("answers 413 when a gzip push decodes past the cap", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync(Buffer.alloc(MAX_PUSH_BYTES + 1, 32))), {
+			"Content-Encoding": "gzip",
+		});
+
+		expect(response.status).toBe(413);
+		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("allows Content-Encoding in a CORS preflight", async () => {
+		const { app } = createApp();
+
+		const response = await app.request(url, {
+			method: "OPTIONS",
+			headers: {
+				Origin: "http://localhost:3000",
+				"Access-Control-Request-Method": "POST",
+				"Access-Control-Request-Headers": "Content-Type, Content-Encoding",
+			},
+		});
+
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain("content-encoding");
 	});
 
 	it("answers a CORS preflight", async () => {

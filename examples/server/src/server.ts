@@ -1,4 +1,7 @@
-import { isPlainObject } from "@goodstate/guards/is-plain-object";
+import { promisify } from "node:util";
+import zlib from "node:zlib";
+
+import { assertPlainObject } from "@goodstate/guards/assert-plain-object";
 import type { Store } from "@goodstate/store";
 import type { schema } from "example-schema";
 import { Hono } from "hono";
@@ -7,6 +10,11 @@ import { streamSSE } from "hono/streaming";
 
 /** Milliseconds between heartbeat comments, under Bun's 10 s idle limit. */
 const HEARTBEAT = 5_000;
+
+/** Largest decoded push the server accepts, in bytes. */
+export const MAX_PUSH_BYTES = 32 * 1024 * 1024;
+
+const gunzip = promisify(zlib.gunzip);
 
 /** Options for `createServer`. */
 export interface ServerOptions {
@@ -50,16 +58,23 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 	);
 
 	server.post("/sync", async (context) => {
-		const entries: unknown = await context.req.json().catch(() => undefined);
-
-		if (!isPlainObject(entries)) {
-			return context.json({ error: "Expected a JSON object of entries keyed by root name." }, 400);
-		}
-
 		try {
+			let body = Buffer.from(await context.req.arrayBuffer());
+
+			if (context.req.header("Content-Encoding")?.toLowerCase() === "gzip") {
+				body = await gunzip(body, { maxOutputLength: MAX_PUSH_BYTES });
+			}
+
+			const entries: unknown = JSON.parse(body.toString());
+
+			assertPlainObject(entries, "Expected a JSON object of entries keyed by root name.");
 			store.merge(entries);
 		} catch (error) {
-			return context.json({ error: String(error) }, 400);
+			let status: 400 | 413 = 400;
+
+			if (error instanceof RangeError) status = 413;
+
+			return context.json({ error: String(error) }, status);
 		}
 
 		try {
