@@ -20,7 +20,7 @@
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",
 		"@hono/node-server": "^2.1.9",
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "catalog:",
 		"@types/node": "catalog:",
 		"astro": "^7.4.13",
 		"example-server": "workspace:^",

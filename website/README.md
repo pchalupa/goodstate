@@ -8,6 +8,7 @@ The site at https://goodstate.dev: the documentation and the JSON Schemas of the
 - `pnpm build` builds the site into `dist`.
 - `pnpm preview` builds the site and serves `dist` with `wrangler dev`, the way Cloudflare serves it.
 - `pnpm run deploy` deploys `dist` with `wrangler deploy`.
+- `pnpm test:e2e` runs the [Playwright](https://playwright.dev) tests in [`e2e`](e2e) against a dev server on port 3104, and `pnpm test:e2e:ui` opens them in Playwright's UI mode. Run `pnpm exec playwright install chromium` once to download the browser.
 
 Pages live in [`src/content/docs`](src/content/docs) as Markdown or MDX, and the path of a file is its URL.
 
