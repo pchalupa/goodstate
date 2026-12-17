@@ -1,0 +1,170 @@
+---
+import RelayPanel from "./relay-panel.astro";
+import ReplicaPanel from "./replica-panel.astro";
+---
+
+<gs-playground id="playground" class="gs-playground not-content" role="region" aria-labelledby="playground-title">
+	<header class="intro">
+		<p class="gs-label">Playground</p>
+		<h2 id="playground-title">Cut the link. Edit both replicas.</h2>
+		<p>
+			Two replicas sync through a relay, running <code>@goodstate/store</code> and <code>@goodstate/sync-engine</code>{" "}
+			in this page. The relay saves its state to <code>localStorage</code>, so it survives a reload.
+		</p>
+	</header>
+
+	<div class="grid">
+		<ReplicaPanel replica="a" name="Replica A" />
+		<RelayPanel />
+		<ReplicaPanel replica="b" name="Replica B" />
+	</div>
+</gs-playground>
+
+<script>
+	import { ContextElement } from "./context-element";
+	import { PlaygroundContext } from "./context/playground-context";
+	import { queryElement } from "./dom";
+
+	/** Runs the playground, and starts it over when the reset button is pressed. */
+	class Playground extends HTMLElement {
+		private context?: PlaygroundContext;
+		private controller = new AbortController();
+
+		public async connectedCallback(): Promise<void> {
+			const controller = new AbortController();
+			const { signal } = controller;
+
+			this.controller = controller;
+			await Promise.all(
+				Array.from(this.querySelectorAll(":not(:defined)"), (element) => customElements.whenDefined(element.localName)),
+			);
+
+			const resetButton = queryElement(this, "[data-reset]", HTMLButtonElement);
+
+			while (!signal.aborted) {
+				const context = new PlaygroundContext();
+
+				this.context = context;
+
+				for (const element of this.querySelectorAll("*")) {
+					if (element instanceof ContextElement) element.bindContext(context);
+				}
+
+				context.start();
+				await new Promise((resolve) => resetButton.addEventListener("click", resolve, { once: true, signal }));
+				context.stop();
+				context.relayReplica.clearStorage();
+			}
+		}
+
+		public disconnectedCallback(): void {
+			this.controller.abort();
+			this.context?.stop();
+		}
+	}
+
+	customElements.define("gs-playground", Playground);
+</script>
+
+<style is:global>
+	.gs-playground {
+		--gs-playground-text: var(--sl-color-white);
+		--gs-playground-text-muted: var(--sl-color-gray-2);
+		--gs-playground-label: var(--sl-color-text-accent);
+		--gs-playground-outline: var(--sl-color-gray-4);
+		--gs-playground-surface: var(--sl-color-black);
+	}
+
+	.gs-playground code {
+		font-family: var(--gs-font-mono);
+		font-size: 0.9em;
+	}
+
+	.gs-playground :is(button, input):focus-visible {
+		outline: 2px solid var(--gs-mars-orange);
+		outline-offset: 2px;
+	}
+
+	.gs-label {
+		margin: 0;
+		font: 500 12px/1.4 var(--gs-font-mono);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--gs-playground-label);
+	}
+
+	.gs-button {
+		min-height: 32px;
+		padding-inline: 12px;
+		border: 1px solid var(--gs-playground-outline);
+		border-radius: 0;
+		background: transparent;
+		color: var(--gs-playground-text);
+		cursor: pointer;
+		font: 500 12px/1 var(--gs-font-mono);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		transition:
+			background-color 150ms ease,
+			color 150ms ease;
+	}
+
+	.gs-button:hover {
+		background: var(--gs-playground-text);
+		color: var(--gs-playground-surface);
+	}
+
+	.gs-input {
+		width: 100%;
+		min-width: 0;
+		padding: 6px 8px;
+		border: 1px solid var(--gs-playground-outline);
+		border-radius: 0;
+		background: transparent;
+		color: var(--gs-playground-text);
+		font: 400 14px/1.4 var(--gs-font-sans);
+	}
+
+	.gs-input::placeholder {
+		color: var(--gs-playground-text-muted);
+	}
+</style>
+
+<style>
+	.gs-playground {
+		display: block;
+		margin-block: 4rem 2rem;
+		font-family: var(--gs-font-sans);
+		color: var(--gs-playground-text);
+	}
+
+	.intro {
+		max-width: 45rem;
+		margin-bottom: 32px;
+	}
+
+	.intro h2 {
+		margin: 8px 0 16px;
+		font: 400 32px/1.2 var(--gs-font-display);
+		letter-spacing: var(--gs-tracking-headline);
+	}
+
+	.intro p:not(.gs-label) {
+		margin: 0 0 12px;
+		font-size: 1rem;
+		line-height: 1.55;
+		color: var(--gs-playground-text-muted);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 16px;
+	}
+
+	@media (max-width: 60rem) {
+		.grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
