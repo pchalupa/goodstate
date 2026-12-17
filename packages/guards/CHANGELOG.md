@@ -1,5 +1,13 @@
 # @goodstate/guards
 
+## 13.0.0
+
+### Minor Changes
+
+- 13c1741: Add `isBoolean` and `assertBoolean` guards for checking boolean values.
+- 13c1741: Add a static `is` guard to every error class, so `BackupMalformedError.is(error)` narrows a caught value without `instanceof`.
+- 13c1741: Add `isFunction` and `assertFunction` guards for checking function values.
+
 ## 12.0.0
 
 ### Major Changes
