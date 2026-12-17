@@ -42,11 +42,27 @@ const { title } = Astro.props;
 		flex-direction: column;
 		gap: 12px;
 		min-width: 0;
+		height: 34rem;
 		padding: 16px;
 		border: 1px solid var(--gs-panel-border);
 		background: var(--gs-panel-bg);
 		color: var(--gs-panel-text);
 		font-size: 14px;
+	}
+
+	:global(:root[data-theme="light"]) .panel {
+		--gs-panel-bg: color-mix(in oklab, var(--gs-paper) 50%, var(--gs-sunlight));
+		--gs-panel-bg-raised: var(--gs-paper);
+		--gs-panel-text: var(--gs-martian-night);
+		--gs-panel-text-muted: var(--gs-ink-muted);
+		--gs-panel-label: var(--gs-bronze-deep);
+		--gs-panel-border: color-mix(in srgb, var(--gs-martian-night) 15%, transparent);
+		--gs-panel-outline: color-mix(in srgb, var(--gs-bronze-deep) 45%, transparent);
+		--gs-panel-connected: var(--gs-amber-deep);
+		--gs-panel-connecting: var(--gs-bronze-deep);
+		--gs-panel-disconnected: var(--gs-rust-dust);
+		--gs-panel-idle: color-mix(in oklab, var(--gs-martian-night) 60%, var(--gs-sunlight));
+		--gs-panel-error: var(--gs-abort-red);
 	}
 
 	.head {
