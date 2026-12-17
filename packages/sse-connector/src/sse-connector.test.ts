@@ -46,12 +46,28 @@ class FakeEventSource extends EventTarget {
 
 const fetchMock = vi.fn<typeof fetch>();
 
+/** Pushes with their `Content-Encoding` and their body, gunzipped when it is gzip. */
 const pushes = () =>
-	fetchMock.mock.calls.map(([url, init]): { url: string; method?: string; body: unknown } => ({
-		url: String(url),
-		method: init?.method,
-		body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
-	}));
+	Promise.all(
+		fetchMock.mock.calls.map(
+			async ([url, init]): Promise<{ url: string; method?: string; encoding: string | null; body: unknown }> => {
+				const encoding = new Headers(init?.headers).get("Content-Encoding");
+				const body = init?.body;
+				let text = "";
+
+				if (typeof body === "string") text = body;
+				else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) {
+					let stream = new Blob([body]).stream();
+
+					if (encoding === "gzip") stream = stream.pipeThrough(new DecompressionStream("gzip"));
+
+					text = await new Response(stream).text();
+				}
+
+				return { url: String(url), method: init?.method, encoding, body: JSON.parse(text) };
+			},
+		),
+	);
 
 const language = (value: string) => JSON.stringify({ language: new LWWRegister(value, "language").encode() });
 
@@ -100,17 +116,18 @@ describe("SseConnector", () => {
 
 		expect(sync.idle).toBe(true);
 		expect(sources).toHaveLength(0);
-		expect(pushes()).toStrictEqual([]);
+		expect(await pushes()).toStrictEqual([]);
 
 		sync.connect();
 
 		expect(sources).toHaveLength(1);
 		sources[0]?.emit("{}");
 
-		await vi.waitFor(() => {
-			expect(pushes()).toContainEqual({
+		await vi.waitFor(async () => {
+			expect(await pushes()).toContainEqual({
 				url: "http://remote.test/sync",
 				method: "POST",
+				encoding: "gzip",
 				body: expect.objectContaining({ language: expect.objectContaining({ data: "cs" }) }),
 			});
 		});
@@ -120,8 +137,8 @@ describe("SseConnector", () => {
 		await connect({ url: "http://remote.test/sync" });
 
 		expect(sources[0]?.url).toBe("http://remote.test/sync");
-		await vi.waitFor(() => {
-			expect(pushes()[0]?.url).toBe("http://remote.test/sync");
+		await vi.waitFor(async () => {
+			expect((await pushes())[0]?.url).toBe("http://remote.test/sync");
 		});
 	});
 
@@ -138,14 +155,93 @@ describe("SseConnector", () => {
 			draft.language = "cs";
 		});
 
-		await vi.waitFor(() => {
-			expect(pushes()).toContainEqual({
+		await vi.waitFor(async () => {
+			expect(await pushes()).toContainEqual({
 				url: "http://remote.test/",
 				method: "POST",
+				encoding: "gzip",
 				body: { language: expect.objectContaining({ data: "cs" }) },
 			});
 		});
 	});
+
+	it("gzips pushes by default", async () => {
+		const { store } = await connect();
+
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		});
+
+		const decoded = await pushes();
+
+		expect(decoded.map(({ encoding }) => encoding)).toStrictEqual(["gzip", "gzip"]);
+		expect(decoded.map(({ body }) => body)).toContainEqual({ language: expect.objectContaining({ data: "cs" }) });
+	});
+
+	it("pushes plain JSON when CompressionStream is missing", async () => {
+		vi.stubGlobal("CompressionStream", undefined);
+
+		const { store } = await connect();
+
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledTimes(2);
+		});
+		expect((await pushes()).map(({ encoding }) => encoding)).toStrictEqual([null, null]);
+	});
+
+	it("aborts a compressed push when the engine reconnects while it is compressing", async () => {
+		let release = () => {};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+
+		vi.stubGlobal(
+			"CompressionStream",
+			class extends TransformStream<Uint8Array, Uint8Array> {
+				constructor() {
+					super({
+						async transform(chunk, controller) {
+							await gate;
+							controller.enqueue(chunk);
+						},
+					});
+				}
+			},
+		);
+
+		const { sync } = await connect();
+
+		sync.reconnect();
+		sources.at(-1)?.emit("{}");
+		release();
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalled();
+		});
+		expect(fetchMock.mock.calls.some(([, init]) => init?.signal?.aborted === true)).toBe(true);
+	});
+
+	it.each([400, 415, 500])(
+		"reports a gzip push the server answers with %i as SsePushError, without a plain resend",
+		async (status) => {
+			fetchMock.mockImplementation(async () => new Response(null, { status }));
+
+			const { syncEngineDidFail } = await connect();
+
+			await vi.waitFor(() => {
+				expect(syncEngineDidFail).toHaveBeenCalledWith(expect.objectContaining({ name: "SsePushError", status }));
+			});
+			expect((await pushes()).map(({ encoding }) => encoding)).toStrictEqual(["gzip"]);
+		},
+	);
 
 	it("aborts a push in flight when the engine reconnects, so the new connection can push", async () => {
 		fetchMock.mockImplementationOnce(
@@ -227,13 +323,13 @@ describe("SseConnector", () => {
 		store.mutate((draft) => {
 			draft.language = "cs";
 		});
-		await vi.waitFor(() => {
-			expect(pushes()).toHaveLength(2);
+		await vi.waitFor(async () => {
+			expect(await pushes()).toHaveLength(2);
 		});
 		sources[0]?.reconnect();
 
-		await vi.waitFor(() => {
-			expect(pushes()[2]?.body).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
+		await vi.waitFor(async () => {
+			expect((await pushes())[2]?.body).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
 		});
 	});
 
