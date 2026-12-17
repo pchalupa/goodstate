@@ -1,4 +1,4 @@
-/** Raised when a batch or a connection attempt meets a cut link. */
+/** Raised when a batch meets a cut link. */
 export class LinkCutError extends Error {
 	public override readonly name = "LinkCutError";
 

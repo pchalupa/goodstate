@@ -102,7 +102,6 @@ const { replica, name } = Astro.props;
 					if (replica.online) {
 						replica.engine.connector.cutLink();
 					} else {
-						replica.engine.connector.restoreLink();
 						replica.engine.retry();
 					}
 

@@ -1,0 +1,85 @@
+import { Observable } from "@goodstate/observable/observable";
+import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
+import type { Replica } from "@goodstate/sync-engine/replica";
+
+import { LinkCutError } from "./errors/link-cut-error";
+
+/** Direction of a batch on the link, seen from the replica. */
+export type LinkDirection = "sent" | "received";
+
+/** Connects a replica to a relay replica on the same page over a link that can be cut and restored. */
+export class LinkConnector implements Connector {
+	public delegate?: ConnectorDelegate;
+	public readonly traffic = new Observable<[direction: LinkDirection, entries: Entries]>();
+	private readonly relay: Replica;
+	private readonly latency = 300;
+	private controller = new AbortController();
+	private sending = false;
+
+	constructor(relay: Replica) {
+		this.relay = relay;
+	}
+
+	public async open(): Promise<void> {
+		this.controller = new AbortController();
+
+		const { signal } = this.controller;
+
+		await this.wait();
+
+		signal.throwIfAborted();
+		signal.addEventListener(
+			"abort",
+			this.relay.onChange(async (changes) => {
+				if (!this.sending) {
+					const snapshot = { ...changes };
+
+					await this.wait();
+
+					if (!signal.aborted) {
+						this.delegate?.connectorDidReceive(snapshot);
+						this.traffic.notify("received", snapshot);
+					}
+				}
+			}),
+		);
+
+		const { data } = this.relay.encode();
+
+		this.delegate?.connectorDidReceive(data);
+		this.traffic.notify("received", data);
+	}
+
+	public async send(entries: Entries): Promise<void> {
+		const { signal } = this.controller;
+
+		await this.wait();
+
+		signal.throwIfAborted();
+
+		this.sending = true;
+
+		try {
+			this.relay.merge(entries);
+		} finally {
+			this.sending = false;
+		}
+
+		this.traffic.notify("sent", entries);
+	}
+
+	public close(): void {
+		this.controller.abort();
+	}
+
+	/** Drops the connection as if the link went down. The engine has to retry to use the link again. */
+	public cutLink(): void {
+		this.controller.abort(new LinkCutError());
+		this.delegate?.connectorDidClose();
+	}
+
+	/** Waits out the link latency. */
+	private wait(): Promise<void> {
+		return new Promise((resolve) => setTimeout(resolve, this.latency));
+	}
+}

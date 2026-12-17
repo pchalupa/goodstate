@@ -16,6 +16,6 @@ export class PlaygroundReplica {
 	}
 
 	public get online(): boolean {
-		return this.engine.connector.online;
+		return !this.engine.disconnected;
 	}
 }
