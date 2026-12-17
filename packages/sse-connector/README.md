@@ -37,8 +37,17 @@ import { SseCodec } from "@goodstate/sse-connector/sse-codec";
 const codec = new SseCodec();
 
 await stream.writeSSE(codec.encode({ kind: "snapshot", entries: store.encode().data }));
-store.merge(codec.decode("entries", await request.text()).entries);
+
+let body = request.body;
+
+if (body && request.headers.get("Content-Encoding") === "gzip") {
+	body = body.pipeThrough(new DecompressionStream("gzip"));
+}
+
+store.merge(codec.decode("entries", await new Response(body).text()).entries);
 ```
+
+`DecompressionStream` doesn't limit how large a push decodes to. The example server gunzips with `zlib.gunzip` from `node:zlib` and its `maxOutputLength` instead.
 
 The server may compress the stream with any `Content-Encoding` the client accepts, as long as it flushes after every event. `CompressionStream` and Hono's [`compress`](https://hono.dev/docs/middleware/builtin/compress) can't flush, so don't use them for the stream.
 

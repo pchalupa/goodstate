@@ -234,6 +234,16 @@ describe("SseConnector", () => {
 		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
 	});
 
+	it("closes the stream on a fatal failure before the first snapshot", async () => {
+		const connector = new SseConnector(new URL("http://remote.test"));
+		const opening = connector.open(new AbortController().signal);
+
+		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
+
+		await expect(opening).rejects.toBeInstanceOf(SseStreamError);
+		expect(sources[0]?.closed).toBe(true);
+	});
+
 	it("reports a malformed failure event", async () => {
 		const { sync, syncEngineDidFail } = await connect();
 

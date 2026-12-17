@@ -48,8 +48,12 @@ export class SseConnector implements Connector {
 						if (message.kind === "failure") {
 							const failure = this.streamErrorOf(message.failure);
 
-							if (failure.fatal) reject(failure);
-							else this.delegate?.connectorDidFail(failure);
+							if (failure.fatal) {
+								stream.close();
+								reject(failure);
+							} else {
+								this.delegate?.connectorDidFail(failure);
+							}
 
 							return;
 						}

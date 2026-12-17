@@ -73,7 +73,10 @@ const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding":
 
 /** Events named `name` in a stream's text so far. */
 const events = (text: string, name: string) =>
-	text.split("\n\n").filter((event) => event.startsWith(`event: ${name}\n`));
+	text
+		.split("\n\n")
+		.slice(0, -1)
+		.filter((event) => event.startsWith(`event: ${name}\n`));
 
 /** Data of an event, parsed as JSON. */
 const dataOf = (event: string | undefined) => JSON.parse(event?.split("\ndata: ")[1] ?? "null");
