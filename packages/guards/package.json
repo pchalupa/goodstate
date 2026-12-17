@@ -26,6 +26,7 @@
 	"sideEffects": false,
 	"exports": {
 		"./assert-array": "./src/assert-array.ts",
+		"./assert-null": "./src/assert-null.ts",
 		"./assert-boolean": "./src/assert-boolean.ts",
 		"./assert-function": "./src/assert-function.ts",
 		"./assert-object": "./src/assert-object.ts",
@@ -34,6 +35,7 @@
 		"./errors/assertion-failed-error": "./src/errors/assertion-failed-error.ts",
 		"./errors/guard-error": "./src/errors/guard-error.ts",
 		"./is-array": "./src/is-array.ts",
+		"./is-null": "./src/is-null.ts",
 		"./is-boolean": "./src/is-boolean.ts",
 		"./is-function": "./src/is-function.ts",
 		"./is-object": "./src/is-object.ts",
@@ -44,6 +46,7 @@
 	"publishConfig": {
 		"exports": {
 			"./assert-array": "./dist/assert-array.js",
+			"./assert-null": "./dist/assert-null.js",
 			"./assert-boolean": "./dist/assert-boolean.js",
 			"./assert-function": "./dist/assert-function.js",
 			"./assert-object": "./dist/assert-object.js",
@@ -52,6 +55,7 @@
 			"./errors/assertion-failed-error": "./dist/errors/assertion-failed-error.js",
 			"./errors/guard-error": "./dist/errors/guard-error.js",
 			"./is-array": "./dist/is-array.js",
+			"./is-null": "./dist/is-null.js",
 			"./is-boolean": "./dist/is-boolean.js",
 			"./is-function": "./dist/is-function.js",
 			"./is-object": "./dist/is-object.js",

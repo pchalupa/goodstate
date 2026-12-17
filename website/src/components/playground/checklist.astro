@@ -1,0 +1,204 @@
+---
+import type { ReplicaId } from "./context/playground-context";
+
+interface Props {
+	replica: ReplicaId;
+}
+
+const { replica } = Astro.props;
+---
+
+<gs-checklist data-replica={replica}>
+	<ul class="items" data-items></ul>
+	<template data-row>
+		<li class="item">
+			<input type="checkbox" class="done" aria-label="Done" />
+			<input type="text" class="gs-input title" aria-label="Item title" />
+			<button type="button" class="remove" aria-label="Remove item" data-remove>
+				×
+			</button>
+		</li>
+	</template>
+</gs-checklist>
+
+<script>
+	import { ContextElement } from "./context-element";
+	import type { PlaygroundContext } from "./context/playground-context";
+	import type { Item } from "./context/schema";
+	import { cloneTemplate, queryElement, unsubscribeOnAbort } from "./dom";
+
+	/** An item's row and the inputs inside it. */
+	interface Row {
+		row: HTMLLIElement;
+		done: HTMLInputElement;
+		title: HTMLInputElement;
+	}
+
+	/** Lists a replica's items and lets them be checked, renamed and removed. */
+	class Checklist extends ContextElement {
+		private rows = new Map<string, Row>();
+
+		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
+			const replicaId = this.dataset.replica;
+
+			if (replicaId !== "a" && replicaId !== "b") {
+				throw new TypeError(`<gs-checklist> names an unknown replica: ${replicaId}.`);
+			}
+
+			const replica = context.playgroundReplicas[replicaId];
+			const list = queryElement(this, "[data-items]", HTMLUListElement);
+			const items = () => replica.store.query((state) => state.items);
+
+			list.addEventListener(
+				"change",
+				({ target }) => {
+					if (target instanceof HTMLInputElement) {
+						const id = target.closest("li")?.dataset.id;
+
+						if (id) {
+							replica.store.mutate((draft) => {
+								const item = draft.items.find((candidate) => candidate.id === id);
+
+								if (item) {
+									if (target.type === "checkbox") {
+										item.done = target.checked;
+									} else {
+										item.title = target.value;
+									}
+								}
+							});
+						}
+					}
+				},
+				{ signal },
+			);
+
+			list.addEventListener(
+				"click",
+				({ target }) => {
+					if (target instanceof Element) {
+						const id = target.closest("[data-remove]")?.closest("li")?.dataset.id;
+
+						if (id) {
+							replica.store.mutate((draft) => {
+								const index = draft.items.findIndex((candidate) => candidate.id === id);
+
+								if (index >= 0) draft.items.splice(index, 1);
+							});
+						}
+					}
+				},
+				{ signal },
+			);
+
+			this.rows.clear();
+			list.replaceChildren();
+			unsubscribeOnAbort(signal, [replica.store.onChange(() => this.render(items()))]);
+			this.render(items());
+		}
+
+		/** Shows `items` in order, reusing each item's row so a focused title keeps focus. */
+		private render(items: readonly Item[]): void {
+			const list = queryElement(this, "[data-items]", HTMLUListElement);
+			const template = queryElement(this, "[data-row]", HTMLTemplateElement);
+			const next = new Map<string, Row>();
+
+			for (const [index, item] of items.entries()) {
+				let entry = this.rows.get(item.id);
+
+				this.rows.delete(item.id);
+
+				if (!entry) {
+					const row = cloneTemplate(template, HTMLLIElement);
+
+					row.dataset.id = item.id;
+					entry = {
+						row,
+						done: queryElement(row, '[type="checkbox"]', HTMLInputElement),
+						title: queryElement(row, '[type="text"]', HTMLInputElement),
+					};
+				}
+
+				next.set(item.id, entry);
+				entry.row.dataset.done = String(item.done);
+				entry.done.checked = item.done;
+
+				if (document.activeElement !== entry.title) entry.title.value = item.title;
+
+				const current = list.children.item(index);
+
+				if (current !== entry.row) list.insertBefore(entry.row, current);
+			}
+
+			for (const { row } of this.rows.values()) row.remove();
+
+			this.rows = next;
+		}
+	}
+
+	customElements.define("gs-checklist", Checklist);
+</script>
+
+<style>
+	gs-checklist {
+		display: block;
+		flex: 1;
+		min-height: 0;
+		margin-inline-end: -12px;
+		padding-inline-end: 12px;
+		overflow: auto;
+		scrollbar-gutter: stable;
+	}
+
+	.items {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.item {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 8px;
+		padding-block: 6px;
+		border-bottom: 1px solid var(--gs-panel-border);
+	}
+
+	.done {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+		accent-color: var(--gs-mars-orange);
+	}
+
+	.title {
+		border-color: transparent;
+	}
+
+	.title:hover {
+		border-color: var(--gs-panel-outline);
+	}
+
+	.item[data-done="true"] .title {
+		color: var(--gs-panel-text-muted);
+		text-decoration: line-through;
+	}
+
+	.remove {
+		width: 28px;
+		height: 28px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--gs-panel-text-muted);
+		cursor: pointer;
+		font-size: 16px;
+		line-height: 1;
+		transition: color 150ms ease;
+	}
+
+	.remove:hover {
+		color: var(--gs-panel-error);
+	}
+</style>
