@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/store",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Schema-typed state container that merges concurrent changes without conflicts",
 	"keywords": [
 		"crdt",

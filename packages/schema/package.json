@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/schema",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Typed schema builders that describe the shape of store state",
 	"keywords": [
 		"json-schema",

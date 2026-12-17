@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/guards",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Runtime type guards",
 	"keywords": [
 		"assertion",

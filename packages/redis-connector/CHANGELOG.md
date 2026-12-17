@@ -1,5 +1,20 @@
 # @goodstate/redis-connector
 
+## 13.0.0
+
+### Minor Changes
+
+- 13c1741: Add a static `is` guard to every error class, so `BackupMalformedError.is(error)` narrows a caught value without `instanceof`.
+
+### Patch Changes
+
+- Updated dependencies [13c1741]
+- Updated dependencies [13c1741]
+- Updated dependencies [13c1741]
+  - @goodstate/guards@13.0.0
+  - @goodstate/sync-engine@13.0.0
+  - @goodstate/observable@13.0.0
+
 ## 12.0.0
 
 ### Patch Changes

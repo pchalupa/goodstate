@@ -1,5 +1,9 @@
 # @goodstate/id
 
+## 13.0.0
+
+No changes in this release.
+
 ## 12.0.0
 
 ### Patch Changes
