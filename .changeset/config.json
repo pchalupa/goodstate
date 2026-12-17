@@ -7,6 +7,7 @@
 			"@goodstate/backup",
 			"@goodstate/broadcast-connector",
 			"@goodstate/cache",
+			"@goodstate/compression",
 			"@goodstate/durable-object-connector",
 			"@goodstate/entities",
 			"@goodstate/guards",
