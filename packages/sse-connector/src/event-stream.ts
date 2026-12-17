@@ -23,7 +23,9 @@ export class EventStream implements Delegatable<EventStreamDelegate> {
 		this.eventSource = eventSource;
 
 		for (const name of this.events) {
-			eventSource.addEventListener(name, (event) => this.delegate?.eventStreamDidReceive(name, dataOf(event)));
+			eventSource.addEventListener(name, (event) => {
+				if (event instanceof MessageEvent) this.delegate?.eventStreamDidReceive(name, event.data);
+			});
 		}
 
 		eventSource.onerror = () => {
@@ -34,9 +36,4 @@ export class EventStream implements Delegatable<EventStreamDelegate> {
 	public close(): void {
 		this.eventSource?.close();
 	}
-}
-
-/** Reads a named event's data, which Node's `EventSource` types as a plain `Event`. */
-function dataOf(event: Event): unknown {
-	if (event instanceof MessageEvent) return event.data;
 }

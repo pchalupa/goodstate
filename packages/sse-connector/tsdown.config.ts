@@ -6,7 +6,7 @@ const config: UserConfig = libraryConfig({
 	"errors/sse-push-error": "src/errors/sse-push-error.ts",
 	"errors/sse-stream-error": "src/errors/sse-stream-error.ts",
 	"errors/sse-message-malformed-error": "src/errors/sse-message-malformed-error.ts",
-	protocol: "src/protocol.ts",
+	"sse-codec": "src/sse-codec.ts",
 });
 
 export default config;

@@ -243,7 +243,7 @@ describe("SseConnector", () => {
 		expect(sync.connected).toBe(true);
 	});
 
-	it("reports the failure from a push error body", async () => {
+	it("reports the code from a push error body", async () => {
 		fetchMock.mockImplementation(
 			async () => new Response(JSON.stringify({ code: "malformed-push", message: "x", fatal: true }), { status: 400 }),
 		);
@@ -253,7 +253,7 @@ describe("SseConnector", () => {
 		await vi.waitFor(() => {
 			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
 		});
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 400, code: "malformed-push", fatal: true });
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 400, code: "malformed-push" });
 	});
 
 	it("reports a push error without a JSON body", async () => {
@@ -264,7 +264,7 @@ describe("SseConnector", () => {
 		await vi.waitFor(() => {
 			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
 		});
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 502, code: undefined, fatal: false });
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 502, code: undefined });
 	});
 
 	it("bootstraps the store from the first snapshot", async () => {

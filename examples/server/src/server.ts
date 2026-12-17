@@ -2,7 +2,7 @@ import { Duplex } from "node:stream";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 
-import { assertPlainObject } from "@goodstate/guards/assert-plain-object";
+import { SseCodec } from "@goodstate/sse-connector/sse-codec";
 import type { Store } from "@goodstate/store";
 import type { schema } from "example-schema";
 import { Hono } from "hono";
@@ -35,9 +35,14 @@ export interface ServerOptions {
 	maxStreamDuration?: number;
 }
 
-/** Serves `store` at `/sync` behind CORS: `GET` streams its entries and `POST` merges a pushed batch. */
+/**
+ * Serves `store` at `/sync` behind CORS: `GET` streams a `snapshot` and then `entries`, skipping changes the stream's own
+ * `client` pushed, and `POST` merges a pushed batch.
+ */
 export function createServer(store: Store<typeof schema>, options: ServerOptions = {}): Hono {
 	const server = new Hono();
+	const codec = new SseCodec();
+	let pushingClient: string | undefined;
 
 	server.use(cors());
 
@@ -74,13 +79,16 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 
 				if (options.maxStreamDuration !== undefined) endings.push(AbortSignal.timeout(options.maxStreamDuration));
 
-				const send = (entries: Readonly<Record<string, unknown>>) =>
-					void stream.writeSSE({ event: "entries", data: JSON.stringify(entries) });
-				const unsubscribe = store.onChange(send);
+				const client = c.req.query(SseCodec.queryParams.client);
+				const unsubscribe = store.onChange((changes) => {
+					if (client !== undefined && client === pushingClient) return;
+
+					void stream.writeSSE(codec.encode({ kind: "entries", entries: changes }));
+				});
 				const heartbeat = setInterval(() => void stream.write(": ping\n\n"), HEARTBEAT);
 
 				stream.onAbort(() => cancelled.abort());
-				send(store.encode().data);
+				void stream.writeSSE(codec.encode({ kind: "snapshot", entries: store.encode().data }));
 				await aborted(AbortSignal.any(endings));
 				clearInterval(heartbeat);
 				unsubscribe();
@@ -95,22 +103,41 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 				body = await gunzip(body, { maxOutputLength: MAX_PUSH_BYTES });
 			}
 
-			const entries: unknown = JSON.parse(body.toString());
+			const { entries } = codec.decode("entries", body.toString());
 
-			assertPlainObject(entries, "Expected a JSON object of entries keyed by root name.");
-			store.merge(entries);
+			pushingClient = context.req.query(SseCodec.queryParams.client);
+
+			try {
+				store.merge(entries);
+			} finally {
+				pushingClient = undefined;
+			}
 		} catch (error) {
-			let status: 400 | 413 = 400;
+			if (error instanceof RangeError) {
+				return context.body(
+					codec.encode({ kind: "failure", failure: { code: "push-too-large", message: String(error), fatal: true } })
+						.data,
+					413,
+					{ "Content-Type": "application/json" },
+				);
+			}
 
-			if (error instanceof RangeError) status = 413;
-
-			return context.json({ error: String(error) }, status);
+			return context.body(
+				codec.encode({ kind: "failure", failure: { code: "malformed-push", message: String(error), fatal: true } })
+					.data,
+				400,
+				{ "Content-Type": "application/json" },
+			);
 		}
 
 		try {
 			await options.flush?.();
 		} catch (error) {
-			return context.json({ error: String(error) }, 503);
+			return context.body(
+				codec.encode({ kind: "failure", failure: { code: "flush-failed", message: String(error), fatal: false } }).data,
+				503,
+				{ "Content-Type": "application/json" },
+			);
 		}
 
 		return context.body(null, 204);

@@ -28,8 +28,8 @@ const encodedLanguage = (language: "en" | "cs") => {
 	return { language: source.encode().data.language };
 };
 
-const push = (app: App, body: string | Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}) =>
-	app.request(url, {
+const push = (app: App, body: string | Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}, query = "") =>
+	app.request(`${url}${query}`, {
 		method: "POST",
 		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", ...headers },
 		body,
@@ -71,8 +71,15 @@ const readText = (response: Response) => {
 /** `Accept-Encoding` headers that ask for no compression and for gzip. */
 const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding": "gzip, deflate, br" }];
 
-/** Events named `entries` in a stream's text so far. */
-const entriesEvents = (text: string) => text.split("\n\n").filter((event) => event.startsWith("event: entries"));
+/** Events named `name` in a stream's text so far. */
+const events = (text: string, name: string) =>
+	text.split("\n\n").filter((event) => event.startsWith(`event: ${name}\n`));
+
+/** Data of an event, parsed as JSON. */
+const dataOf = (event: string | undefined) => JSON.parse(event?.split("\ndata: ")[1] ?? "null");
+
+/** Body of a push answered 400. */
+const malformedPush = { code: "malformed-push", message: expect.any(String), fatal: true };
 
 describe("createServer", () => {
 	afterEach(() => {
@@ -80,7 +87,7 @@ describe("createServer", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("streams the full state as the first event", async () => {
+	it("streams the full state as a snapshot", async () => {
 		const { store, app } = createApp();
 
 		store.mutate((draft) => {
@@ -96,33 +103,77 @@ describe("createServer", () => {
 		const stream = readText(response);
 
 		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
+			expect(stream.read.text).toContain("event: snapshot");
 		});
 
 		const event = stream.read.text.split("\n\n")[0];
-		const data = event?.split("\ndata: ")[1];
 
-		expect(data).toBeDefined();
-		expect(JSON.parse(data ?? "null")).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
+		expect(event).toMatch(/^event: snapshot\n/);
+		expect(dataOf(event)).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
 		await stream.cancel();
 	});
 
-	it("streams a push to an open stream as the next event", async () => {
+	it("streams a push to other clients but not to the one that pushed", async () => {
 		const { app } = createApp();
-		const stream = readText(await app.request(url));
-		const events = () => stream.read.text.split("\n\n").filter((event) => event.startsWith("event: entries"));
+		const a = readText(await app.request(`${url}?client=a`));
+		const b = readText(await app.request(`${url}?client=b`));
 
 		await vi.waitFor(() => {
-			expect(events()).toHaveLength(1);
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(b.read.text, "snapshot")).toHaveLength(1);
+		});
+		await push(app, JSON.stringify(encodedLanguage("cs")), {}, "?client=a");
+
+		await vi.waitFor(() => {
+			expect(events(b.read.text, "entries")).toHaveLength(1);
+		});
+		expect(events(b.read.text, "entries")[0]).toContain('"cs"');
+		expect(events(a.read.text, "entries")).toHaveLength(0);
+
+		await a.cancel();
+		await b.cancel();
+	});
+
+	it("streams a push without client to every stream", async () => {
+		const { app } = createApp();
+		const a = readText(await app.request(`${url}?client=a`));
+		const anonymous = readText(await app.request(url));
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(anonymous.read.text, "snapshot")).toHaveLength(1);
 		});
 		await push(app, JSON.stringify(encodedLanguage("cs")));
 
 		await vi.waitFor(() => {
-			expect(events()).toHaveLength(2);
+			expect(events(a.read.text, "entries")).toHaveLength(1);
+			expect(events(anonymous.read.text, "entries")).toHaveLength(1);
 		});
-		expect(events()[1]).toContain('"cs"');
 
-		await stream.cancel();
+		await a.cancel();
+		await anonymous.cancel();
+	});
+
+	it("streams a change from the store itself to every client", async () => {
+		const { store, app } = createApp();
+		const a = readText(await app.request(`${url}?client=a`));
+		const b = readText(await app.request(`${url}?client=b`));
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(b.read.text, "snapshot")).toHaveLength(1);
+		});
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "entries")).toHaveLength(1);
+			expect(events(b.read.text, "entries")).toHaveLength(1);
+		});
+
+		await a.cancel();
+		await b.cancel();
 	});
 
 	it("streams gzip, flushed after every event, when the client accepts gzip", async () => {
@@ -136,18 +187,18 @@ describe("createServer", () => {
 		const stream = readText(decoded(response));
 
 		await vi.waitFor(() => {
-			expect(entriesEvents(stream.read.text)).toHaveLength(1);
+			expect(events(stream.read.text, "snapshot")).toHaveLength(1);
 		});
-		expect(JSON.parse(entriesEvents(stream.read.text)[0]?.split("\ndata: ")[1] ?? "null")).toHaveProperty("language");
+		expect(dataOf(events(stream.read.text, "snapshot")[0])).toHaveProperty("language");
 
 		store.mutate((draft) => {
 			draft.language = "cs";
 		});
 
 		await vi.waitFor(() => {
-			expect(entriesEvents(stream.read.text)).toHaveLength(2);
+			expect(events(stream.read.text, "entries")).toHaveLength(1);
 		});
-		expect(entriesEvents(stream.read.text)[1]).toContain('"cs"');
+		expect(events(stream.read.text, "entries")[0]).toContain('"cs"');
 		await stream.cancel();
 	});
 
@@ -163,7 +214,7 @@ describe("createServer", () => {
 			const stream = readText(response);
 
 			await vi.waitFor(() => {
-				expect(stream.read.text).toContain("event: entries");
+				expect(stream.read.text).toContain("event: snapshot");
 			});
 			await stream.cancel();
 		},
@@ -192,7 +243,7 @@ describe("createServer", () => {
 
 		await stream.reading;
 
-		expect(stream.read.text).toContain("event: entries");
+		expect(stream.read.text).toContain("event: snapshot");
 	});
 
 	it.each(acceptEncodings)(
@@ -205,7 +256,7 @@ describe("createServer", () => {
 			const stream = readText(decoded(await app.request(url, { headers })));
 
 			await vi.waitFor(() => {
-				expect(stream.read.text).toContain("event: entries");
+				expect(stream.read.text).toContain("event: snapshot");
 			});
 			await stream.cancel();
 
@@ -250,7 +301,7 @@ describe("createServer", () => {
 		const ended = stream.reading.catch(() => undefined);
 
 		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
+			expect(stream.read.text).toContain("event: snapshot");
 		});
 
 		const closed = once(server, "close");
@@ -284,7 +335,7 @@ describe("createServer", () => {
 		const response = await push(app, body);
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(await response.json()).toStrictEqual(malformedPush);
 		expect(store.query((state) => state.language)).toBe("en");
 	});
 
@@ -305,7 +356,7 @@ describe("createServer", () => {
 		const response = await push(app, bytes(zlib.gzipSync("[1]")), { "Content-Encoding": "gzip" });
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(await response.json()).toStrictEqual(malformedPush);
 		expect(store.query((state) => state.language)).toBe("en");
 	});
 
@@ -315,7 +366,7 @@ describe("createServer", () => {
 		const response = await push(app, new Uint8Array([1, 2, 3]), { "Content-Encoding": "gzip" });
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(await response.json()).toStrictEqual(malformedPush);
 		expect(store.query((state) => state.language)).toBe("en");
 	});
 
@@ -327,7 +378,7 @@ describe("createServer", () => {
 		});
 
 		expect(response.status).toBe(413);
-		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(await response.json()).toStrictEqual({ code: "push-too-large", message: expect.any(String), fatal: true });
 		expect(store.query((state) => state.language)).toBe("en");
 	});
 
@@ -414,6 +465,10 @@ describe("createServer", () => {
 		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toStrictEqual({ error: "Error: Redis is unreachable." });
+		expect(await response.json()).toStrictEqual({
+			code: "flush-failed",
+			message: "Error: Redis is unreachable.",
+			fatal: false,
+		});
 	});
 });

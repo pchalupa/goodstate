@@ -3,7 +3,7 @@ import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engi
 import { SsePushError } from "./errors/sse-push-error";
 import { SseStreamError } from "./errors/sse-stream-error";
 import { EventStream } from "./event-stream";
-import { CLIENT_PARAM, SseCodec, type SseFailure } from "./sse-codec";
+import { SseCodec, type SseFailure } from "./sse-codec";
 
 /**
  * Moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST` per batch up,
@@ -27,7 +27,7 @@ export class SseConnector implements Connector {
 		this.url = url;
 		this.sessionUrl = new URL(url);
 
-		this.sessionUrl.searchParams.set(CLIENT_PARAM, crypto.randomUUID());
+		this.sessionUrl.searchParams.set(SseCodec.queryParams.client, crypto.randomUUID());
 	}
 
 	/** Opens the stream, resolves after the first `snapshot` and keeps `signal` for pushes, so closing aborts them. */
@@ -114,15 +114,15 @@ export class SseConnector implements Connector {
 		const response = await fetch(this.sessionUrl, { method: "POST", headers, body, signal });
 
 		if (!response.ok) {
-			let failure: SseFailure | undefined;
+			let code: string | undefined;
 
 			try {
-				failure = this.codec.decode("failure", await response.text()).failure;
+				code = this.codec.decode("failure", await response.text()).failure.code;
 			} catch {
-				failure = undefined;
+				code = undefined;
 			}
 
-			throw new SsePushError(this.url, response.status, failure);
+			throw new SsePushError(this.url, response.status, code);
 		}
 	}
 

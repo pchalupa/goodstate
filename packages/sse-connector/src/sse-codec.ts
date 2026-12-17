@@ -6,9 +6,6 @@ import type { Entries } from "@goodstate/sync-engine/connector";
 
 import { SseMessageMalformedError } from "./errors/sse-message-malformed-error";
 
-/** Query parameter that carries a connector's random client id on the stream and on pushes. */
-export const CLIENT_PARAM = "client";
-
 /**
  * Kind of a message, which is also its event name on the stream:
  *
@@ -52,6 +49,9 @@ export type SseMessage = SseEntriesMessage | SseFailureMessage;
  * await stream.writeSSE(codec.encode({ kind: "snapshot", entries: store.encode().data }));
  */
 export class SseCodec {
+	/** Names of the query parameters the stream and pushes carry. `client` is a connector's random id. */
+	public static readonly queryParams = { client: "client" } as const;
+
 	public encode(message: SseMessage): { event: SseMessageKind; data: string } {
 		switch (message.kind) {
 			case "snapshot":
