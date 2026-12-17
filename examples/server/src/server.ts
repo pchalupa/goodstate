@@ -20,6 +20,11 @@ const GZIP_OPTIONS: zlib.ZlibOptions = { level: 6, flush: zlib.constants.Z_SYNC_
 
 const gunzip = promisify(zlib.gunzip);
 
+/** `ResponseInit` with the Workers runtime's `encodeBody`, which other runtimes ignore. */
+interface WorkersResponseInit extends ResponseInit {
+	encodeBody?: "automatic" | "manual";
+}
+
 /** Options for `createServer`. */
 export interface ServerOptions {
 	/** Awaited before each request is served, for example until the stored state has loaded. */
@@ -53,11 +58,8 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 				const { readable, writable } = Duplex.toWeb(zlib.createGzip(GZIP_OPTIONS));
 
 				if (readable instanceof ReadableStream && writable instanceof WritableStream) {
-					const response = new Response(body.pipeThrough({ readable, writable }), {
-						status: c.res.status,
-						headers: c.res.headers,
-						encodeBody: "manual",
-					});
+					const init: WorkersResponseInit = { status: c.res.status, headers: c.res.headers, encodeBody: "manual" };
+					const response = new Response(body.pipeThrough({ readable, writable }), init);
 
 					response.headers.set("Content-Encoding", "gzip");
 					response.headers.append("Vary", "Accept-Encoding");
