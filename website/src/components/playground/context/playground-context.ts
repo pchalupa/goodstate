@@ -5,11 +5,6 @@ import { RelayReplica } from "./relay-replica";
 /** Replica a panel can show. */
 export type ReplicaId = "a" | "b";
 
-/** Checks that `value` names a replica. */
-export function isReplicaId(value: unknown): value is ReplicaId {
-	return value === "a" || value === "b";
-}
-
 /** Engine a status chip can show: a replica's, or the relay's storage. */
 export type EngineId = ReplicaId | "relay";
 
