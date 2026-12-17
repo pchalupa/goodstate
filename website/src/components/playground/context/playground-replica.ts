@@ -1,19 +1,18 @@
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
-import type { Replica } from "@goodstate/sync-engine/replica";
 
-import { type Checklist, checklistSchema } from "./checklist-schema";
-import { LinkConnector } from "./link-connector";
+import type { LinkConnector } from "./link-connector";
+import { schema } from "./schema";
 
 /** A replica in the playground: its store and the engine that links it to the relay. */
 export class PlaygroundReplica {
 	public readonly name: string;
-	public readonly store: Checklist = new Store(checklistSchema);
+	public readonly store = new Store(schema);
 	public readonly engine: SyncEngine<LinkConnector>;
 
-	constructor(name: string, relay: Replica, latency: number) {
+	constructor(name: string, connector: LinkConnector) {
 		this.name = name;
-		this.engine = new SyncEngine(this.store, new LinkConnector(relay, latency));
+		this.engine = new SyncEngine(this.store, connector);
 	}
 
 	public get online(): boolean {
