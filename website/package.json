@@ -8,6 +8,13 @@
 		"preview": "astro build && wrangler dev",
 		"deploy": "wrangler deploy"
 	},
+	"dependencies": {
+		"@goodstate/local-storage-connector": "workspace:^",
+		"@goodstate/observable": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^"
+	},
 	"devDependencies": {
 		"@astrojs/starlight": "^0.43.1",
 		"@fontsource-variable/ibm-plex-sans": "^5.3.1",

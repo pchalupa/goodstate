@@ -1266,6 +1266,22 @@ importers:
   packages/typescript-config: {}
 
   website:
+    dependencies:
+      '@goodstate/local-storage-connector':
+        specifier: workspace:^
+        version: link:../packages/local-storage-connector
+      '@goodstate/observable':
+        specifier: workspace:^
+        version: link:../packages/observable
+      '@goodstate/schema':
+        specifier: workspace:^
+        version: link:../packages/schema
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../packages/store
+      '@goodstate/sync-engine':
+        specifier: workspace:^
+        version: link:../packages/sync-engine
     devDependencies:
       '@astrojs/starlight':
         specifier: ^0.43.1

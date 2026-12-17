@@ -1,0 +1,29 @@
+---
+interface Props {
+	replica: string;
+	name: string;
+}
+
+const { replica, name } = Astro.props;
+---
+
+<article class="gs-playground__panel" data-replica={replica}>
+	<header class="gs-playground__panel-head">
+		<h3 class="gs-playground__label">{name}</h3>
+		<span class="gs-playground__chip" data-status></span>
+	</header>
+	<label class="gs-playground__mission">
+		<span class="gs-playground__label">Mission</span>
+		<input type="text" data-mission />
+	</label>
+	<ul class="gs-playground__items" data-items></ul>
+	<form class="gs-playground__add" data-add>
+		<input type="text" name="title" placeholder="New item" aria-label={`New item on ${name}`} autocomplete="off" />
+		<button type="submit" class="gs-playground__secondary">
+			Add
+		</button>
+	</form>
+	<button type="button" class="gs-playground__secondary gs-playground__link" data-link>
+		Cut link
+	</button>
+</article>
