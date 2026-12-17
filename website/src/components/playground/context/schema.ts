@@ -1,11 +1,12 @@
-import { array, boolean, object, Schema, string } from "@goodstate/schema";
-import type { Store } from "@goodstate/store";
+import { array, boolean, type Infer, object, Schema, string } from "@goodstate/schema";
+
+const item = object({ id: string(), title: string(), done: boolean() });
 
 /** Schema every replica in the playground shares. */
 export const schema = new Schema({
 	mission: string(),
-	items: array(object({ id: string(), title: string(), done: boolean() })),
+	items: array(item),
 });
 
-/** A store that holds the playground checklist. */
-export type ChecklistStore = Store<typeof schema>;
+/** One item in the playground checklist. */
+export type Item = Infer<typeof item>;
