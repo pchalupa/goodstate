@@ -20,7 +20,7 @@ const rejection = (document: unknown): JSONSchemaUnsupportedError => {
 	try {
 		Schema.fromJSONSchema(document);
 	} catch (error) {
-		if (error instanceof JSONSchemaUnsupportedError) return error;
+		if (JSONSchemaUnsupportedError.is(error)) return error;
 
 		throw error;
 	}
