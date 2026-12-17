@@ -1,0 +1,50 @@
+---
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<article class="panel">
+	<header class="head">
+		<h3 class="gs-label">{title}</h3>
+		<slot name="status" />
+	</header>
+	<slot />
+	<div class="actions">
+		<slot name="actions" />
+	</div>
+</article>
+
+<style>
+	.panel {
+		--gs-playground-text: var(--gs-panel-text);
+		--gs-playground-text-muted: var(--gs-panel-text-muted);
+		--gs-playground-label: var(--gs-panel-label);
+		--gs-playground-outline: var(--gs-panel-outline);
+		--gs-playground-surface: var(--gs-panel-bg);
+
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+		padding: 16px;
+		border: 1px solid var(--gs-panel-border);
+		background: var(--gs-panel-bg);
+		color: var(--gs-panel-text);
+		font-size: 14px;
+	}
+
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.actions {
+		display: flex;
+		margin-top: auto;
+	}
+</style>
