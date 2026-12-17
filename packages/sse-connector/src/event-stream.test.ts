@@ -7,7 +7,6 @@ let sources: FakeEventSource[] = [];
 class FakeEventSource extends EventTarget {
 	public static readonly CLOSED = 2;
 	public readyState = 1;
-	public onopen: (() => void) | null = null;
 	public onerror: (() => void) | null = null;
 	public closed = false;
 
@@ -21,12 +20,8 @@ class FakeEventSource extends EventTarget {
 		this.readyState = FakeEventSource.CLOSED;
 	}
 
-	public emit(data: unknown, event = "entries"): void {
+	public emit(data: unknown, event: string): void {
 		this.dispatchEvent(new MessageEvent(event, { data }));
-	}
-
-	public reconnect(): void {
-		this.onopen?.();
 	}
 
 	public fail(): void {
@@ -41,23 +36,15 @@ class FakeEventSource extends EventTarget {
 
 const url = new URL("http://remote.test/sync");
 
-const delegateMock = () => ({
-	eventStreamDidReceive: vi.fn<EventStreamDelegate["eventStreamDidReceive"]>(),
-	eventStreamDidReconnect: vi.fn<EventStreamDelegate["eventStreamDidReconnect"]>(),
-	eventStreamDidFail: vi.fn<EventStreamDelegate["eventStreamDidFail"]>(),
-	eventStreamDidClose: vi.fn<EventStreamDelegate["eventStreamDidClose"]>(),
-});
-
-const open = async () => {
-	const stream = new EventStream(url, "entries");
-	const delegate = delegateMock();
+const open = () => {
+	const stream = new EventStream(url, ["snapshot", "entries"]);
+	const delegate = {
+		eventStreamDidReceive: vi.fn<EventStreamDelegate["eventStreamDidReceive"]>(),
+		eventStreamDidClose: vi.fn<EventStreamDelegate["eventStreamDidClose"]>(),
+	};
 
 	stream.delegate = delegate;
-
-	const opening = stream.open(new AbortController().signal);
-
-	sources[0]?.emit("snapshot");
-	await opening;
+	stream.open();
 
 	return { stream, delegate };
 };
@@ -70,110 +57,44 @@ describe("EventStream", () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
-	it("opens once the first event is delivered to its delegate", async () => {
-		const { delegate } = await open();
+	it("forwards each listed event with its name and data", () => {
+		const { delegate } = open();
 
-		expect(delegate.eventStreamDidReceive).toHaveBeenCalledExactlyOnceWith("snapshot");
+		sources[0]?.emit("a", "snapshot");
+		sources[0]?.emit("b", "entries");
+
+		expect(delegate.eventStreamDidReceive.mock.calls).toStrictEqual([
+			["snapshot", "a"],
+			["entries", "b"],
+		]);
 	});
 
-	it("keeps waiting for the first event while the browser retries", async () => {
-		const stream = new EventStream(url, "entries");
-		const opened = vi.fn();
+	it("ignores events it doesn't list", () => {
+		const { delegate } = open();
 
-		void stream.open(new AbortController().signal).then(opened);
-		sources[0]?.fail();
-		await Promise.resolve();
+		sources[0]?.emit("x", "other");
 
-		expect(opened).not.toHaveBeenCalled();
-
-		sources[0]?.emit("snapshot");
-
-		await vi.waitFor(() => {
-			expect(opened).toHaveBeenCalledOnce();
-		});
+		expect(delegate.eventStreamDidReceive).not.toHaveBeenCalled();
 	});
 
-	it("fails to open when the browser closes the stream before the first event", async () => {
-		const opening = new EventStream(url, "entries").open(new AbortController().signal);
-
-		sources[0]?.shutDown();
-
-		await expect(opening).rejects.toThrow("Failed to subscribe to http://remote.test/sync");
-	});
-
-	it("fails to open when the delegate cannot receive the first event", async () => {
-		const stream = new EventStream(url, "entries");
-		const error = new Error("invalid");
-
-		stream.delegate = {
-			...delegateMock(),
-			eventStreamDidReceive: () => {
-				throw error;
-			},
-		};
-
-		const opening = stream.open(new AbortController().signal);
-
-		sources[0]?.emit("snapshot");
-
-		await expect(opening).rejects.toBe(error);
-	});
-
-	it("fails to open when aborted", async () => {
-		const controller = new AbortController();
-		const opening = new EventStream(url, "entries").open(controller.signal);
-
-		controller.abort();
-
-		await expect(opening).rejects.toMatchObject({ name: "AbortError" });
-	});
-
-	it("reports a later event it cannot deliver and keeps listening", async () => {
-		const { delegate } = await open();
-		const error = new Error("invalid");
-
-		delegate.eventStreamDidReceive.mockImplementationOnce(() => {
-			throw error;
-		});
-		sources[0]?.emit("garbage");
-		sources[0]?.emit("update");
-
-		expect(delegate.eventStreamDidFail).toHaveBeenCalledExactlyOnceWith(error);
-		expect(delegate.eventStreamDidReceive).toHaveBeenLastCalledWith("update");
-	});
-
-	it("ignores events with other names", async () => {
-		const { delegate } = await open();
-
-		sources[0]?.emit("other", "message");
-
-		expect(delegate.eventStreamDidReceive).toHaveBeenCalledOnce();
-	});
-
-	it("tells its delegate when the browser reconnects", async () => {
-		const { delegate } = await open();
-
-		expect(delegate.eventStreamDidReconnect).not.toHaveBeenCalled();
-
-		sources[0]?.reconnect();
-
-		expect(delegate.eventStreamDidReconnect).toHaveBeenCalledExactlyOnceWith();
-	});
-
-	it("tells its delegate when the browser closes an open stream", async () => {
-		const { delegate } = await open();
+	it("ignores retries while connecting", () => {
+		const { delegate } = open();
 
 		sources[0]?.fail();
 
 		expect(delegate.eventStreamDidClose).not.toHaveBeenCalled();
+	});
+
+	it("tells its delegate when the browser closes the stream", () => {
+		const { delegate } = open();
 
 		sources[0]?.shutDown();
 
 		expect(delegate.eventStreamDidClose).toHaveBeenCalledExactlyOnceWith();
 	});
 
-	it("closes the event source", async () => {
-		const { stream } = await open();
+	it("closes the event source", () => {
+		const { stream } = open();
 
 		stream.close();
 

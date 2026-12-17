@@ -52,7 +52,7 @@ export class Backup {
 
 			store.merge(file.content);
 		} catch (error) {
-			if (error instanceof BackupError) throw error;
+			if (BackupError.is(error)) throw error;
 
 			throw new BackupMalformedError({ cause: error });
 		}

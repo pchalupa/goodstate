@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/backup",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Exports a store to a self-describing JSON file and merges it back",
 	"keywords": [
 		"backup",

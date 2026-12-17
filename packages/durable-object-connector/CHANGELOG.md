@@ -1,5 +1,12 @@
 # @goodstate/durable-object-connector
 
+## 13.0.0
+
+### Patch Changes
+
+- Updated dependencies [13c1741]
+  - @goodstate/sync-engine@13.0.0
+
 ## 12.0.0
 
 ### Patch Changes

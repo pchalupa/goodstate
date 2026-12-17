@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/guards",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Runtime type guards",
 	"keywords": [
 		"assertion",
@@ -27,6 +27,8 @@
 	"exports": {
 		"./assert-array": "./src/assert-array.ts",
 		"./assert-null": "./src/assert-null.ts",
+		"./assert-boolean": "./src/assert-boolean.ts",
+		"./assert-function": "./src/assert-function.ts",
 		"./assert-object": "./src/assert-object.ts",
 		"./assert-plain-object": "./src/assert-plain-object.ts",
 		"./assert-string": "./src/assert-string.ts",
@@ -34,6 +36,8 @@
 		"./errors/guard-error": "./src/errors/guard-error.ts",
 		"./is-array": "./src/is-array.ts",
 		"./is-null": "./src/is-null.ts",
+		"./is-boolean": "./src/is-boolean.ts",
+		"./is-function": "./src/is-function.ts",
 		"./is-object": "./src/is-object.ts",
 		"./is-plain-object": "./src/is-plain-object.ts",
 		"./is-string": "./src/is-string.ts",
@@ -43,6 +47,8 @@
 		"exports": {
 			"./assert-array": "./dist/assert-array.js",
 			"./assert-null": "./dist/assert-null.js",
+			"./assert-boolean": "./dist/assert-boolean.js",
+			"./assert-function": "./dist/assert-function.js",
 			"./assert-object": "./dist/assert-object.js",
 			"./assert-plain-object": "./dist/assert-plain-object.js",
 			"./assert-string": "./dist/assert-string.js",
@@ -50,6 +56,8 @@
 			"./errors/guard-error": "./dist/errors/guard-error.js",
 			"./is-array": "./dist/is-array.js",
 			"./is-null": "./dist/is-null.js",
+			"./is-boolean": "./dist/is-boolean.js",
+			"./is-function": "./dist/is-function.js",
 			"./is-object": "./dist/is-object.js",
 			"./is-plain-object": "./dist/is-plain-object.js",
 			"./is-string": "./dist/is-string.js",

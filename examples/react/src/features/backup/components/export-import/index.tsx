@@ -37,9 +37,9 @@ export const ExportImport = () => {
 				Backup.import(store, await file.text());
 				setImported("succeeded");
 			} catch (error) {
-				if (error instanceof BackupSchemaMismatchError) {
+				if (BackupSchemaMismatchError.is(error)) {
 					setImported("mismatched");
-				} else if (error instanceof BackupMalformedError) {
+				} else if (BackupMalformedError.is(error)) {
 					setImported("failed");
 				} else {
 					throw error;

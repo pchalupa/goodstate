@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/sse-connector",
-	"version": "12.0.0",
+	"version": "13.0.0",
 	"description": "Server-sent events connector that keeps a store in sync with a server",
 	"keywords": [
 		"eventsource",
@@ -29,14 +29,20 @@
 	"exports": {
 		".": "./src/sse-connector.ts",
 		"./errors/sse-connector-error": "./src/errors/sse-connector-error.ts",
+		"./errors/sse-message-malformed-error": "./src/errors/sse-message-malformed-error.ts",
 		"./errors/sse-push-error": "./src/errors/sse-push-error.ts",
+		"./errors/sse-stream-error": "./src/errors/sse-stream-error.ts",
+		"./sse-codec": "./src/sse-codec.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
 			"./errors/sse-connector-error": "./dist/errors/sse-connector-error.js",
+			"./errors/sse-message-malformed-error": "./dist/errors/sse-message-malformed-error.js",
 			"./errors/sse-push-error": "./dist/errors/sse-push-error.js",
+			"./errors/sse-stream-error": "./dist/errors/sse-stream-error.js",
+			"./sse-codec": "./dist/sse-codec.js",
 			"./package.json": "./package.json"
 		}
 	},

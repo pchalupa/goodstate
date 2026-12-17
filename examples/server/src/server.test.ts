@@ -1,11 +1,12 @@
 import { once } from "node:events";
+import zlib from "node:zlib";
 
 import { Store } from "@goodstate/store";
 import { serve } from "@hono/node-server";
 import { schema } from "example-schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createServer, type ServerOptions } from "./server.js";
+import { createServer, MAX_PUSH_BYTES, type ServerOptions } from "./server.js";
 
 const url = "http://localhost/sync";
 
@@ -27,12 +28,26 @@ const encodedLanguage = (language: "en" | "cs") => {
 	return { language: source.encode().data.language };
 };
 
-const push = (app: App, body: string) =>
-	app.request(url, {
+const push = (app: App, body: string | Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}, query = "") =>
+	app.request(`${url}${query}`, {
 		method: "POST",
-		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000" },
+		headers: { "Content-Type": "application/json", Origin: "http://localhost:3000", ...headers },
 		body,
 	});
+
+/** Copies a Node buffer into a `Uint8Array` that `fetch` accepts as a body. */
+const bytes = (buffer: Buffer) => new Uint8Array(buffer);
+
+/** Gunzips a response's body when its `Content-Encoding` is `gzip`, as `fetch` does. */
+const decoded = (response: Response) => {
+	let body = response.body;
+
+	if (response.headers.get("Content-Encoding") === "gzip") {
+		body = body?.pipeThrough(new DecompressionStream("gzip")) ?? null;
+	}
+
+	return new Response(body);
+};
 
 /** Collects the text of a stream until it ends. */
 const readText = (response: Response) => {
@@ -53,13 +68,29 @@ const readText = (response: Response) => {
 	return { read, reading, cancel: () => reader?.cancel() };
 };
 
+/** `Accept-Encoding` headers that ask for no compression and for gzip. */
+const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding": "gzip, deflate, br" }];
+
+/** Events named `name` in a stream's text so far. */
+const events = (text: string, name: string) =>
+	text
+		.split("\n\n")
+		.slice(0, -1)
+		.filter((event) => event.startsWith(`event: ${name}\n`));
+
+/** Data of an event, parsed as JSON. */
+const dataOf = (event: string | undefined) => JSON.parse(event?.split("\ndata: ")[1] ?? "null");
+
+/** Body of a push answered 400. */
+const malformedPush = { code: "malformed-push", message: expect.any(String), fatal: true };
+
 describe("createServer", () => {
 	afterEach(() => {
 		vi.useRealTimers();
 		vi.restoreAllMocks();
 	});
 
-	it("streams the full state as the first event", async () => {
+	it("streams the full state as a snapshot", async () => {
 		const { store, app } = createApp();
 
 		store.mutate((draft) => {
@@ -75,34 +106,122 @@ describe("createServer", () => {
 		const stream = readText(response);
 
 		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
+			expect(stream.read.text).toContain("event: snapshot");
 		});
 
 		const event = stream.read.text.split("\n\n")[0];
-		const data = event?.split("\ndata: ")[1];
 
-		expect(data).toBeDefined();
-		expect(JSON.parse(data ?? "null")).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
+		expect(event).toMatch(/^event: snapshot\n/);
+		expect(dataOf(event)).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));
 		await stream.cancel();
 	});
 
-	it("streams a push to an open stream as the next event", async () => {
+	it("streams a push to other clients but not to the one that pushed", async () => {
 		const { app } = createApp();
-		const stream = readText(await app.request(url));
-		const events = () => stream.read.text.split("\n\n").filter((event) => event.startsWith("event: entries"));
+		const a = readText(await app.request(`${url}?client=a`));
+		const b = readText(await app.request(`${url}?client=b`));
 
 		await vi.waitFor(() => {
-			expect(events()).toHaveLength(1);
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(b.read.text, "snapshot")).toHaveLength(1);
+		});
+		await push(app, JSON.stringify(encodedLanguage("cs")), {}, "?client=a");
+
+		await vi.waitFor(() => {
+			expect(events(b.read.text, "entries")).toHaveLength(1);
+		});
+		expect(events(b.read.text, "entries")[0]).toContain('"cs"');
+		expect(events(a.read.text, "entries")).toHaveLength(0);
+
+		await a.cancel();
+		await b.cancel();
+	});
+
+	it("streams a push without client to every stream", async () => {
+		const { app } = createApp();
+		const a = readText(await app.request(`${url}?client=a`));
+		const anonymous = readText(await app.request(url));
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(anonymous.read.text, "snapshot")).toHaveLength(1);
 		});
 		await push(app, JSON.stringify(encodedLanguage("cs")));
 
 		await vi.waitFor(() => {
-			expect(events()).toHaveLength(2);
+			expect(events(a.read.text, "entries")).toHaveLength(1);
+			expect(events(anonymous.read.text, "entries")).toHaveLength(1);
 		});
-		expect(events()[1]).toContain('"cs"');
 
+		await a.cancel();
+		await anonymous.cancel();
+	});
+
+	it("streams a change from the store itself to every client", async () => {
+		const { store, app } = createApp();
+		const a = readText(await app.request(`${url}?client=a`));
+		const b = readText(await app.request(`${url}?client=b`));
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "snapshot")).toHaveLength(1);
+			expect(events(b.read.text, "snapshot")).toHaveLength(1);
+		});
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "entries")).toHaveLength(1);
+			expect(events(b.read.text, "entries")).toHaveLength(1);
+		});
+
+		await a.cancel();
+		await b.cancel();
+	});
+
+	it("streams gzip, flushed after every event, when the client accepts gzip", async () => {
+		const { store, app } = createApp();
+
+		const response = await app.request(url, { headers: { "Accept-Encoding": "GZIP, deflate, br" } });
+
+		expect(response.headers.get("Content-Encoding")).toBe("gzip");
+		expect(response.headers.get("Vary")).toContain("Accept-Encoding");
+
+		const stream = readText(decoded(response));
+
+		await vi.waitFor(() => {
+			expect(events(stream.read.text, "snapshot")).toHaveLength(1);
+		});
+		expect(dataOf(events(stream.read.text, "snapshot")[0])).toHaveProperty("language");
+
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(stream.read.text, "entries")).toHaveLength(1);
+		});
+		expect(events(stream.read.text, "entries")[0]).toContain('"cs"');
 		await stream.cancel();
 	});
+
+	it.each<Record<string, string>>([{ "Accept-Encoding": "br" }, { "Accept-Encoding": "identity" }, {}])(
+		"streams plain text when the client sends %o",
+		async (headers) => {
+			const { app } = createApp();
+
+			const response = await app.request(url, { headers });
+
+			expect(response.headers.get("Content-Encoding")).toBeNull();
+
+			const stream = readText(response);
+
+			await vi.waitFor(() => {
+				expect(stream.read.text).toContain("event: snapshot");
+			});
+			await stream.cancel();
+		},
+	);
 
 	it("sends a heartbeat every 5 s", async () => {
 		vi.useFakeTimers();
@@ -121,31 +240,34 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
-	it("ends a stream at its maximum duration", async () => {
+	it.each(acceptEncodings)("ends a stream at its maximum duration when the client sends %o", async (headers) => {
 		const { app } = createApp({ maxStreamDuration: 20 });
-		const stream = readText(await app.request(url));
+		const stream = readText(decoded(await app.request(url, { headers })));
 
 		await stream.reading;
 
-		expect(stream.read.text).toContain("event: entries");
+		expect(stream.read.text).toContain("event: snapshot");
 	});
 
-	it("stops listening to the store once the client cancels the stream", async () => {
-		const { store, app } = createApp();
-		const unsubscribe = vi.fn();
+	it.each(acceptEncodings)(
+		"stops listening to the store once the client cancels a stream it sent %o",
+		async (headers) => {
+			const { store, app } = createApp();
+			const unsubscribe = vi.fn();
 
-		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
-		const stream = readText(await app.request(url));
+			vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+			const stream = readText(decoded(await app.request(url, { headers })));
 
-		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
-		});
-		await stream.cancel();
+			await vi.waitFor(() => {
+				expect(stream.read.text).toContain("event: snapshot");
+			});
+			await stream.cancel();
 
-		await vi.waitFor(() => {
-			expect(unsubscribe).toHaveBeenCalledOnce();
-		});
-	});
+			await vi.waitFor(() => {
+				expect(unsubscribe).toHaveBeenCalledOnce();
+			});
+		},
+	);
 
 	it("stops listening to the store once the request aborts", async () => {
 		const { store, app } = createApp();
@@ -182,7 +304,7 @@ describe("createServer", () => {
 		const ended = stream.reading.catch(() => undefined);
 
 		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
+			expect(stream.read.text).toContain("event: snapshot");
 		});
 
 		const closed = once(server, "close");
@@ -216,8 +338,67 @@ describe("createServer", () => {
 		const response = await push(app, body);
 
 		expect(response.status).toBe(400);
-		expect(await response.json()).toStrictEqual({ error: expect.any(String) });
+		expect(await response.json()).toStrictEqual(malformedPush);
 		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("merges a gzip push into the store", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync(JSON.stringify(encodedLanguage("cs")))), {
+			"Content-Encoding": "gzip",
+		});
+
+		expect(response.status).toBe(204);
+		expect(store.query((state) => state.language)).toBe("cs");
+	});
+
+	it("answers 400 to a gzip push that isn't an object of entries", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync("[1]")), { "Content-Encoding": "gzip" });
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toStrictEqual(malformedPush);
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("answers 400 to a corrupt gzip push", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, new Uint8Array([1, 2, 3]), { "Content-Encoding": "gzip" });
+
+		expect(response.status).toBe(400);
+		expect(await response.json()).toStrictEqual(malformedPush);
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("answers 413 when a gzip push decodes past the cap", async () => {
+		const { store, app } = createApp();
+
+		const response = await push(app, bytes(zlib.gzipSync(Buffer.alloc(MAX_PUSH_BYTES + 1, 32))), {
+			"Content-Encoding": "gzip",
+		});
+
+		expect(response.status).toBe(413);
+		expect(await response.json()).toStrictEqual({ code: "push-too-large", message: expect.any(String), fatal: true });
+		expect(store.query((state) => state.language)).toBe("en");
+	});
+
+	it("allows Content-Encoding in a CORS preflight", async () => {
+		const { app } = createApp();
+
+		const response = await app.request(url, {
+			method: "OPTIONS",
+			headers: {
+				Origin: "http://localhost:3000",
+				"Access-Control-Request-Method": "POST",
+				"Access-Control-Request-Headers": "Content-Type, Content-Encoding",
+			},
+		});
+
+		expect(response.status).toBe(204);
+		expect(response.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain("content-encoding");
 	});
 
 	it("answers a CORS preflight", async () => {
@@ -287,6 +468,10 @@ describe("createServer", () => {
 		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
 
 		expect(response.status).toBe(503);
-		expect(await response.json()).toStrictEqual({ error: "Error: Redis is unreachable." });
+		expect(await response.json()).toStrictEqual({
+			code: "flush-failed",
+			message: "Error: Redis is unreachable.",
+			fatal: false,
+		});
 	});
 });
