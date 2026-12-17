@@ -11,6 +11,7 @@
 		"ts:check": "astro sync && tsc --noEmit"
 	},
 	"dependencies": {
+		"@goodstate/backup": "workspace:^",
 		"@goodstate/local-storage-connector": "workspace:^",
 		"@goodstate/observable": "workspace:^",
 		"@goodstate/schema": "workspace:^",
@@ -22,7 +23,6 @@
 		"@fontsource-variable/ibm-plex-sans": "^5.3.1",
 		"@fontsource/ibm-plex-mono": "^5.3.2",
 		"@fontsource/michroma": "^5.3.1",
-		"@goodstate/backup": "workspace:^",
 		"@playwright/test": "catalog:",
 		"astro": "catalog:",
 		"starlight-llms-txt": "^0.12.0",

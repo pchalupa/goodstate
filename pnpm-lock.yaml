@@ -1270,6 +1270,9 @@ importers:
 
   website:
     dependencies:
+      '@goodstate/backup':
+        specifier: workspace:^
+        version: link:../packages/backup
       '@goodstate/local-storage-connector':
         specifier: workspace:^
         version: link:../packages/local-storage-connector
@@ -1298,9 +1301,6 @@ importers:
       '@fontsource/michroma':
         specifier: ^5.3.1
         version: 5.3.1
-      '@goodstate/backup':
-        specifier: workspace:^
-        version: link:../packages/backup
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.1
