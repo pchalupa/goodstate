@@ -15,7 +15,7 @@
 	},
 	"dependencies": {
 		"@goodstate/durable-object-connector": "workspace:^",
-		"@goodstate/guards": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",
 		"@hono/node-server": "^2.1.9",

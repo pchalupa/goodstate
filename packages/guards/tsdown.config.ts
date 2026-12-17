@@ -6,6 +6,7 @@ const config: UserConfig = libraryConfig({
 	"is-plain-object": "src/is-plain-object.ts",
 	"is-string": "src/is-string.ts",
 	"is-function": "src/is-function.ts",
+	"is-boolean": "src/is-boolean.ts",
 	"assert-array": "src/assert-array.ts",
 	"assert-object": "src/assert-object.ts",
 	"assert-plain-object": "src/assert-plain-object.ts",
@@ -13,6 +14,7 @@ const config: UserConfig = libraryConfig({
 	"errors/assertion-failed-error": "src/errors/assertion-failed-error.ts",
 	"errors/guard-error": "src/errors/guard-error.ts",
 	"assert-function": "src/assert-function.ts",
+	"assert-boolean": "src/assert-boolean.ts",
 });
 
 export default config;

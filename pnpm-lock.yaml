@@ -591,9 +591,9 @@ importers:
       '@goodstate/durable-object-connector':
         specifier: workspace:^
         version: link:../../packages/durable-object-connector
-      '@goodstate/guards':
+      '@goodstate/sse-connector':
         specifier: workspace:^
-        version: link:../../packages/guards
+        version: link:../../packages/sse-connector
       '@goodstate/store':
         specifier: workspace:^
         version: link:../../packages/store
