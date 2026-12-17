@@ -1,3 +1,4 @@
+import { Duplex } from "node:stream";
 import { promisify } from "node:util";
 import zlib from "node:zlib";
 
@@ -13,6 +14,9 @@ const HEARTBEAT = 5_000;
 
 /** Largest decoded push the server accepts, in bytes. */
 export const MAX_PUSH_BYTES = 32 * 1024 * 1024;
+
+/** Gzip options that flush after every event, so each one leaves at once. */
+const GZIP_OPTIONS: zlib.ZlibOptions = { level: 6, flush: zlib.constants.Z_SYNC_FLUSH };
 
 const gunzip = promisify(zlib.gunzip);
 
@@ -37,24 +41,48 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 		await next();
 	});
 
-	server.get("/sync", (c) =>
-		streamSSE(c, async (stream) => {
-			const cancelled = new AbortController();
-			const endings = [cancelled.signal, c.req.raw.signal];
+	server.get(
+		"/sync",
+		async (c, next) => {
+			await next();
 
-			if (options.maxStreamDuration !== undefined) endings.push(AbortSignal.timeout(options.maxStreamDuration));
+			const body = c.res.body;
+			const accepted = c.req.header("Accept-Encoding")?.toLowerCase() ?? "";
 
-			const send = (entries: Readonly<Record<string, unknown>>) =>
-				void stream.writeSSE({ event: "entries", data: JSON.stringify(entries) });
-			const unsubscribe = store.onChange(send);
-			const heartbeat = setInterval(() => void stream.write(": ping\n\n"), HEARTBEAT);
+			if (body && accepted.includes("gzip")) {
+				const { readable, writable } = Duplex.toWeb(zlib.createGzip(GZIP_OPTIONS));
 
-			stream.onAbort(() => cancelled.abort());
-			send(store.encode().data);
-			await aborted(AbortSignal.any(endings));
-			clearInterval(heartbeat);
-			unsubscribe();
-		}),
+				if (readable instanceof ReadableStream && writable instanceof WritableStream) {
+					const response = new Response(body.pipeThrough({ readable, writable }), {
+						status: c.res.status,
+						headers: c.res.headers,
+						encodeBody: "manual",
+					});
+
+					response.headers.set("Content-Encoding", "gzip");
+					response.headers.append("Vary", "Accept-Encoding");
+					c.res = response;
+				}
+			}
+		},
+		(c) =>
+			streamSSE(c, async (stream) => {
+				const cancelled = new AbortController();
+				const endings = [cancelled.signal, c.req.raw.signal];
+
+				if (options.maxStreamDuration !== undefined) endings.push(AbortSignal.timeout(options.maxStreamDuration));
+
+				const send = (entries: Readonly<Record<string, unknown>>) =>
+					void stream.writeSSE({ event: "entries", data: JSON.stringify(entries) });
+				const unsubscribe = store.onChange(send);
+				const heartbeat = setInterval(() => void stream.write(": ping\n\n"), HEARTBEAT);
+
+				stream.onAbort(() => cancelled.abort());
+				send(store.encode().data);
+				await aborted(AbortSignal.any(endings));
+				clearInterval(heartbeat);
+				unsubscribe();
+			}),
 	);
 
 	server.post("/sync", async (context) => {

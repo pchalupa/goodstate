@@ -38,6 +38,17 @@ const push = (app: App, body: string | Uint8Array<ArrayBuffer>, headers: Record<
 /** Copies a Node buffer into a `Uint8Array` that `fetch` accepts as a body. */
 const bytes = (buffer: Buffer) => new Uint8Array(buffer);
 
+/** Gunzips a response's body when its `Content-Encoding` is `gzip`, as `fetch` does. */
+const decoded = (response: Response) => {
+	let body = response.body;
+
+	if (response.headers.get("Content-Encoding") === "gzip") {
+		body = body?.pipeThrough(new DecompressionStream("gzip")) ?? null;
+	}
+
+	return new Response(body);
+};
+
 /** Collects the text of a stream until it ends. */
 const readText = (response: Response) => {
 	const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
@@ -56,6 +67,12 @@ const readText = (response: Response) => {
 
 	return { read, reading, cancel: () => reader?.cancel() };
 };
+
+/** `Accept-Encoding` headers that ask for no compression and for gzip. */
+const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding": "gzip, deflate, br" }];
+
+/** Events named `entries` in a stream's text so far. */
+const entriesEvents = (text: string) => text.split("\n\n").filter((event) => event.startsWith("event: entries"));
 
 describe("createServer", () => {
 	afterEach(() => {
@@ -108,6 +125,50 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
+	it("streams gzip, flushed after every event, when the client accepts gzip", async () => {
+		const { store, app } = createApp();
+
+		const response = await app.request(url, { headers: { "Accept-Encoding": "GZIP, deflate, br" } });
+
+		expect(response.headers.get("Content-Encoding")).toBe("gzip");
+		expect(response.headers.get("Vary")).toContain("Accept-Encoding");
+
+		const stream = readText(decoded(response));
+
+		await vi.waitFor(() => {
+			expect(entriesEvents(stream.read.text)).toHaveLength(1);
+		});
+		expect(JSON.parse(entriesEvents(stream.read.text)[0]?.split("\ndata: ")[1] ?? "null")).toHaveProperty("language");
+
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(entriesEvents(stream.read.text)).toHaveLength(2);
+		});
+		expect(entriesEvents(stream.read.text)[1]).toContain('"cs"');
+		await stream.cancel();
+	});
+
+	it.each<Record<string, string>>([{ "Accept-Encoding": "br" }, { "Accept-Encoding": "identity" }, {}])(
+		"streams plain text when the client sends %o",
+		async (headers) => {
+			const { app } = createApp();
+
+			const response = await app.request(url, { headers });
+
+			expect(response.headers.get("Content-Encoding")).toBeNull();
+
+			const stream = readText(response);
+
+			await vi.waitFor(() => {
+				expect(stream.read.text).toContain("event: entries");
+			});
+			await stream.cancel();
+		},
+	);
+
 	it("sends a heartbeat every 5 s", async () => {
 		vi.useFakeTimers();
 
@@ -125,31 +186,34 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
-	it("ends a stream at its maximum duration", async () => {
+	it.each(acceptEncodings)("ends a stream at its maximum duration when the client sends %o", async (headers) => {
 		const { app } = createApp({ maxStreamDuration: 20 });
-		const stream = readText(await app.request(url));
+		const stream = readText(decoded(await app.request(url, { headers })));
 
 		await stream.reading;
 
 		expect(stream.read.text).toContain("event: entries");
 	});
 
-	it("stops listening to the store once the client cancels the stream", async () => {
-		const { store, app } = createApp();
-		const unsubscribe = vi.fn();
+	it.each(acceptEncodings)(
+		"stops listening to the store once the client cancels a stream it sent %o",
+		async (headers) => {
+			const { store, app } = createApp();
+			const unsubscribe = vi.fn();
 
-		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
-		const stream = readText(await app.request(url));
+			vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+			const stream = readText(decoded(await app.request(url, { headers })));
 
-		await vi.waitFor(() => {
-			expect(stream.read.text).toContain("event: entries");
-		});
-		await stream.cancel();
+			await vi.waitFor(() => {
+				expect(stream.read.text).toContain("event: entries");
+			});
+			await stream.cancel();
 
-		await vi.waitFor(() => {
-			expect(unsubscribe).toHaveBeenCalledOnce();
-		});
-	});
+			await vi.waitFor(() => {
+				expect(unsubscribe).toHaveBeenCalledOnce();
+			});
+		},
+	);
 
 	it("stops listening to the store once the request aborts", async () => {
 		const { store, app } = createApp();
