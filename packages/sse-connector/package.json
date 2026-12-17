@@ -32,7 +32,7 @@
 		"./errors/sse-message-malformed-error": "./src/errors/sse-message-malformed-error.ts",
 		"./errors/sse-push-error": "./src/errors/sse-push-error.ts",
 		"./errors/sse-stream-error": "./src/errors/sse-stream-error.ts",
-		"./protocol": "./src/protocol.ts",
+		"./sse-codec": "./src/sse-codec.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
@@ -42,7 +42,7 @@
 			"./errors/sse-message-malformed-error": "./dist/errors/sse-message-malformed-error.js",
 			"./errors/sse-push-error": "./dist/errors/sse-push-error.js",
 			"./errors/sse-stream-error": "./dist/errors/sse-stream-error.js",
-			"./protocol": "./dist/protocol.js",
+			"./sse-codec": "./dist/sse-codec.js",
 			"./package.json": "./package.json"
 		}
 	},

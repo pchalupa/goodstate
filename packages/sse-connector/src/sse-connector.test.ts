@@ -5,6 +5,7 @@ import { SyncEngine } from "@goodstate/sync-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SsePushError } from "./errors/sse-push-error";
+import { SseStreamError } from "./errors/sse-stream-error";
 import { SseConnector } from "./sse-connector";
 
 const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
@@ -30,8 +31,8 @@ class FakeEventSource extends EventTarget {
 		this.readyState = FakeEventSource.CLOSED;
 	}
 
-	public emit(data: string): void {
-		this.dispatchEvent(new MessageEvent("entries", { data }));
+	public emit(data: string, event = "snapshot"): void {
+		this.dispatchEvent(new MessageEvent(event, { data }));
 	}
 
 	public reconnect(): void {
@@ -46,11 +47,11 @@ class FakeEventSource extends EventTarget {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-/** Pushes with their `Content-Encoding` and their body, gunzipped when it is gzip. */
+/** Pushes with their path, `Content-Encoding` and body, gunzipped when it is gzip. */
 const pushes = () =>
 	Promise.all(
 		fetchMock.mock.calls.map(
-			async ([url, init]): Promise<{ url: string; method?: string; encoding: string | null; body: unknown }> => {
+			async ([url, init]): Promise<{ path: string; method?: string; encoding: string | null; body: unknown }> => {
 				const encoding = new Headers(init?.headers).get("Content-Encoding");
 				const body = init?.body;
 				let text = "";
@@ -64,7 +65,7 @@ const pushes = () =>
 					text = await new Response(stream).text();
 				}
 
-				return { url: String(url), method: init?.method, encoding, body: JSON.parse(text) };
+				return { path: new URL(String(url)).pathname, method: init?.method, encoding, body: JSON.parse(text) };
 			},
 		),
 	);
@@ -125,7 +126,7 @@ describe("SseConnector", () => {
 
 		await vi.waitFor(async () => {
 			expect(await pushes()).toContainEqual({
-				url: "http://remote.test/sync",
+				path: "/sync",
 				method: "POST",
 				encoding: "gzip",
 				body: expect.objectContaining({ language: expect.objectContaining({ data: "cs" }) }),
@@ -133,16 +134,140 @@ describe("SseConnector", () => {
 		});
 	});
 
-	it("streams and pushes at the same URL", async () => {
+	it("streams and pushes at one session URL", async () => {
 		await connect({ url: "http://remote.test/sync" });
 
-		expect(sources[0]?.url).toBe("http://remote.test/sync");
-		await vi.waitFor(async () => {
-			expect((await pushes())[0]?.url).toBe("http://remote.test/sync");
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalled();
+		});
+
+		const stream = new URL(sources[0]?.url ?? "");
+		const push = new URL(String(fetchMock.mock.calls[0]?.[0]));
+
+		expect(stream.pathname).toBe("/sync");
+		expect(push.pathname).toBe("/sync");
+		expect(stream.searchParams.get("client")).toMatch(/^[0-9a-f-]{36}$/);
+		expect(push.searchParams.get("client")).toBe(stream.searchParams.get("client"));
+	});
+
+	it("keeps the URL's own query params", async () => {
+		await connect({ url: "http://remote.test/sync?tenant=a" });
+
+		await vi.waitFor(() => {
+			expect(fetchMock).toHaveBeenCalled();
+		});
+		expect(new URL(sources[0]?.url ?? "").searchParams.get("tenant")).toBe("a");
+		expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("tenant")).toBe("a");
+	});
+
+	it("uses one client id for every connection of a connector", async () => {
+		const { sync } = await connect();
+
+		sync.reconnect();
+		sources.at(-1)?.emit("{}");
+
+		expect(sources).toHaveLength(2);
+		expect(new URL(sources[0]?.url ?? "").searchParams.get("client")).toMatch(/^[0-9a-f-]{36}$/);
+		expect(new URL(sources[1]?.url ?? "").searchParams.get("client")).toBe(
+			new URL(sources[0]?.url ?? "").searchParams.get("client"),
+		);
+	});
+
+	it("waits for a snapshot before it opens", async () => {
+		const sync = new SyncEngine(new Store(schema), new SseConnector(new URL("http://remote.test")));
+
+		engines.push(sync);
+		sync.connect();
+		sources[0]?.emit("{}", "entries");
+		await new Promise((resolve) => setTimeout(resolve, 10));
+
+		expect(sync.connecting).toBe(true);
+
+		sources[0]?.emit("{}");
+
+		await vi.waitFor(() => {
+			expect(sync.connected).toBe(true);
 		});
 	});
 
-	it("bootstraps the store from the first event", async () => {
+	it("merges an entries event", async () => {
+		const { store } = await connect();
+
+		sources[0]?.emit(language("cs"), "entries");
+
+		expect(store.query((state) => state).language).toBe("cs");
+	});
+
+	it("reports a non-fatal failure and stays connected", async () => {
+		const { sync, syncEngineDidFail } = await connect();
+
+		sources[0]?.emit(JSON.stringify({ code: "overloaded", message: "Slow down.", fatal: false }), "failure");
+
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ code: "overloaded", fatal: false });
+		expect(sync.connected).toBe(true);
+	});
+
+	it("disconnects on a fatal failure", async () => {
+		const { sync, syncEngineDidFail } = await connect();
+
+		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
+
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ code: "revoked", fatal: true });
+		expect(sync.disconnected).toBe(true);
+		expect(sources[0]?.closed).toBe(true);
+	});
+
+	it("rejects open on a fatal failure before the first snapshot", async () => {
+		const sync = new SyncEngine(new Store(schema), new SseConnector(new URL("http://remote.test")));
+		const syncEngineDidFail = vi.fn();
+
+		sync.onError(syncEngineDidFail);
+		engines.push(sync);
+		sync.connect();
+		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
+
+		await vi.waitFor(() => {
+			expect(sync.disconnected).toBe(true);
+		});
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
+	});
+
+	it("reports a malformed failure event", async () => {
+		const { sync, syncEngineDidFail } = await connect();
+
+		sources[0]?.emit("nope", "failure");
+
+		expect(syncEngineDidFail).toHaveBeenCalledOnce();
+		expect(sync.connected).toBe(true);
+	});
+
+	it("reports the failure from a push error body", async () => {
+		fetchMock.mockImplementation(
+			async () => new Response(JSON.stringify({ code: "malformed-push", message: "x", fatal: true }), { status: 400 }),
+		);
+
+		const { syncEngineDidFail } = await connect();
+
+		await vi.waitFor(() => {
+			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
+		});
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 400, code: "malformed-push", fatal: true });
+	});
+
+	it("reports a push error without a JSON body", async () => {
+		fetchMock.mockImplementation(async () => new Response("<html>", { status: 502 }));
+
+		const { syncEngineDidFail } = await connect();
+
+		await vi.waitFor(() => {
+			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
+		});
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 502, code: undefined, fatal: false });
+	});
+
+	it("bootstraps the store from the first snapshot", async () => {
 		const { store } = await connect({ snapshot: language("cs") });
 
 		expect(store.query((state) => state).language).toBe("cs");
@@ -157,7 +282,7 @@ describe("SseConnector", () => {
 
 		await vi.waitFor(async () => {
 			expect(await pushes()).toContainEqual({
-				url: "http://remote.test/",
+				path: "/",
 				method: "POST",
 				encoding: "gzip",
 				body: { language: expect.objectContaining({ data: "cs" }) },
@@ -297,10 +422,10 @@ describe("SseConnector", () => {
 	it("reports an event it cannot parse or decode and keeps listening", async () => {
 		const { store, syncEngineDidFail } = await connect();
 
-		sources[0]?.emit("update");
-		sources[0]?.emit("[]");
-		sources[0]?.emit(JSON.stringify({ language: "garbage" }));
-		sources[0]?.emit(language("cs"));
+		sources[0]?.emit("update", "entries");
+		sources[0]?.emit("[]", "entries");
+		sources[0]?.emit(JSON.stringify({ language: "garbage" }), "entries");
+		sources[0]?.emit(language("cs"), "entries");
 
 		expect(syncEngineDidFail).toHaveBeenCalledTimes(3);
 		expect(store.query((state) => state).language).toBe("cs");
@@ -317,7 +442,7 @@ describe("SseConnector", () => {
 		expect(sources[0]?.closed).toBe(true);
 	});
 
-	it("pushes the full state again after the browser reconnects", async () => {
+	it("pushes the full state again after a later snapshot", async () => {
 		const { store } = await connect();
 
 		store.mutate((draft) => {
@@ -327,6 +452,11 @@ describe("SseConnector", () => {
 			expect(await pushes()).toHaveLength(2);
 		});
 		sources[0]?.reconnect();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+
+		expect(await pushes()).toHaveLength(2);
+
+		sources[0]?.emit("{}");
 
 		await vi.waitFor(async () => {
 			expect((await pushes())[2]?.body).toStrictEqual(JSON.parse(JSON.stringify(store.encode().data)));

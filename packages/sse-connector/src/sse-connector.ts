@@ -1,12 +1,13 @@
-import { assertPlainObject } from "@goodstate/guards/assert-plain-object";
-import { assertString } from "@goodstate/guards/assert-string";
 import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
 
 import { SsePushError } from "./errors/sse-push-error";
+import { SseStreamError } from "./errors/sse-stream-error";
 import { EventStream } from "./event-stream";
+import { CLIENT_PARAM, SseCodec, type SseFailure } from "./sse-codec";
 
 /**
- * Moves entries over server-sent events: an `entries` event stream down and one `POST` per batch up, both at one URL.
+ * Moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST` per batch up,
+ * both at one URL tagged with this connector's `client` id.
  *
  * @example
  * const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
@@ -17,41 +18,91 @@ import { EventStream } from "./event-stream";
 export class SseConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	private readonly url: URL;
-	private stream: EventStream;
+	private readonly sessionUrl: URL;
+	private readonly codec = new SseCodec();
+	private stream?: EventStream;
 	private signal?: AbortSignal;
 
 	constructor(url: URL) {
 		this.url = url;
-		this.stream = new EventStream(this.url, "entries");
-		this.stream.delegate = {
-			eventStreamDidReceive: (data) => {
-				assertString(data);
+		this.sessionUrl = new URL(url);
 
-				const entries: unknown = JSON.parse(data);
-
-				assertPlainObject(entries, `Unexpected event from ${this.url}`);
-
-				this.delegate?.connectorDidReceive(entries);
-			},
-			eventStreamDidReconnect: () => this.delegate?.connectorDidReconnect(),
-			eventStreamDidFail: (error) => this.delegate?.connectorDidFail(error),
-			eventStreamDidClose: () => this.delegate?.connectorDidClose(),
-		};
+		this.sessionUrl.searchParams.set(CLIENT_PARAM, crypto.randomUUID());
 	}
 
-	/** Opens the stream and keeps `signal` for pushes, so closing the connection aborts the ones in flight. */
+	/** Opens the stream, resolves after the first `snapshot` and keeps `signal` for pushes, so closing aborts them. */
 	public async open(signal: AbortSignal): Promise<void> {
+		const stream = new EventStream(this.sessionUrl, ["snapshot", "entries", "failure"]);
+
 		this.signal = signal;
-		await this.stream.open(signal);
+		this.stream = stream;
+
+		await new Promise<void>((resolve, reject) => {
+			signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+
+			stream.delegate = {
+				eventStreamDidReceive: (event, data) => {
+					try {
+						const message = this.codec.decode(event, data);
+
+						if (message.kind === "failure") {
+							const failure = this.streamErrorOf(message.failure);
+
+							if (failure.fatal) reject(failure);
+							else this.delegate?.connectorDidFail(failure);
+
+							return;
+						}
+
+						this.delegate?.connectorDidReceive(message.entries);
+
+						if (message.kind === "snapshot") {
+							stream.delegate = {
+								eventStreamDidReceive: (nextEvent, nextData) => {
+									try {
+										const next = this.codec.decode(nextEvent, nextData);
+
+										if (next.kind === "failure") {
+											const nextFailure = this.streamErrorOf(next.failure);
+
+											if (nextFailure.fatal) stream.close();
+
+											this.delegate?.connectorDidFail(nextFailure);
+
+											if (nextFailure.fatal) this.delegate?.connectorDidClose();
+
+											return;
+										}
+
+										this.delegate?.connectorDidReceive(next.entries);
+
+										if (next.kind === "snapshot") this.delegate?.connectorDidReconnect();
+									} catch (error) {
+										this.delegate?.connectorDidFail(error);
+									}
+								},
+								eventStreamDidClose: () => this.delegate?.connectorDidClose(),
+							};
+							resolve();
+						}
+					} catch (error) {
+						if (event === "snapshot") reject(error);
+						else this.delegate?.connectorDidFail(error);
+					}
+				},
+				eventStreamDidClose: () => reject(new Error(`Failed to subscribe to ${this.url}`)),
+			};
+			stream.open();
+		});
 	}
 
 	public close(): void {
-		this.stream.close();
+		this.stream?.close();
 	}
 
 	public async send(entries: Entries): Promise<void> {
 		const signal = this.signal;
-		const json = JSON.stringify(entries);
+		const json = this.codec.encode({ kind: "entries", entries }).data;
 		const headers = new Headers({ "Content-Type": "application/json", Accept: "application/json" });
 		let body: ArrayBuffer | string = json;
 
@@ -60,8 +111,22 @@ export class SseConnector implements Connector {
 			headers.append("Content-Encoding", "gzip");
 		}
 
-		const response = await fetch(this.url, { method: "POST", headers, body, signal });
+		const response = await fetch(this.sessionUrl, { method: "POST", headers, body, signal });
 
-		if (!response.ok) throw new SsePushError(this.url, response.status);
+		if (!response.ok) {
+			let failure: SseFailure | undefined;
+
+			try {
+				failure = this.codec.decode("failure", await response.text()).failure;
+			} catch {
+				failure = undefined;
+			}
+
+			throw new SsePushError(this.url, response.status, failure);
+		}
+	}
+
+	private streamErrorOf({ code, message, fatal }: SseFailure): SseStreamError {
+		return new SseStreamError(this.url, code, message, fatal);
 	}
 }
