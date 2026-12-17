@@ -588,9 +588,6 @@ importers:
 
   examples/server:
     dependencies:
-      '@goodstate/compression':
-        specifier: workspace:^
-        version: link:../../packages/compression
       '@goodstate/durable-object-connector':
         specifier: workspace:^
         version: link:../../packages/durable-object-connector
@@ -735,28 +732,6 @@ importers:
         version: 7.0.2
 
   packages/cache:
-    devDependencies:
-      '@goodstate/build-config':
-        specifier: workspace:^
-        version: link:../build-config
-      '@goodstate/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      tsdown:
-        specifier: 'catalog:'
-        version: 0.23.7(@arethetypeswrong/core@0.18.5)(oxc-resolver@11.24.2)(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.0.2
-      vitest:
-        specifier: 'catalog:'
-        version: 5.1.1(@types/node@26.6.6)(@vitest/coverage-v8@5.1.1)(jsdom@31.0.1)(vite@8.4.2(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
-
-  packages/compression:
-    dependencies:
-      '@goodstate/guards':
-        specifier: workspace:^
-        version: link:../guards
     devDependencies:
       '@goodstate/build-config':
         specifier: workspace:^
@@ -1123,9 +1098,6 @@ importers:
 
   packages/sse-connector:
     dependencies:
-      '@goodstate/compression':
-        specifier: workspace:^
-        version: link:../compression
       '@goodstate/guards':
         specifier: workspace:^
         version: link:../guards

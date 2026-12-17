@@ -15,11 +15,11 @@ The stream and the pushes are different problems. The stream is one long [server
 
 ## Decision
 
-We will compress the stream on the server and leave it to the server. The example server in [`examples/server`](../../examples/server) picks brotli at quality 4 when `Accept-Encoding` allows it, and gzip at level 6 otherwise. It keeps one `node:zlib` compressor per response and flushes it after every chunk, so each event leaves at once. Because one compressor sees every event, a later event refers back to earlier ones. The code is in [`examples/server/src/event-stream-compression.ts`](../../examples/server/src/event-stream-compression.ts). The connector's README tells other servers to flush after every event in the same way.
+We will compress the stream on the server and leave it to the server. The example server in [`examples/server`](../../examples/server) picks brotli at quality 4 when `Accept-Encoding` allows it, and gzip at level 6 otherwise. It keeps one `node:zlib` compressor per response and flushes it after every chunk, so each event leaves at once. Because one compressor sees every event, a later event refers back to earlier ones. The code is in [`examples/server/src/server.ts`](../../examples/server/src/server.ts). The connector's README tells other servers to flush after every event in the same way.
 
-We will make gzip part of the push protocol. `SseConnector` gzips every push with `CompressionStream` and sends it with `Content-Encoding: gzip`. There's no option to turn it off and no fallback: a server that rejects the body gets the error reported like any failed push. Where `CompressionStream` is missing, as in React Native, the connector sends plain JSON, so a server has to accept both. The example server gunzips pushes up to 32 MiB in [`examples/server/src/push-body.ts`](../../examples/server/src/push-body.ts). It answers `413` above that, `400` for a corrupt body and `415` for any other encoding.
+We will make gzip part of the push protocol. `SseConnector` gzips every push with `CompressionStream` and sends it with `Content-Encoding: gzip`. There's no option to turn it off and no fallback: a server that rejects the body gets the error reported like any failed push. Where `CompressionStream` is missing, as in React Native, the connector sends plain JSON, so a server has to accept both. The example server gunzips pushes up to 32 MiB with `node:zlib` in the same file, and reads any other push as plain JSON. It answers `413` above 32 MiB and `400` for a body that isn't JSON entries.
 
-Gzipping and gunzipping text lives in [`@goodstate/compression`](../../packages/compression), so WebSocket, WebRTC and other network connectors can reuse it. It compresses each message on its own with `CompressionStream` and `DecompressionStream`, has no dependencies, not even on the sync engine, and runs in browsers, Node and other JavaScript runtimes. `decompress` takes a required `maxBytes` and stops reading once the data passes it. Callers turn entries into JSON and back themselves, and check that they got entries. The connector and the example server both use it. Setting `Content-Encoding` stays in the connector and the stream compressor stays in the example server, because both are specific to HTTP.
+Each side keeps its own few lines of compression code. The connector gzips with `CompressionStream` inside `send`. The example server already depends on `node:zlib` for the stream, so it gunzips with `zlib.gunzip` and its `maxOutputLength`.
 
 ## Alternatives considered
 
@@ -31,7 +31,9 @@ Gzipping and gunzipping text lives in [`@goodstate/compression`](../../packages/
 
 **Send only the changed entities instead of whole roots.** It would cut both the bytes and the work clients do to parse and merge them. It lost for now because it changes the protocol and how the store reports changes. Compression needs neither. We leave it open.
 
-**Keep compression memory across messages in `@goodstate/compression`.** It would bring the 100x+ gain to every long-lived channel, not just the SSE stream. It lost because `CompressionStream` can't flush, so it would need a third-party compression library, and both peers would have to keep their state in step over ordered, reliable delivery. WebRTC channels don't always deliver in order, and WebSockets already get it from `permessage-deflate`.
+**A shared `@goodstate/compression` package.** It would give WebSocket, WebRTC and other network connectors one portable `compress` and a `decompress` with a size cap for servers that don't run on Node. It lost because only one connector and one server use it today, and a portable `decompress` that stops at the cap needs about 90 lines and four error classes, where `node:zlib` takes one option. We can extract it when a second connector needs it.
+
+**Keep compression memory across messages in a shared package.** It would bring the 100x+ gain to every long-lived channel, not just the SSE stream. It lost because `CompressionStream` can't flush, so it would need a third-party compression library, and both peers would have to keep their state in step over ordered, reliable delivery. WebRTC channels don't always deliver in order, and WebSockets already get it from `permessage-deflate`.
 
 **Gzip pushes only when the app opts in.** No server would ever see a gzip push it can't read. It lost because most apps would never turn it on and keep sending uncompressed pushes.
 
@@ -45,6 +47,6 @@ The server pays per open stream. Each one holds its own compressor: about 0.5 MB
 
 The stream code depends on `node:zlib` and its flush. A server on another runtime, such as Bun, Deno or Cloudflare Workers, needs its own way to flush after every event. We haven't checked whether Vercel's edge buffers or compresses `text/event-stream` again. React Native clients haven't been tested on a device. Android's default HTTP client decodes gzip but not brotli, and it only asks for gzip.
 
-Servers that don't decode gzip pushes break, so `@goodstate/sse-connector` ships this as a major release. Such a server has to decode `Content-Encoding: gzip` before its clients upgrade, for example with `decompress` from `@goodstate/compression` as the example server does.
+Servers that don't decode gzip pushes break, so `@goodstate/sse-connector` ships this as a major release. Such a server has to decode `Content-Encoding: gzip` before its clients upgrade, for example with `zlib.gunzip` from `node:zlib` as the example server does.
 
 Clients still parse and merge the whole root on every change, so their CPU and memory don't go down. Sending only changed entities is the follow-up for that.

@@ -1,6 +1,5 @@
 ---
 "@goodstate/backup": minor
-"@goodstate/compression": minor
 "@goodstate/entities": minor
 "@goodstate/guards": minor
 "@goodstate/indexdb-connector": minor

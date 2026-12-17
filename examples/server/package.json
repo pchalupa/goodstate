@@ -14,7 +14,6 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@goodstate/compression": "workspace:^",
 		"@goodstate/durable-object-connector": "workspace:^",
 		"@goodstate/guards": "workspace:^",
 		"@goodstate/store": "workspace:^",

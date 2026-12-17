@@ -1,7 +1,5 @@
-import { compress } from "@goodstate/compression/compress";
 import { assertPlainObject } from "@goodstate/guards/assert-plain-object";
 import { assertString } from "@goodstate/guards/assert-string";
-import { isString } from "@goodstate/guards/is-string";
 import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
 
 import { SsePushError } from "./errors/sse-push-error";
@@ -53,13 +51,14 @@ export class SseConnector implements Connector {
 
 	public async send(entries: Entries): Promise<void> {
 		const signal = this.signal;
-		const body = await compress(JSON.stringify(entries));
-		const headers = new Headers({
-			"Content-Type": "application/json",
-			Accept: "application/json",
-		});
+		const json = JSON.stringify(entries);
+		const headers = new Headers({ "Content-Type": "application/json", Accept: "application/json" });
+		let body: ArrayBuffer | string = json;
 
-		if (!isString(body)) headers.append("Content-Encoding", "gzip");
+		if (typeof CompressionStream === "function") {
+			body = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+			headers.append("Content-Encoding", "gzip");
+		}
 
 		const response = await fetch(this.url, { method: "POST", headers, body, signal });
 
