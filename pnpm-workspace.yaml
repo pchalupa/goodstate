@@ -1,4 +1,5 @@
 packages:
+  - evaluation
   - examples/*
   - packages/*
   - website
@@ -26,6 +27,8 @@ catalog:
   wrangler: ^4.172.1
   ajv: ^8.20.0
   astro: ^7.5.0
+  fast-check: ^4.0.0
+  "@playwright/test": ^1.65.1
 catalogs:
   expo:
     "@expo/ui": ~58.1.0
