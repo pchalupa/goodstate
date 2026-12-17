@@ -47,6 +47,7 @@
 		"test:watch": "vitest watch"
 	},
 	"dependencies": {
+		"@goodstate/compression": "workspace:^",
 		"@goodstate/guards": "workspace:^",
 		"@goodstate/observable": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^"
