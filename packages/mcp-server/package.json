@@ -25,7 +25,8 @@
 	],
 	"type": "module",
 	"exports": {
-		".": "./src/store-mcp-server.ts",
+		".": "./src/mcp-server.ts",
+		"./errors/mcp-server-disposed-error": "./src/errors/mcp-server-disposed-error.ts",
 		"./errors/patch-error": "./src/errors/patch-error.ts",
 		"./errors/query-error": "./src/errors/query-error.ts",
 		"./package.json": "./package.json"
@@ -33,6 +34,7 @@
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
+			"./errors/mcp-server-disposed-error": "./dist/errors/mcp-server-disposed-error.js",
 			"./errors/patch-error": "./dist/errors/patch-error.js",
 			"./errors/query-error": "./dist/errors/query-error.js",
 			"./package.json": "./package.json"
