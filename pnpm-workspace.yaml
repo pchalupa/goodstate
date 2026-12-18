@@ -43,3 +43,14 @@ overrides:
 allowBuilds:
   esbuild: true
   workerd: true
+permissions:
+  '@tanstack/react-hotkeys':
+    skills: false
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/router-plugin':
+    skills: false
+  ai:
+    skills: false
+  tsdown:
+    skills: false
