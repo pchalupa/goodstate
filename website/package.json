@@ -20,9 +20,6 @@
 	},
 	"devDependencies": {
 		"@astrojs/starlight": "^0.43.1",
-		"@fontsource-variable/ibm-plex-sans": "^5.3.1",
-		"@fontsource/ibm-plex-mono": "^5.3.2",
-		"@fontsource/michroma": "^5.3.1",
 		"@playwright/test": "catalog:",
 		"astro": "catalog:",
 		"starlight-llms-txt": "^0.12.0",

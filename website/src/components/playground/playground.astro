@@ -6,10 +6,14 @@ import ReplicaPanel from "./replica-panel.astro";
 <gs-playground id="playground" class="gs-playground not-content" role="region" aria-labelledby="playground-title">
 	<header class="intro">
 		<p class="gs-label">Playground</p>
-		<h2 id="playground-title">Cut the link. Edit both replicas.</h2>
+		<h2 id="playground-title">Cut the link on Replica A.</h2>
 		<p>
-			Two replicas sync through a relay, running <code>@goodstate/store</code> and <code>@goodstate/sync-engine</code>{" "}
-			in this page. The relay saves its state to <code>localStorage</code>, so it survives a reload.
+			On each replica, add a different item and rename the mission. Restore the link. Both items sync, and the last
+			mission name wins.
+		</p>
+		<p>
+			<code>@goodstate/store</code> and <code>@goodstate/sync-engine</code> run in your browser. The relay saves its
+			state to <code>localStorage</code>.
 		</p>
 	</header>
 

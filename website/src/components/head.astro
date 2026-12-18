@@ -1,0 +1,11 @@
+---
+import Default from "@astrojs/starlight/components/Head.astro";
+import { Font } from "astro:assets";
+---
+
+<Default>
+	<slot />
+</Default>
+<Font cssVariable="--gs-font-sans-face" preload />
+<Font cssVariable="--gs-font-display-face" preload />
+<Font cssVariable="--gs-font-mono-face" />
