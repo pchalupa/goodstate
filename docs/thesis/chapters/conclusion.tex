@@ -23,7 +23,9 @@ To reopen the board offline, the browser needed both the saved data and the code
 The application saved the replica and its metadata in IndexedDB, and a service worker supplied the application from the cache.
 
 The board met four of the seven local-first principles: responsiveness, access across devices, offline operation, and ownership and control.
-It partly met the principles of collaboration and long-term access and fell short on security and privacy (Table~\ref{tab:evaluation-principles}).
+It partly met the principles of collaboration and long-term access and did not meet the principle of security and privacy (Table~\ref{tab:evaluation-principles}).
+All three shortcomings arose from choices made in this implementation.
+Each could be addressed without changing the browser.
 
 All timed priority changes reached the other session without a manual refresh.
 On a board with 1,000 tickets under simulated regular 3G conditions, the median time for a change to appear in the local DOM was 27.0~ms.
@@ -33,24 +35,26 @@ Exchanging only the affected ticket could reduce the delay for collaborators as 
 The measurements came from two Chromium sessions on one computer, so the effect of this change would need testing on separate devices and networks.
 
 The tests also showed why agreement between replicas is an incomplete measure of collaboration.
-When two users independently renamed a ticket, a fast clock on one device caused both replicas to keep the earlier title.
+Goodstate resolves competing edits to a ticket's title by keeping the value with the greatest timestamp.
+When two users independently renamed a ticket, a fast clock on one device gave the earlier edit the greater timestamp.
+Both replicas therefore discarded the later title.
 
 \Needspace{10\baselineskip}
-The synchronization server accepts requests without authentication and can read the board.
-Authenticating users would allow the server to check who has permission to access each board.
-Keeping the contents private from the server operator would also require a change to the server's role.
-For example, the clients could merge changes locally and use the server to relay end-to-end encrypted updates.
+The synchronization server accepts requests without authenticating users.
+It also runs as a merging replica, so it decodes incoming changes and can read the board.
+An alternative design could authenticate users, check their access to each board and leave merging to the clients.
+The server could then relay end-to-end encrypted updates.
+
+The limitation on long-term access arose in the application itself.
+The original build assumed that every ticket's status corresponded to a column it could display.
+When the extended schema introduced the status \emph{Review}, Goodstate preserved the value, but the original application could no longer display the board.
 
 The board shows that a browser can act as a full replica, even through a network outage and a browser restart.
 Whether a web application can fulfil all seven principles remains an open question, as \textcite[165--166]{local-first-software} suggest.
-Other applications can choose different merge rules and limit what the server can read.
-They still have to account for how browsers manage storage.
+Browsers do impose constraints on how applications store and access data.
 Clearing site data can erase the only copy of an unsynchronized edit, and a copy of the application served from another origin cannot directly read the original site's database.
 
 What happens, then, if the developer's connection returns but the service never does?
 In the evaluation, a local export included an edit that had never reached the server.
 A compatible copy of the application on another origin could open the exported board, accept further edits and save them without contacting the original service.
-
-In a separate test, an older version of the application encountered a ticket with the new status \emph{Review}.
-Goodstate preserved the status, yet the application had no corresponding column and could no longer display the board.
 For the developer to keep working after the service closes, she needs both a copy of the board she controls and software that can still read and edit it.
