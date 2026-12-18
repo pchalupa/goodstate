@@ -1,0 +1,79 @@
+---
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<article class="panel">
+	<header class="head">
+		<h3 class="gs-label">{title}</h3>
+		<slot name="status" />
+	</header>
+	<slot />
+	<div class="actions">
+		<slot name="actions" />
+	</div>
+</article>
+
+<style>
+	.panel {
+		--gs-panel-bg: var(--gs-martian-night);
+		--gs-panel-bg-raised: var(--gs-night-raised);
+		--gs-panel-text: var(--gs-sunlight);
+		--gs-panel-text-muted: #faf0deb3;
+		--gs-panel-label: var(--gs-bronze);
+		--gs-panel-border: #faf0de26;
+		--gs-panel-outline: #b48a5559;
+		--gs-panel-connected: var(--gs-amber);
+		--gs-panel-connecting: var(--gs-bronze);
+		--gs-panel-disconnected: var(--gs-rust-light);
+		--gs-panel-idle: #faf0de99;
+		--gs-panel-error: var(--gs-abort-red-light);
+
+		--gs-playground-text: var(--gs-panel-text);
+		--gs-playground-text-muted: var(--gs-panel-text-muted);
+		--gs-playground-label: var(--gs-panel-label);
+		--gs-playground-outline: var(--gs-panel-outline);
+		--gs-playground-surface: var(--gs-panel-bg);
+
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		min-width: 0;
+		height: 34rem;
+		padding: 16px;
+		border: 1px solid var(--gs-panel-border);
+		background: var(--gs-panel-bg);
+		color: var(--gs-panel-text);
+		font-size: 14px;
+	}
+
+	:global(:root[data-theme="light"]) .panel {
+		--gs-panel-bg: color-mix(in oklab, var(--gs-paper) 50%, var(--gs-sunlight));
+		--gs-panel-bg-raised: var(--gs-paper);
+		--gs-panel-text: var(--gs-martian-night);
+		--gs-panel-text-muted: var(--gs-ink-muted);
+		--gs-panel-label: var(--gs-bronze-deep);
+		--gs-panel-border: color-mix(in srgb, var(--gs-martian-night) 15%, transparent);
+		--gs-panel-outline: color-mix(in srgb, var(--gs-bronze-deep) 45%, transparent);
+		--gs-panel-connected: var(--gs-amber-deep);
+		--gs-panel-connecting: var(--gs-bronze-deep);
+		--gs-panel-disconnected: var(--gs-rust-dust);
+		--gs-panel-idle: color-mix(in oklab, var(--gs-martian-night) 60%, var(--gs-sunlight));
+		--gs-panel-error: var(--gs-abort-red);
+	}
+
+	.head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+
+	.actions {
+		display: flex;
+		margin-top: auto;
+	}
+</style>

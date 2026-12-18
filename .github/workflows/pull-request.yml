@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [example-react, example-astro]
+        example: [example-react, example-astro, website]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

@@ -1,3 +1,4 @@
+import { isNull } from "@goodstate/guards/is-null";
 import { isString } from "@goodstate/guards/is-string";
 import type { ReactNode } from "react";
 
@@ -12,7 +13,7 @@ export interface TreeLeafProps {
 
 export function TreeLeaf({ label, value, level }: TreeLeafProps): ReactNode {
 	const style: Record<string, number> = { "--level": level };
-	const type = value === null ? "null" : typeof value;
+	const type = isNull(value) ? "null" : typeof value;
 	const serializedValue = isString(value) ? JSON.stringify(value) : String(value);
 
 	return (

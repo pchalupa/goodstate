@@ -1,0 +1,23 @@
+---
+import Panel from "./panel.astro";
+import StatusChip from "./status-chip.astro";
+import WireLog from "./wire-log.astro";
+---
+
+<Panel title="Relay">
+	<StatusChip slot="status" engine="relay" />
+	<p class="note">Merges changes and sends them to connected replicas.</p>
+	<h4 class="gs-label">Wire log</h4>
+	<WireLog />
+	<button slot="actions" type="button" class="gs-button" data-reset>
+		Reset
+	</button>
+</Panel>
+
+<style>
+	.note {
+		margin: 0;
+		color: var(--gs-panel-text-muted);
+		line-height: 1.55;
+	}
+</style>

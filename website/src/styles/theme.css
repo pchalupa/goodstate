@@ -1,8 +1,3 @@
-@import "@fontsource-variable/ibm-plex-sans/wght.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
-@import "@fontsource/michroma/400.css";
-
 :root {
 	--gs-martian-night: #1c130c;
 	--gs-sunlight: #faf0de;
@@ -21,9 +16,9 @@
 	--gs-abort-red-light: #f2705c;
 	--gs-night-raised: #241810;
 
-	--gs-font-display: "Michroma", "IBM Plex Sans Variable", system-ui, sans-serif;
-	--gs-font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-	--gs-font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+	--gs-font-display: var(--gs-font-display-face);
+	--gs-font-sans: var(--gs-font-sans-face);
+	--gs-font-mono: var(--gs-font-status-face), var(--gs-font-mono-face);
 	--gs-tracking-headline: -0.0125em;
 
 	--sl-font: var(--gs-font-sans);

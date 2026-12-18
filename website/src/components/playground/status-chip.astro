@@ -1,0 +1,87 @@
+---
+import type { EngineId } from "./context/playground-context";
+
+interface Props {
+	engine: EngineId;
+}
+
+const { engine } = Astro.props;
+---
+
+<gs-status-chip class="chip" data-engine={engine}></gs-status-chip>
+
+<script>
+	import type { SyncEngine } from "@goodstate/sync-engine";
+
+	import { ContextElement } from "./context-element";
+	import type { PlaygroundContext } from "./context/playground-context";
+	import { unsubscribeOnAbort } from "./dom";
+	import { stateGlyphs } from "./state-glyphs";
+
+	/** Shows the state of one engine. */
+	class StatusChip extends ContextElement {
+		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
+			const id = this.dataset.engine;
+			let engine: SyncEngine;
+
+			if (id === "relay") {
+				engine = context.relayReplica.storage;
+			} else if (id === "a" || id === "b") {
+				engine = context.playgroundReplicas[id].engine;
+			} else {
+				throw new TypeError(`<gs-status-chip> names an unknown engine: ${id}.`);
+			}
+
+			unsubscribeOnAbort(signal, [
+				engine.onStateChange((state) => this.render(state)),
+				engine.onError(() => this.render("error")),
+			]);
+			this.render(engine.state);
+		}
+
+		private render(state: SyncEngine["state"] | "error"): void {
+			this.dataset.state = state;
+
+			if (state === "error") {
+				this.textContent = "× error";
+			} else {
+				this.textContent = `${stateGlyphs[state]} ${state}`;
+			}
+		}
+	}
+
+	customElements.define("gs-status-chip", StatusChip);
+</script>
+
+<style>
+	.chip {
+		box-sizing: content-box;
+		min-block-size: 1lh;
+		padding: 4px 8px;
+		background: var(--gs-panel-bg-raised);
+		font: 500 12px/1.4 var(--gs-font-mono);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.chip:is([data-state="idle"], [data-state="disposed"]) {
+		color: var(--gs-panel-idle);
+	}
+
+	.chip[data-state="connecting"] {
+		color: var(--gs-panel-connecting);
+	}
+
+	.chip[data-state="connected"] {
+		color: var(--gs-panel-connected);
+	}
+
+	.chip[data-state="disconnected"] {
+		color: var(--gs-panel-disconnected);
+	}
+
+	.chip[data-state="error"] {
+		color: var(--gs-panel-error);
+	}
+</style>
