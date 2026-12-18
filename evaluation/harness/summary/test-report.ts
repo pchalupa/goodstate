@@ -6,7 +6,7 @@ import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 
 /** One test of Playwright's JSON report that did not simply pass. */
-export interface ReportedTest {
+interface ReportedTest {
 	title: string;
 	status: "failed" | "skipped" | "flaky";
 	error: string | null;

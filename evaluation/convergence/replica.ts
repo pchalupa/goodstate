@@ -6,10 +6,10 @@ import { vi } from "vitest";
 import { applyToTickets, type Field, fields, newTicket, type Operation } from "./operations.ts";
 
 /** Id of the one board every replica works on. */
-export const boardId = "board";
+const boardId = "board";
 
 /** The ticket fields the properties read, in board order. */
-export interface TicketView {
+interface TicketView {
 	id: string;
 	title: string;
 	status: string;
@@ -39,7 +39,7 @@ export interface Replica {
 const realNow = Date.now.bind(Date);
 
 /** Runs `work` with only `Date` faked, set to the real time shifted by `offsetMs`; timers and `performance` stay real. */
-export function withClock<Result>(offsetMs: number, work: () => Result): Result {
+function withClock<Result>(offsetMs: number, work: () => Result): Result {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(realNow() + offsetMs);
 

@@ -5,16 +5,16 @@ import { type Field, fields, type Operation, operationArbitrary, writtenFields }
 import { readRegisters, type Register, type Replica } from "./replica.ts";
 
 /** Index of the server-style replica; every other replica exchanges only with it. */
-export const serverIndex = 0;
+const serverIndex = 0;
 
 /** Most operations in one run. */
 export const maxOperations = 50;
 
 /** Most heal-and-flood rounds before the flood counts as not settling. */
-export const maxFloodRounds = 10;
+const maxFloodRounds = 10;
 
 /** One step of a run: apply, send, deliver the in-flight message at an index (`duplicate` keeps it in flight), partition or heal. */
-export type Step =
+type Step =
 	| { apply: [number, Operation] }
 	| { send: [number, number] }
 	| { deliver: number; duplicate: boolean }

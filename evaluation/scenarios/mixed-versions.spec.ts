@@ -1,9 +1,8 @@
-import { isArray } from "@goodstate/guards/is-array";
-import { isPlainObject } from "@goodstate/guards/is-plain-object";
-import { isString } from "@goodstate/guards/is-string";
 import type { Page } from "@playwright/test";
 import { copyPasskeys, signIn, signUp } from "example-react/e2e-fixtures";
 
+import { type EncodedTicket, encodedTicketsIn } from "../harness/app/encoded.ts";
+import { serverTicket } from "../harness/app/server.ts";
 import { assertVerdicts, matches, runFunctional } from "../harness/scenario/functional.ts";
 import { createStartingState, ticketCard, ticketTitle } from "../harness/scenario/starting-state.ts";
 import { createTickets, editGapMs, pause, renameTicket, settle } from "../harness/scenario/sync-helpers.ts";
@@ -24,14 +23,6 @@ interface TicketState {
 	priority: string;
 	estimate: number | undefined;
 	keys: string[];
-}
-
-/** A ticket as the server's encoded state holds it. */
-interface EncodedTicket {
-	id: string;
-	title: string;
-	status: string;
-	estimate: number | null;
 }
 
 /** The old device on the current build and the new device on the next build, with their console errors. */
@@ -76,57 +67,6 @@ async function readTicketByTitle(page: Page, title: string): Promise<TicketState
 	const tickets = await page.evaluate<TicketState[]>(ticketsSource).catch(() => []);
 
 	return tickets.find((ticket) => ticket.title === title) ?? null;
-}
-
-/** Returns the value as a plain object, or null. */
-function recordOf(value: unknown): Record<string, unknown> | null {
-	let record: Record<string, unknown> | null = null;
-
-	if (isPlainObject(value)) record = value;
-
-	return record;
-}
-
-/** Returns the `data` of the register stored under `name` in an encoded map. */
-function registerData(data: Record<string, unknown>, name: string): unknown {
-	return recordOf(data[name])?.data;
-}
-
-/** Collects every ticket found in an encoded state. */
-function encodedTicketsIn(value: unknown, found: EncodedTicket[]): EncodedTicket[] {
-	const node = recordOf(value);
-
-	if (isArray(value)) {
-		for (const item of value) encodedTicketsIn(item, found);
-	} else if (node) {
-		const data = recordOf(node.data);
-
-		if (data) {
-			const id = registerData(data, "id");
-			const title = registerData(data, "title");
-			const status = registerData(data, "status");
-			const hidden = registerData(data, "estimate");
-
-			if (isString(id) && isString(title) && isString(status)) {
-				let ticketEstimate: number | null = null;
-
-				if (typeof hidden === "number") ticketEstimate = hidden;
-
-				found.push({ id, title, status, estimate: ticketEstimate });
-			}
-		}
-
-		for (const child of Object.values(node)) encodedTicketsIn(child, found);
-	}
-
-	return found;
-}
-
-/** Reads the ticket with `id` from the server's encoded state, which keeps fields its schema doesn't declare. */
-function serverTicket(remote: Remote, id: string): EncodedTicket | null {
-	const encoded: unknown = JSON.parse(JSON.stringify(remote.store.encode()));
-
-	return encodedTicketsIn(encoded, []).find((ticket) => ticket.id === id) ?? null;
 }
 
 /** Returns whether the ticket with `id` in a page's encoded store holds the unknown estimate field. */

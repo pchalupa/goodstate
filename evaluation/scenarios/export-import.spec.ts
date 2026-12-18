@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 
-import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { Store } from "@goodstate/store";
 import type { Page } from "@playwright/test";
 import { signUp } from "example-react/e2e-fixtures";
 import { schema } from "example-schema";
 
+import { recordOf } from "../harness/app/encoded.ts";
 import { assertVerdicts, matches, runFunctional } from "../harness/scenario/functional.ts";
 import { readWithoutGoodstate } from "../harness/scenario/plain-json.ts";
 import { createStartingState, ticketTitle } from "../harness/scenario/starting-state.ts";
@@ -109,15 +109,6 @@ async function importCopy(page: Page, copy: ExportedCopy): Promise<void> {
 
 	await chooser.setFiles({ name: copy.filename, mimeType: "application/json", buffer: Buffer.from(copy.text) });
 	await expect(page.getByRole("status")).toHaveText("Copy imported and merged.");
-}
-
-/** Returns the value as a plain object, or null. */
-function recordOf(value: unknown): Record<string, unknown> | null {
-	let record: Record<string, unknown> | null = null;
-
-	if (isPlainObject(value)) record = value;
-
-	return record;
 }
 
 /** Decodes an exported file in Node with a fresh store and returns its tickets. */

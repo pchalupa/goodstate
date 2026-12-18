@@ -3,7 +3,7 @@ import { isObject } from "@goodstate/guards/is-object";
 import { isString } from "@goodstate/guards/is-string";
 
 /** A string found in an exported file and the JSON path that holds it. */
-export interface PlainValue {
+interface PlainValue {
 	path: string;
 	value: string;
 }

@@ -18,7 +18,7 @@ export interface HttpMessage {
 }
 
 /** A span of a body and the wire bytes that carried it, including its framing, with where they start on the wire. */
-export interface Chunk {
+interface Chunk {
 	start: number;
 	end: number;
 	wireStart: number;

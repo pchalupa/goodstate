@@ -3,7 +3,7 @@ import type { CDPSession, Page } from "@playwright/test";
 import { pause } from "../scenario/sync-helpers.ts";
 
 /** A service worker version's running state as CDP reports it. */
-export type RunningStatus = "stopped" | "starting" | "running" | "stopping";
+type RunningStatus = "stopped" | "starting" | "running" | "stopping";
 
 /** The fields of a CDP service worker version that the watch reads. */
 interface WorkerVersion {

@@ -20,7 +20,7 @@ export function recordOf(value: unknown): Record<string, unknown> | null {
 }
 
 /** Returns the `data` of the register stored under `name` in an encoded map. */
-export function registerData(data: Record<string, unknown>, name: string): unknown {
+function registerData(data: Record<string, unknown>, name: string): unknown {
 	return recordOf(data[name])?.data;
 }
 

@@ -132,7 +132,7 @@ export function pickTimedTicket(remote: Remote, boardId: string): { id: string; 
 }
 
 /** Reads a ticket's priority from a page's store, or null when the ticket is absent. */
-export function readPriority(page: Page, ticketId: string): Promise<string | null> {
+function readPriority(page: Page, ticketId: string): Promise<string | null> {
 	return page.evaluate<string | null>(`(() => {
 		const store = window.goodstate;
 		if (store === undefined) throw new Error("The page exposes no store as globalThis.goodstate");

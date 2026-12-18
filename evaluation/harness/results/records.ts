@@ -5,7 +5,7 @@ import type { ConnectionKind } from "../network/shaping-proxy";
 export type Session = "A" | "B" | "A2" | "C" | "server";
 
 /** Fields shared by every record. */
-export interface RecordHeader {
+interface RecordHeader {
 	scenario: string;
 	profile: string;
 	boardSize: number | null;

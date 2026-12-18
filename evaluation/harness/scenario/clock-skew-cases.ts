@@ -5,7 +5,7 @@ export interface ClockSkewCase {
 }
 
 /** The skew sizes of scenario 14 in ms: 2 minutes, then 1 hour. */
-export const skewSizesMs = [120_000, 3_600_000];
+const skewSizesMs = [120_000, 3_600_000];
 
 /** Title of the guard test that checks Playwright's clock fakes `Date` only. */
 export const clockGuardTitle = "skew applies to Date only";

@@ -16,7 +16,7 @@ export type Operation =
 	| { kind: "move"; ticket: string; toIndex: number; status?: Status };
 
 /** Priority of a ticket created by an operation. */
-export const createdPriority: Priority = "medium";
+const createdPriority: Priority = "medium";
 
 /** Returns a new ticket with the given id and status. */
 export function newTicket(id: string, ticketStatus: Status): Ticket {
