@@ -1,0 +1,17 @@
+{
+	"method": "setSystemTime",
+	"skewMs": 120000,
+	"offsetMs": 119997,
+	"offsetLaterMs": 119996.5,
+	"timerMs": 2002,
+	"intervalTicks": 10,
+	"pageElapsedMs": 2010,
+	"nodeElapsedMs": 2009.154,
+	"frameFired": true,
+	"wrapped": {
+		"setTimeout": true,
+		"setInterval": true,
+		"requestAnimationFrame": true,
+		"performanceNow": true
+	}
+}

@@ -6,8 +6,8 @@ The evaluation tests how the board handles interruptions and conflicts, measures
 
 \subsection{Evaluation method}
 
-\noindent\textbf{Preliminary results.}
-The development runs of 17 December 2026 used Goodstate 13.0.0 at untagged commit \texttt{7aea3f7} with uncommitted changes.
+\noindent\textbf{Evaluation runs.}
+The runs of 18 December 2026 used Goodstate 13.1.0 at commit \texttt{a45c311} on the main branch with a clean working tree.
 All browser runs used the same application builds.
 
 Playwright 1.65.1 drove production builds in Chromium 159.0.8154.6 on one Apple M5 Max computer.
@@ -93,8 +93,8 @@ The tests used one browser on one computer, simulated network conditions and no 
 	The measurement ended when the card's DOM reflected the new priority.
 	It excludes the time required to render the change on screen.
 	The runner randomized profile order with a recorded seed and ran 100 trials per direction and profile with 10 tickets and 30 with 1,000.
-	\item[Result.] Local medians ranged from 5.7 to 5.9~ms with 10 tickets and from 27.2 to 28.5~ms with 1,000.
-	The highest local p95 was 31.4~ms (Table~\ref{tab:evaluation-edits}).
+	\item[Result.] Local medians ranged from 5.4 to 5.5~ms with 10 tickets and from 25.3 to 27.0~ms with 1,000.
+	The highest local p95 was 33.2~ms (Table~\ref{tab:evaluation-edits}).
 \end{description}
 
 \Needspace{10\baselineskip}
@@ -104,11 +104,11 @@ The tests used one browser on one computer, simulated network conditions and no 
 	\item[Test.] The remote delay ran from the same pointer release to the DOM update in the receiving session.
 	The runner queried each page's clock 20 times.
 	To estimate the offset, it compared the page's timestamp with the midpoint of the shortest round trip on its own clock.
-	The error bound, half the round-trip duration, stayed below 0.5~ms.
+	The error bound, half the round-trip duration, stayed below 0.52~ms.
 	Changes in offset stayed within the evaluation protocol's 2~ms limit.
 	\item[Result.] All 1,040 edits reached the other session automatically.
-	With 1,000 tickets under regular 3G, \textit{A}'s edits appeared on \textit{B}'s board after a median of 2.83~s, compared with 28.5~ms locally.
-	Even on loopback the remote median rose from 16.2 to 99.5~ms as the board grew.
+	With 1,000 tickets under regular 3G, \textit{A}'s edits appeared on \textit{B}'s board after a median of 2.82~s, compared with 27.0~ms locally.
+	Even on loopback the remote median rose from 17.2 to 96.1~ms as the board grew.
 \end{description}
 
 \begin{table}[H]
@@ -125,24 +125,24 @@ The tests used one browser on one computer, simulated network conditions and no 
 		Profile & Direction & p50 & p95 & p50 & p95 \\
 		\midrule
 		\multicolumn{6}{@{}l}{\emph{10 tickets, 100 trials per row}} \\
-		Loopback & \textit{A} to \textit{B} & 5.7 & 6.6 & 16.2 & 18.7 \\
-		& \textit{B} to \textit{A} & 5.7 & 6.7 & 15.9 & 19.1 \\
-		Dense 4G & \textit{A} to \textit{B} & 5.9 & 6.9 & 59.9 & 62.2 \\
-		& \textit{B} to \textit{A} & 5.9 & 6.5 & 59.4 & 63.1 \\
-		Slow 4G & \textit{A} to \textit{B} & 5.8 & 6.6 & 193.8 & 197.4 \\
-		& \textit{B} to \textit{A} & 5.8 & 6.7 & 193.7 & 197.5 \\
-		Regular 3G & \textit{A} to \textit{B} & 5.8 & 6.8 & 346.4 & 350.5 \\
-		& \textit{B} to \textit{A} & 5.8 & 6.6 & 348.8 & 350.5 \\
+		Loopback & \textit{A} to \textit{B} & 5.5 & 6.5 & 17.2 & 19.9 \\
+		& \textit{B} to \textit{A} & 5.5 & 6.6 & 17.1 & 19.4 \\
+		Dense 4G & \textit{A} to \textit{B} & 5.5 & 6.3 & 61.0 & 63.6 \\
+		& \textit{B} to \textit{A} & 5.4 & 6.2 & 60.9 & 63.8 \\
+		Slow 4G & \textit{A} to \textit{B} & 5.5 & 6.4 & 195.0 & 197.6 \\
+		& \textit{B} to \textit{A} & 5.4 & 6.6 & 194.5 & 198.2 \\
+		Regular 3G & \textit{A} to \textit{B} & 5.4 & 6.5 & 348.5 & 351.7 \\
+		& \textit{B} to \textit{A} & 5.4 & 6.5 & 349.3 & 351.9 \\
 		\midrule
 		\multicolumn{6}{@{}l}{\emph{1,000 tickets, 30 trials per row}} \\
-		Loopback & \textit{A} to \textit{B} & 27.9 & 30.0 & 99.5 & 110.9 \\
-		& \textit{B} to \textit{A} & 27.8 & 30.8 & 100.0 & 109.5 \\
-		Dense 4G & \textit{A} to \textit{B} & 27.4 & 29.7 & 314.1 & 321.8 \\
-		& \textit{B} to \textit{A} & 27.8 & 29.4 & 314.9 & 320.4 \\
-		Slow 4G & \textit{A} to \textit{B} & 27.2 & 31.4 & 1\,900.3 & 1\,909.8 \\
-		& \textit{B} to \textit{A} & 27.3 & 30.9 & 1\,898.0 & 1\,910.8 \\
-		Regular 3G & \textit{A} to \textit{B} & 28.5 & 29.4 & 2\,830.3 & 2\,837.3 \\
-		& \textit{B} to \textit{A} & 28.4 & 30.6 & 2\,831.3 & 2\,839.9 \\
+		Loopback & \textit{A} to \textit{B} & 25.6 & 27.7 & 96.1 & 101.8 \\
+		& \textit{B} to \textit{A} & 25.3 & 27.9 & 95.4 & 98.8 \\
+		Dense 4G & \textit{A} to \textit{B} & 25.3 & 27.9 & 309.5 & 318.6 \\
+		& \textit{B} to \textit{A} & 25.3 & 28.2 & 308.9 & 316.3 \\
+		Slow 4G & \textit{A} to \textit{B} & 25.6 & 32.0 & 1\,902.5 & 1\,914.0 \\
+		& \textit{B} to \textit{A} & 26.2 & 30.6 & 1\,902.7 & 1\,913.8 \\
+		Regular 3G & \textit{A} to \textit{B} & 27.0 & 33.2 & 2\,821.9 & 2\,845.0 \\
+		& \textit{B} to \textit{A} & 26.9 & 30.2 & 2\,822.7 & 2\,842.7 \\
 		\bottomrule
 	\end{tabular}
 	\endgroup
@@ -156,8 +156,8 @@ The tests used one browser on one computer, simulated network conditions and no 
 	\item[Test.] The proxies measured traffic for one priority change on boards of four sizes.
 	Each contained numbered tickets with empty descriptions and no comments, links or labels.
 	\item[Result.] One edit sent the entire \texttt{boards} entry (Section~\ref{sec:goodstate-architectural-decisions}).
-	With 1,000 tickets, the upload and event totalled 214,611 bytes (Table~\ref{tab:evaluation-payload}).
-	At 700~Kibit/s this takes 2.40~s plus 0.30~s of network delay, close to the observed 2.83~s.
+	With 1,000 tickets, the upload and event totalled 214,730 bytes (Table~\ref{tab:evaluation-payload}).
+	At 700~Kibit/s this takes 2.40~s plus 0.30~s of network delay, close to the observed 2.82~s.
 	\textit{B} could display the change before finishing its return upload.
 \end{description}
 
@@ -169,10 +169,10 @@ The tests used one browser on one computer, simulated network conditions and no 
 		\toprule
 		Tickets & Decoded entry & Upload from \textit{A} & Event to \textit{B} & Return upload from \textit{B} \\
 		\midrule
-		10 & 16\,141 & 2\,183 & 257 & 2\,183 \\
-		100 & 154\,293 & 11\,858 & 11\,109 & 11\,858 \\
-		1\,000 & 1\,536\,480 & 105\,480 & 109\,131 & 105\,480 \\
-		10\,000 & 15\,368\,149 & 1\,038\,824 & 1\,080\,702 & 1\,038\,824 \\
+		10 & 16\,123 & 2\,170 & 263 & 2\,170 \\
+		100 & 154\,334 & 11\,861 & 11\,098 & 11\,861 \\
+		1\,000 & 1\,536\,576 & 105\,499 & 109\,231 & 105\,499 \\
+		10\,000 & 15\,367\,610 & 1\,038\,842 & 1\,080\,708 & 1\,038\,842 \\
 		\bottomrule
 	\end{tabular}
 	\figuresource{Author's proxy measurements. The last three columns include gzip compression and HTTP framing.}
@@ -185,9 +185,9 @@ The tests used one browser on one computer, simulated network conditions and no 
 	\item[Test.] The runner timed each cached load from navigation until the board heading appeared, then checked the card count.
 	Each condition included 100 trials with 10 tickets and 30 with 1,000.
 	\item[Result.] All 390 loads succeeded. Median offline times were within 5~ms of the online median at both sizes.
-	With the service worker running, median offline load times were 26.1 and 158.1~ms for 10 and 1,000 tickets respectively.
-	After stopping the worker, the corresponding medians were 28.1 and 160.0~ms.
-	Online loads took 25.9 and 162.4~ms.
+	With the service worker running, median offline load times were 26.3 and 157.1~ms for 10 and 1,000 tickets respectively.
+	After stopping the worker, the corresponding medians were 27.4 and 158.0~ms.
+	Online loads took 25.9 and 156.5~ms.
 \end{description}
 
 \subsubsection{What happens when traffic stops but the connection stays open?}
@@ -196,7 +196,7 @@ The tests used one browser on one computer, simulated network conditions and no 
 	\item[Test.] The proxy held traffic for 5 or 30~s without closing the connection.
 	Session~\textit{A} edited a 10-ticket board about 200~ms into each stall under regular 3G.
 	\item[Result.] All ten edits per duration reached \textit{B} without reopening the event stream.
-	The median delays after forwarding resumed were 487.1 and 487.9~ms, about 141~ms longer than the ordinary \textit{A}-to-\textit{B} median of 346.4~ms.
+	The median delays after forwarding resumed were 488.0 and 487.7~ms, about 139~ms longer than the ordinary \textit{A}-to-\textit{B} median of 348.5~ms.
 	The observations establish recovery when traffic resumed, but do not establish that the client would detect an indefinitely silent connection.
 \end{description}
 
@@ -252,7 +252,7 @@ The tests used one browser on one computer, simulated network conditions and no 
 	The simulation varied clock offsets by up to one hour in either direction and allowed messages to arrive late, out of order or more than once.
 	After partitions healed, each client exchanged encoded state with the server until further exchanges left the replicas unchanged.
 	The test then compared both the application values and the encoded state, including replication metadata.
-	\item[Result.] All 10,000 histories converged. Only 3,473 contained competing writes to the same field of a surviving ticket (Table~\ref{tab:evaluation-properties}).
+	\item[Result.] All 10,000 histories converged. Only 3,479 contained competing writes to the same field of a surviving ticket (Table~\ref{tab:evaluation-properties}).
 	In each, the greatest timestamp won, consistent with the clock experiment.
 	No property failed in an applicable run.
 	This does not prove convergence for all possible histories.
@@ -267,9 +267,9 @@ The tests used one browser on one computer, simulated network conditions and no 
 		Property & Applicable runs out of 10,000 \\
 		\midrule
 		Replicas converge & 10\,000 \\
-		Independent edits to different fields survive & 3\,992 \\
-		The greatest timestamp wins on the same field & 3\,473 \\
-		Deleted tickets stay deleted & 5\,406 \\
+		Independent edits to different fields survive & 3\,962 \\
+		The greatest timestamp wins on the same field & 3\,479 \\
+		Deleted tickets stay deleted & 5\,352 \\
 		Each surviving ticket appears exactly once & 10\,000 \\
 		\bottomrule
 	\end{tabular}
@@ -356,7 +356,7 @@ The ratings use these times as reference points because the tests measured appli
 		\toprule
 		Principle & Rating & Evidence and limits \\
 		\midrule
-		Responsiveness & Meets & Both edits appeared offline. The highest local p95 was 31.4~ms and the slowest median offline load was 160.0~ms. \\
+		Responsiveness & Meets & Both edits appeared offline. The highest local p95 was 33.2~ms and the slowest median offline load was 158.0~ms. \\
 		Access across devices & Meets & All timed updates arrived. Both sessions retained all new tickets after repeated interruptions. \\
 		Offline operation & Meets & The board restored a saved move offline after closing the tab or restarting the browser. \\
 		Collaboration & Partly meets & Edits to different fields survived. With clock skew, both replicas discarded the later concurrent rename. \\
