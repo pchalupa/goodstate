@@ -18,7 +18,7 @@
 
 	--gs-font-display: var(--gs-font-display-face);
 	--gs-font-sans: var(--gs-font-sans-face);
-	--gs-font-mono: var(--gs-font-mono-face);
+	--gs-font-mono: var(--gs-font-status-face), var(--gs-font-mono-face);
 	--gs-tracking-headline: -0.0125em;
 
 	--sl-font: var(--gs-font-sans);

@@ -115,6 +115,8 @@ Status is always glyph + word + color.
 
 On the instrument panel, use the matching `--gs-panel-*` token.
 
+Plex Mono has no `● ◆ ◐ ○ ■`, and its Google Fonts subsets drop `← →`. On the web, the mono stack leads with Goodstate Status Glyphs (`website/src/assets/fonts/status-glyphs.woff2`, under 1 KB): Plex Mono's `← → ×` and Noto Sans Symbols 2's shapes, fitted to the Plex Mono cell. Rebuild it with `uv run scripts/build-status-glyphs.py` from `website/`.
+
 ### Icons
 
 Use [Lucide](https://lucide.dev) at 1.5px stroke (`absoluteStrokeWidth`), 16px inline and 20px in cards, colored `--gs-color-label`. Give every icon a text label. Assignments: `IndexDbSync` `hard-drive`, `BroadcastSync` `radio`, `SseSync` `satellite-dish`, browser replica `app-window`, Node.js replica `server`, relay `router`.
