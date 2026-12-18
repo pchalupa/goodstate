@@ -10,7 +10,7 @@ Read these before changing anything:
 
 ## Running an evaluation
 
-Run every command from `evaluation/`. The thesis cites only runs from a clean, tagged release commit, and `run.json` records the commit, the tag and whether the tree was clean.
+Run every command from `evaluation/`. The thesis cites only runs from a clean working tree on `main`, and `run.json` records the commit, the branch and whether the tree was clean.
 
 > Before the first run, install Playwright's Chromium: `pnpm exec playwright install chromium`.
 
@@ -68,7 +68,7 @@ Each simulated device is its own Chromium context with its own IndexedDB. Its sy
 
 Each run writes one folder, `results/<start time>-<short commit>/`:
 
-- `run.json`: commit, tag, clean flag, versions, build hashes, environment and seeds.
+- `run.json`: commit, branch, tag, clean flag, versions, build hashes, environment and seeds.
 - `records.jsonl`: one record per test case or timing sample.
 - `report.json`: Playwright's test outcomes.
 - `summary.md` and `summary.html`: the readable summary, flagging runs that can't be cited.

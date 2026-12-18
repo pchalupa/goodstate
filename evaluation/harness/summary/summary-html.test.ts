@@ -18,7 +18,8 @@ const run: RunEnvironment = {
 	endedAt: "2026-12-16T11:00:00.000Z",
 	commit: "abc123",
 	clean: true,
-	tag: "v1.0.0",
+	branch: "main",
+	tag: null,
 	packages: { "@goodstate/store": "1.0.0" },
 	sources: "workspace",
 	lockfileSha256: "deadbeef",
@@ -82,13 +83,13 @@ describe("renderSummaryHtml", () => {
 	});
 
 	it("shows the flags of an unciteable run as glyph and words", () => {
-		const html = renderSummaryHtml(assets, { ...run, tag: null }, []);
+		const html = renderSummaryHtml(assets, { ...run, branch: "feature" }, []);
 
-		expect(html).toContain("<strong>Not a reportable run:</strong> no release tag");
+		expect(html).toContain("<strong>Not a reportable run:</strong> not on the main branch");
 		expect(html).toContain("Flags · 1");
 	});
 
-	it("leaves the flags out for a clean tagged run", () => {
+	it("leaves the flags out for a clean run on main", () => {
 		expect(renderSummaryHtml(assets, run, [])).not.toContain('class="flags"');
 	});
 

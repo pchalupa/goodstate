@@ -165,7 +165,7 @@ function collectFlags(
 		});
 	}
 
-	if (run.tag === null) flags.push({ title: "Not a reportable run:", text: "no release tag" });
+	if (run.branch !== "main") flags.push({ title: "Not a reportable run:", text: "not on the main branch" });
 
 	const dirtyTree = !run.clean;
 
@@ -250,6 +250,7 @@ function environment(run: RunEnvironment): Block[] {
 				["Started", { code: run.startedAt }],
 				["Ended", run.endedAt ?? "not finished"],
 				["Commit", { code: run.commit }],
+				["Branch", run.branch ?? "none"],
 				["Tag", run.tag ?? "none"],
 				["Clean tree", String(run.clean)],
 				["Command", { code: run.command }],

@@ -258,6 +258,7 @@ describe("isRunEnvironment", () => {
 		endedAt: null,
 		commit: "c",
 		clean: true,
+		branch: "main",
 		tag: null,
 		packages: { a: "1" },
 		sources: "workspace",
@@ -285,6 +286,12 @@ describe("isRunEnvironment", () => {
 		expect(isRunEnvironment({ ...run, buildsSha256: null })).toBe(true);
 		expect(isRunEnvironment({ ...run, buildsSha256: undefined })).toBe(false);
 		expect(isRunEnvironment({ ...run, buildsSha256: 1 })).toBe(false);
+	});
+
+	it("accepts a missing or null branch but rejects a non-string one", () => {
+		expect(isRunEnvironment({ ...run, branch: undefined })).toBe(true);
+		expect(isRunEnvironment({ ...run, branch: null })).toBe(true);
+		expect(isRunEnvironment({ ...run, branch: 1 })).toBe(false);
 	});
 
 	it("rejects non-string package versions and unnamed profiles", () => {

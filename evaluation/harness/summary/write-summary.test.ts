@@ -12,6 +12,7 @@ const run = {
 	endedAt: null,
 	commit: "c",
 	clean: true,
+	branch: "main",
 	tag: null,
 	packages: {},
 	sources: "workspace",

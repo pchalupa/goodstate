@@ -107,6 +107,8 @@ export interface RunEnvironment {
 	endedAt: string | null;
 	commit: string;
 	clean: boolean;
+	/** Checked-out branch, null on a detached HEAD and missing from runs recorded before it was. */
+	branch?: string | null;
 	tag: string | null;
 	packages: Record<string, string>;
 	sources: "workspace";
