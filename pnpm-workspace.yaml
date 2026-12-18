@@ -44,11 +44,11 @@ allowBuilds:
   esbuild: true
   workerd: true
 permissions:
-  '@tanstack/react-hotkeys':
+  "@tanstack/react-hotkeys":
     skills: false
-  '@tanstack/react-router':
+  "@tanstack/react-router":
     skills: true
-  '@tanstack/router-plugin':
+  "@tanstack/router-plugin":
     skills: true
   ai:
     skills: false
