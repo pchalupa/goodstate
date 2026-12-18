@@ -1,0 +1,10 @@
+{
+	"extends": "@goodstate/typescript-config/node.json",
+	"compilerOptions": {
+		"lib": ["ES2023", "DOM"],
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
+	"include": ["**/*.ts"],
+	"exclude": [".builds", ".dev-results", "node_modules", "results"]
+}

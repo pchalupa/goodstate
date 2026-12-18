@@ -9,6 +9,9 @@ import { reconnectWithBackoff } from "@/modules/sync/reconnect-with-backoff";
 
 const { store, useQuery, useMutation } = createStore(schema);
 
+// @ts-expect-error required for the evaluation harness
+globalThis.goodstate = store;
+
 const persistence = new SyncEngine(store, new IndexDbConnector("example-react"));
 const broadcast = new SyncEngine(store, new BroadcastConnector("example-react"));
 const remote = new SyncEngine(store, new SseConnector(new URL(import.meta.env.VITE_REMOTE_URL, location.origin)));

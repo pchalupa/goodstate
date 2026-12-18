@@ -126,7 +126,7 @@ async function connectToRemote(context: BrowserContext, port: number) {
 }
 
 /** Gives a page its own virtual passkey authenticator. */
-async function enableAuthenticator(page: Page) {
+export async function enableAuthenticator(page: Page) {
 	const client = await page.context().newCDPSession(page);
 
 	await client.send("WebAuthn.enable");
@@ -155,7 +155,7 @@ function authenticatorOf(page: Page) {
 }
 
 /** Copies passkeys from one device to another, like a passkey synced through iCloud or Google. */
-async function copyPasskeys(from: Page, to: Page) {
+export async function copyPasskeys(from: Page, to: Page) {
 	const source = authenticatorOf(from);
 	const target = authenticatorOf(to);
 	const { credentials } = await source.client.send("WebAuthn.getCredentials", {
@@ -188,7 +188,7 @@ export async function setSyncing(page: Page, syncing: boolean) {
 }
 
 /** Creates an account with a new passkey. */
-async function signUp(page: Page) {
+export async function signUp(page: Page) {
 	await page.goto("/sign-up");
 	await page.getByLabel("Name").fill("Jan Novak");
 	await page.getByRole("button", { name: "Continue with passkey" }).click();
@@ -196,7 +196,7 @@ async function signUp(page: Page) {
 }
 
 /** Signs in with a passkey already on the device, retrying until the account has synced. */
-async function signIn(page: Page) {
+export async function signIn(page: Page) {
 	await page.goto("/sign-in");
 
 	const button = page.getByRole("button", { name: "Continue with passkey" });

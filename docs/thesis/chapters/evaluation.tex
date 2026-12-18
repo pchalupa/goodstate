@@ -1,0 +1,377 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+In Table~\ref{tab:kanban-ticket}, both sessions retained the new status and priority after reconnection.
+The evaluation tests how the board handles interruptions and conflicts, measures how quickly edits appear and assesses the application against the seven local-first principles.
+
+\subsection{Evaluation method}
+
+\noindent\textbf{Preliminary results.}
+The development runs of 17 December 2026 used Goodstate 13.0.0 at untagged commit \texttt{7aea3f7} with uncommitted changes.
+All browser runs used the same application builds.
+
+Playwright 1.65.1 drove production builds in Chromium 159.0.8154.6 on one Apple M5 Max computer.
+Sessions~\textit{A} and~\textit{B} used separate browser contexts, each with its own IndexedDB database.
+They could exchange updates only through the synchronization server, a merging replica running locally under Node.js 26.11.1.
+Each scenario started with a fresh setup.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Network conditions applied to synchronization traffic}
+	\label{tab:evaluation-profiles}
+	\begin{tabular}{@{}lrrr@{}}
+		\toprule
+		Profile & Added round trip (ms) & Upload (Kibit/s) & Download (Kibit/s) \\
+		\midrule
+		Loopback & 0 & Unlimited & Unlimited \\
+		Dense 4G & 40 & 10\,240 & 10\,240 \\
+		Slow 4G & 150 & 750 & 1\,638.4 \\
+		Regular 3G & 300 & 700 & 700 \\
+		\bottomrule
+	\end{tabular}
+	\figuresource{Adapted from the Lighthouse 12.0.0 presets~\parencite{lighthouse-profiles}. One Kibit is 1,024 bits.}
+\end{table}
+\FloatBarrier
+
+A proxy applied the network conditions in Table~\ref{tab:evaluation-profiles} to each session's synchronization traffic, including open event streams.
+An update counted as missing 10~s after the edit or, during a stall, after traffic resumed.
+The evaluation reports the median (p50) and the 95th percentile (p95) of observed delays.
+
+Each functional case ran once per selected profile in each run, so failure rates remain unknown.
+Repeated measurements on the same ticket may be correlated.
+The tests used one browser on one computer, simulated network conditions and no sustained concurrent editing.
+
+\begingroup
+\titlespacing*{\subsubsection}{0pt}{0.65\baselineskip}{0.25\baselineskip}
+
+\Needspace{10\baselineskip}
+\subsection{Offline operation and synchronization}
+
+\subsubsection{Can a user continue editing offline?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] After disconnecting, session~\textit{A} moved a ticket from \emph{Backlog} to \emph{In progress} and raised its priority from \emph{Medium} to \emph{High}.
+	\item[Result.] The store recorded both edits. The card appeared in the new column and the accessible label of its priority icon changed to \emph{High}.
+\end{description}
+
+\subsubsection{Can the user reopen the board without a connection?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] After IndexedDB saved the move, \textit{A} closed the tab and reopened the board offline.
+	A second trial restarted the same browser profile after saving an offline move to \emph{Done}.
+	\item[Result.] Both saved moves survived.
+	In the new tab, the service worker supplied the application, the store restored both edits and one card appeared in \emph{In progress} with priority \emph{High}.
+	After the offline restart, \textit{A}'s store held \emph{Done} and its board showed one card there.
+	After reconnection both stores and boards agreed under all four profiles.
+	Neither trial interrupted a write.
+\end{description}
+
+\subsubsection{Do independent edits survive reconnection?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] \textit{A} moved a ticket from \emph{Backlog} to \emph{In progress} offline while \textit{B} raised its priority from \emph{Medium} to \emph{High} online.
+	Two tabs in \textit{A} repeated the edits concurrently in a separate trial.
+	\item[Result.] Both edits survived under all four profiles.
+	After reconnection both stores held the new values and each board showed one card in \emph{In progress} with priority \emph{High}, without a refresh or manual intervention.
+	In the second trial both tabs and \textit{B} retained both edits.
+\end{description}
+
+\subsubsection{What happens when the connection repeatedly fails?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] \textit{A} reconnected ten times. Each session created two distinct tickets per cycle.
+	\item[Result.] Under every profile, both sessions retained the original ticket and all 40 new tickets, each present exactly once.
+\end{description}
+
+\subsection{Responsiveness and collaboration}
+
+\subsubsection{How quickly does a priority change appear locally?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] The sessions took turns switching one ticket between \emph{High} and \emph{Low} priority after traffic subsided.
+	Timing began on pointer release over the selected option.
+	The measurement ended when the card's DOM reflected the new priority.
+	It excludes the time required to render the change on screen.
+	The runner randomized profile order with a recorded seed and ran 100 trials per direction and profile with 10 tickets and 30 with 1,000.
+	\item[Result.] Local medians ranged from 5.7 to 5.9~ms with 10 tickets and from 27.2 to 28.5~ms with 1,000.
+	The highest local p95 was 31.4~ms (Table~\ref{tab:evaluation-edits}).
+\end{description}
+
+\Needspace{10\baselineskip}
+\subsubsection{When does the same change appear on the other board?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] The remote delay ran from the same pointer release to the DOM update in the receiving session.
+	The runner queried each page's clock 20 times.
+	To estimate the offset, it compared the page's timestamp with the midpoint of the shortest round trip on its own clock.
+	The error bound, half the round-trip duration, stayed below 0.5~ms.
+	Changes in offset stayed within the evaluation protocol's 2~ms limit.
+	\item[Result.] All 1,040 edits reached the other session automatically.
+	With 1,000 tickets under regular 3G, \textit{A}'s edits appeared on \textit{B}'s board after a median of 2.83~s, compared with 28.5~ms locally.
+	Even on loopback the remote median rose from 16.2 to 99.5~ms as the board grew.
+\end{description}
+
+\begin{table}[H]
+	\centering
+	\caption{Time from a priority change to the local and remote DOM updates (ms)}
+	\label{tab:evaluation-edits}
+	\begingroup
+	\setstretch{1}\small
+	\setlength{\tabcolsep}{10pt}
+	\begin{tabular}{@{}llrrrr@{}}
+		\toprule
+		& & \multicolumn{2}{c}{Local} & \multicolumn{2}{c}{Remote} \\
+		\cmidrule(lr){3-4}\cmidrule(l){5-6}
+		Profile & Direction & p50 & p95 & p50 & p95 \\
+		\midrule
+		\multicolumn{6}{@{}l}{\emph{10 tickets, 100 trials per row}} \\
+		Loopback & \textit{A} to \textit{B} & 5.7 & 6.6 & 16.2 & 18.7 \\
+		& \textit{B} to \textit{A} & 5.7 & 6.7 & 15.9 & 19.1 \\
+		Dense 4G & \textit{A} to \textit{B} & 5.9 & 6.9 & 59.9 & 62.2 \\
+		& \textit{B} to \textit{A} & 5.9 & 6.5 & 59.4 & 63.1 \\
+		Slow 4G & \textit{A} to \textit{B} & 5.8 & 6.6 & 193.8 & 197.4 \\
+		& \textit{B} to \textit{A} & 5.8 & 6.7 & 193.7 & 197.5 \\
+		Regular 3G & \textit{A} to \textit{B} & 5.8 & 6.8 & 346.4 & 350.5 \\
+		& \textit{B} to \textit{A} & 5.8 & 6.6 & 348.8 & 350.5 \\
+		\midrule
+		\multicolumn{6}{@{}l}{\emph{1,000 tickets, 30 trials per row}} \\
+		Loopback & \textit{A} to \textit{B} & 27.9 & 30.0 & 99.5 & 110.9 \\
+		& \textit{B} to \textit{A} & 27.8 & 30.8 & 100.0 & 109.5 \\
+		Dense 4G & \textit{A} to \textit{B} & 27.4 & 29.7 & 314.1 & 321.8 \\
+		& \textit{B} to \textit{A} & 27.8 & 29.4 & 314.9 & 320.4 \\
+		Slow 4G & \textit{A} to \textit{B} & 27.2 & 31.4 & 1\,900.3 & 1\,909.8 \\
+		& \textit{B} to \textit{A} & 27.3 & 30.9 & 1\,898.0 & 1\,910.8 \\
+		Regular 3G & \textit{A} to \textit{B} & 28.5 & 29.4 & 2\,830.3 & 2\,837.3 \\
+		& \textit{B} to \textit{A} & 28.4 & 30.6 & 2\,831.3 & 2\,839.9 \\
+		\bottomrule
+	\end{tabular}
+	\endgroup
+	\figuresource{Author's measurements. No local or remote update exceeded 10~s.}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Why does board size affect the delay?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] The proxies measured traffic for one priority change on boards of four sizes.
+	Each contained numbered tickets with empty descriptions and no comments, links or labels.
+	\item[Result.] One edit sent the entire \texttt{boards} entry (Section~\ref{sec:goodstate-architectural-decisions}).
+	With 1,000 tickets, the upload and event totalled 214,611 bytes (Table~\ref{tab:evaluation-payload}).
+	At 700~Kibit/s this takes 2.40~s plus 0.30~s of network delay, close to the observed 2.83~s.
+	\textit{B} could display the change before finishing its return upload.
+\end{description}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Bytes exchanged for one priority change}
+	\label{tab:evaluation-payload}
+	\begin{tabular}{@{}rrrrr@{}}
+		\toprule
+		Tickets & Decoded entry & Upload from \textit{A} & Event to \textit{B} & Return upload from \textit{B} \\
+		\midrule
+		10 & 16\,141 & 2\,183 & 257 & 2\,183 \\
+		100 & 154\,293 & 11\,858 & 11\,109 & 11\,858 \\
+		1\,000 & 1\,536\,480 & 105\,480 & 109\,131 & 105\,480 \\
+		10\,000 & 15\,368\,149 & 1\,038\,824 & 1\,080\,702 & 1\,038\,824 \\
+		\bottomrule
+	\end{tabular}
+	\figuresource{Author's proxy measurements. The last three columns include gzip compression and HTTP framing.}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Does reopening the board take longer offline?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] The runner timed each cached load from navigation until the board heading appeared, then checked the card count.
+	Each condition included 100 trials with 10 tickets and 30 with 1,000.
+	\item[Result.] All 390 loads succeeded. Median offline times were within 5~ms of the online median at both sizes.
+	With the service worker running, median offline load times were 26.1 and 158.1~ms for 10 and 1,000 tickets respectively.
+	After stopping the worker, the corresponding medians were 28.1 and 160.0~ms.
+	Online loads took 25.9 and 162.4~ms.
+\end{description}
+
+\subsubsection{What happens when traffic stops but the connection stays open?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] The proxy held traffic for 5 or 30~s without closing the connection.
+	Session~\textit{A} edited a 10-ticket board about 200~ms into each stall under regular 3G.
+	\item[Result.] All ten edits per duration reached \textit{B} without reopening the event stream.
+	The median delays after forwarding resumed were 487.1 and 487.9~ms, about 141~ms longer than the ordinary \textit{A}-to-\textit{B} median of 346.4~ms.
+	The observations establish recovery when traffic resumed, but do not establish that the client would detect an indefinitely silent connection.
+\end{description}
+
+\subsection{Conflict resolution and convergence}
+
+\subsubsection{Which edit survives when two users change the same field?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] With \textit{A} offline and both sessions sharing a system clock, \textit{B} renamed a ticket and \textit{A} renamed it at least a second later.
+	In a second trial \textit{A} moved it to \emph{To do}. \textit{B} then moved it to \emph{Done} without seeing \textit{A}'s move.
+	A third trial paired a deletion with an offline change of priority.
+	\item[Result.] The later rename and the later move won under all four profiles.
+	Both stores retained \emph{Done} and each board showed the ticket in only one column.
+	Deletion took precedence over the priority change: neither replica held the ticket after reconnection.
+\end{description}
+
+\Needspace{10\baselineskip}
+\subsubsection{Can an inaccurate clock change the outcome?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] \textit{A}'s clock ran two minutes ahead in one set of trials and one hour ahead in another.
+	In the concurrent case, \textit{A} renamed the ticket offline and \textit{B} renamed it later, before receiving \textit{A}'s change.
+	In the sequential case, \textit{B} received \textit{A}'s title before editing it.
+	A third case put \textit{A}'s clock behind by the same amounts and let \textit{A} edit after receiving \textit{B}'s title.
+	\item[Result.] In both concurrent trials \textit{A}'s fast clock gave the earlier rename the greater timestamp, so both sessions kept \textit{A}'s title (Table~\ref{tab:evaluation-skew}).
+	In all four sequential trials the later rename won.
+	Receiving a timestamp advances the replica's logical clock, so its next write carries a greater timestamp even if its system clock is behind.
+\end{description}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Title retained by both sessions after two renames}
+	\label{tab:evaluation-skew}
+	\begin{tabular}{@{}lllll@{}}
+		\toprule
+		& & & \multicolumn{2}{c}{Magnitude of clock offset} \\
+		\cmidrule(l){4-5}
+		Edits & Clock in \textit{A} & Last edit in real time & 2 minutes & 1 hour \\
+		\midrule
+		Concurrent & Fast & \textit{B} & \textit{A}'s title & \textit{A}'s title \\
+		Sequential & Fast & \textit{B} & \textit{B}'s title & \textit{B}'s title \\
+		Sequential & Slow & \textit{A} & \textit{A}'s title & \textit{A}'s title \\
+		\bottomrule
+	\end{tabular}
+	\figuresource{Author's measurements. One trial per case and offset without network shaping.}
+\end{table}
+\FloatBarrier
+
+\subsubsection{Do replicas converge when messages arrive out of order?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] Outside the browser, \texttt{fast-check} generated sequences of up to 50 operations on three to five in-memory replicas, including a merging server.
+	The simulation varied clock offsets by up to one hour in either direction and allowed messages to arrive late, out of order or more than once.
+	After partitions healed, each client exchanged encoded state with the server until further exchanges left the replicas unchanged.
+	The test then compared both the application values and the encoded state, including replication metadata.
+	\item[Result.] All 10,000 histories converged. Only 3,473 contained competing writes to the same field of a surviving ticket (Table~\ref{tab:evaluation-properties}).
+	In each, the greatest timestamp won, consistent with the clock experiment.
+	No property failed in an applicable run.
+	This does not prove convergence for all possible histories.
+\end{description}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Coverage of the randomized merge tests}
+	\label{tab:evaluation-properties}
+	\begin{tabular}{@{}lr@{}}
+		\toprule
+		Property & Applicable runs out of 10,000 \\
+		\midrule
+		Replicas converge & 10\,000 \\
+		Independent edits to different fields survive & 3\,992 \\
+		The greatest timestamp wins on the same field & 3\,473 \\
+		Deleted tickets stay deleted & 5\,406 \\
+		Each surviving ticket appears exactly once & 10\,000 \\
+		\bottomrule
+	\end{tabular}
+	\figuresource{Author's property tests.}
+\end{table}
+\FloatBarrier
+
+\Needspace{8\baselineskip}
+\subsection{Data portability and recovery}
+
+\subsubsection{Does an export include unsynchronized work?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] \textit{A} renamed a ticket offline and exported the board. The test compared the file with the server's copy.
+	\item[Result.] The export contained the new title while the server still held the old one.
+	A standard JSON parser read the board name, title, status and priority.
+	Using the timestamps, deletion markers and list positions for synchronization requires knowledge of Goodstate's replication format.
+\end{description}
+
+\subsubsection{Can a user keep working without the original service?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] A fresh browser profile loaded a compatible copy of the application from another origin.
+	The test blocked synchronization before sign-up.
+	The session created a local account, imported the board, renamed a ticket and restarted the browser.
+	\item[Result.] The edited board reopened with the new title. The server never received it.
+\end{description}
+
+\subsubsection{Does importing a copy overwrite newer work?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] Session~\textit{A} created a ticket offline, exported the board and stayed offline.
+	\textit{B} then renamed an existing ticket and changed its priority.
+	A third session, \textit{C}, imported the file and synchronized.
+	\item[Result.] \textit{B} and \textit{C} retained the newer title and priority alongside the ticket from the file.
+	When \textit{A} reconnected, it too held the two tickets without duplicates.
+\end{description}
+
+\subsubsection{Can importing a backup undo a deletion?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] After verifying that the export contained the ticket, \textit{A} deleted it and waited for the deletion to reach \textit{B} and the server.
+	\textit{A} then imported the earlier file into the same board.
+	\item[Result.] The ticket did not return. \textit{A}'s board was empty immediately after import.
+	After synchronization both sessions held the empty board and the server held no tickets.
+	Import merges the exported state with the current replica.
+	The deletion marker takes precedence over the earlier copy of the ticket, just as it does over an offline edit.
+\end{description}
+
+\subsubsection{Can an older build still display the board after a schema change?}
+
+\begin{description}[nosep,leftmargin=0pt]
+	\item[Test.] Two builds of the same revision differed only in their ticket schemas.
+	The extended build's store allowed a numeric estimate and a new status, \emph{Review}.
+	The runner set these values directly in the store.
+	The server used the original schema.
+	\item[Result.] The original build continued to display the board after the addition of the estimate field.
+	Although the application could not access the estimate, both online and offline renames preserved its value of five.
+	A ticket created with the original schema received the default estimate of zero in the extended build.
+
+	Adding the \emph{Review} status had a different effect.
+	Goodstate preserved the status and exposed it to the original application, which had no corresponding column.
+	The board displayed an error screen.
+	Renaming the ticket directly in the store still propagated the change to the extended build without losing the status.
+
+	In both cases, Goodstate preserved the data, but only the addition of the estimate field maintained compatibility with the original application.
+\end{description}
+\endgroup
+
+\Needspace{10\baselineskip}
+\subsection{Assessment against the seven principles}
+
+Table~\ref{tab:evaluation-principles} applies the three ratings of \textcite[162]{local-first-software} to the application.
+The assessment uses the response-time guidelines of \textcite{response-time-limits}: 100~ms for an apparently immediate response, 1~s for continuity of thought and 10~s for sustained attention.
+The ratings use these times as reference points because the tests measured application behaviour rather than user perceptions.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Assessment of the Kanban application against the local-first principles}
+	\label{tab:evaluation-principles}
+	\begingroup
+	\setstretch{1}\small
+	\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}l>{\raggedright\arraybackslash}p{8.4cm}@{}}
+		\toprule
+		Principle & Rating & Evidence and limits \\
+		\midrule
+		Responsiveness & Meets & Both edits appeared offline. The highest local p95 was 31.4~ms and the slowest median offline load was 160.0~ms. \\
+		Access across devices & Meets & All timed updates arrived. Both sessions retained all new tickets after repeated interruptions. \\
+		Offline operation & Meets & The board restored a saved move offline after closing the tab or restarting the browser. \\
+		Collaboration & Partly meets & Edits to different fields survived. With clock skew, both replicas discarded the later concurrent rename. \\
+		Long-term access & Partly meets & A compatible copy worked without synchronization. An unknown status prevented the original build from displaying the board. \\
+		Security and privacy & Does not meet & The server can read the state and accepts synchronization requests without authentication. \\
+		Ownership and control & Meets & An offline export contained readable data. A copy was editable on another origin. Import did not reverse a synchronized deletion. \\
+		\bottomrule
+	\end{tabular}
+	\endgroup
+	\figuresource{Author's assessment. Security and privacy follow from inspection of the implementation.}
+\end{table}
+\FloatBarrier
+
+Users could export the board and continue editing it without relying on the original service.
+However, importing an earlier export into the original board did not restore a ticket whose deletion had already synchronized.
+
+The synchronization server accepts requests without authenticating the user.
+It also decodes the data to merge changes, so even with transport encryption, the contents remain readable to the server operator.
