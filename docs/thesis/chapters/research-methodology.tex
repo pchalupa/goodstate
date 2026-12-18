@@ -29,7 +29,7 @@ This distinction determines whether a change of priority can survive a concurren
 
 \subsection{Evaluation strategy}
 
-The evaluation will compare the application with its stated requirements, following \textcite[99--101]{systems-development-in-is-research}.
+The evaluation in Section~\ref{sec:evaluation} compares the application with its stated requirements, following \textcite[99--101]{systems-development-in-is-research}.
 It draws on three kinds of evidence: an analysis of the two architectures, tests of the running application and an assessment against the seven local-first principles.
 
 The architectural comparison in Section~\ref{sec:comparison-with-three-layered-architecture} follows the same task update in a server-centred design and a local-first design.
@@ -37,8 +37,9 @@ For each design it identifies where the write completes, which operations requir
 For example, a device can accept a move while offline but cannot see whether another team member has just filled the last place in a column.
 This is an analytical comparison of designs rather than a performance test of two implementations.
 
-The functional tests will use two independent browser sessions with the same initial board.
-Each test will record the sequence of edits and connection changes, the expected state and the state observed in each session.
+The synchronization tests use two independent browser sessions with the same initial board.
+The protocol specifies the sequence of edits and connection changes and the expected state.
+The tests record the observed state in each session.
 The three requirements call for different observations:
 
 \begin{description}[leftmargin=0pt, labelsep=0pt, style=nextline]
@@ -56,14 +57,14 @@ The three requirements call for different observations:
 
 	\item[Real-time collaboration.]
 	With both sessions connected, check that each session displays the other's edits without a manual refresh.
-	Measure the elapsed time from the editing action to the visible update in the other session using a common clock.
+	Use a common clock to measure the delay between the editing action and the corresponding change in the other session's document object model (DOM).
 	Report the range and median of the delays over repeated trials, the network conditions and any updates that failed to appear.
-	The assignment specifies no maximum delay, so conclusions about timing will be limited to the observed delays under those conditions.
+	The assignment specifies no maximum delay, so conclusions about timing are limited to the observed delays under those conditions.
 \end{description}
 
-The assessment will use the three ratings of \textcite[162]{local-first-software}: the application meets a principle, partly meets it or does not meet it.
-Each rating will identify the supporting observation or design decision and its limits.
-Where the evidence does not support a rating, the assessment will mark the principle as unassessed.
+The assessment uses the three ratings of \textcite[162]{local-first-software}: the application meets a principle, partly meets it or does not meet it.
+Each rating identifies the supporting observation or design decision and its limits.
+Where the evidence does not support a rating, the assessment marks the principle as unassessed.
 
 \subsection{Research limitations}
 
