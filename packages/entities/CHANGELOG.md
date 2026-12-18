@@ -1,5 +1,16 @@
 # @goodstate/entities
 
+## 13.1.0
+
+### Patch Changes
+
+- Updated dependencies [63db6d6]
+  - @goodstate/guards@13.1.0
+  - @goodstate/cache@13.1.0
+  - @goodstate/id@13.1.0
+  - @goodstate/observable@13.1.0
+  - @goodstate/time@13.1.0
+
 ## 13.0.0
 
 ### Minor Changes
