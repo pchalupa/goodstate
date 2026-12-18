@@ -13,6 +13,7 @@
 			"@goodstate/id",
 			"@goodstate/indexdb-connector",
 			"@goodstate/local-storage-connector",
+			"@goodstate/mcp-server",
 			"@goodstate/observable",
 			"@goodstate/react",
 			"@goodstate/react-devtools",
@@ -35,6 +36,7 @@
 		"example-server",
 		"example-astro",
 		"website",
+		"example-mcp",
 		"evaluation"
 	]
 }
