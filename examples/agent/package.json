@@ -14,8 +14,8 @@
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"ai": "^7.0.177",
 		"example-schema": "workspace:^",
-		"pino": "^10.4.0",
-		"pino-pretty": "^13.2.0"
+		"pino": "catalog:",
+		"pino-pretty": "catalog:"
 	},
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",

@@ -29,6 +29,8 @@ catalog:
   astro: ^7.5.0
   fast-check: ^4.0.0
   "@playwright/test": ^1.65.1
+  pino: ^10.4.0
+  pino-pretty: ^13.2.0
 catalogs:
   expo:
     "@expo/ui": ~58.1.0
