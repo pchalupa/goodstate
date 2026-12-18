@@ -1,5 +1,11 @@
 # @goodstate/guards
 
+## 13.1.0
+
+### Minor Changes
+
+- 63db6d6: Add `isNull` and `assertNull` guards for values that must be null.
+
 ## 13.0.0
 
 ### Minor Changes

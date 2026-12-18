@@ -1,5 +1,12 @@
 # @goodstate/time
 
+## 13.1.0
+
+### Patch Changes
+
+- @goodstate/cache@13.1.0
+  - @goodstate/id@13.1.0
+
 ## 13.0.0
 
 ### Minor Changes
