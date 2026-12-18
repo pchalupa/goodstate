@@ -44,7 +44,7 @@
 		"@goodstate/store": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
 		"@hono/node-server": "^2.1.9",
-		"@playwright/test": "^1.65.1",
+		"@playwright/test": "catalog:",
 		"@rolldown/plugin-babel": "catalog:",
 		"@tanstack/router-plugin": "~1.169.0",
 		"@testing-library/react": "^16.3.3",
