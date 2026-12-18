@@ -22,6 +22,22 @@ export default defineConfig({
 			fallbacks: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
 		},
 		{
+			provider: fontProviders.local(),
+			name: "Goodstate Status Glyphs",
+			cssVariable: "--gs-font-status-face",
+			fallbacks: [],
+			options: {
+				variants: [
+					{
+						src: ["./src/assets/fonts/status-glyphs.woff2"],
+						weight: "400 500",
+						style: "normal",
+						unicodeRange: ["U+00D7", "U+2190", "U+2192", "U+25A0", "U+25C6", "U+25CB", "U+25CF", "U+25D0"],
+					},
+				],
+			},
+		},
+		{
 			provider: fontProviders.fontsource(),
 			name: "Michroma",
 			cssVariable: "--gs-font-display-face",
