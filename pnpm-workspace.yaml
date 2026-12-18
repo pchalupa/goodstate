@@ -47,9 +47,9 @@ permissions:
   '@tanstack/react-hotkeys':
     skills: false
   '@tanstack/react-router':
-    skills: false
+    skills: true
   '@tanstack/router-plugin':
-    skills: false
+    skills: true
   ai:
     skills: false
   tsdown:
