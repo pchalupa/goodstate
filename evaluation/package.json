@@ -8,7 +8,7 @@
 		"evaluate": "pnpm build:apps && playwright test",
 		"evaluate:skew": "pnpm build:apps && EVALUATION_CLOCK_SKEW=true playwright test",
 		"evaluate:convergence": "vitest run --project convergence",
-		"summarize": "node scripts/summarize.ts",
+		"summarize": "tsx scripts/summarize.ts",
 		"test": "vitest run --project unit",
 		"ts:check": "tsc --noEmit"
 	},
@@ -29,6 +29,7 @@
 		"@playwright/test": "catalog:",
 		"@types/node": "catalog:",
 		"fast-check": "catalog:",
+		"tsx": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	}
