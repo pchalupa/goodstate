@@ -38,7 +38,5 @@
 	"os": "darwin 27.2.0 arm64",
 	"cpu": "Apple M5 Max",
 	"profiles": [],
-	"seeds": [
-		4128102090
-	]
+	"seeds": [4128102090]
 }
