@@ -2,3 +2,55 @@
 \phantomsection
 \addcontentsline{toc}{section}{Conclusion}
 \label{sec:conclusion}
+
+The developer in the introduction can move her ticket from \emph{Backlog} to \emph{In progress} after losing her connection.
+Once the browser has saved the move, she can close the tab, reopen the board offline and find the ticket where she left it.
+The evaluation also tested what happens if a colleague raises the priority of the same ticket while she is offline.
+After reconnection, both boards automatically showed a single ticket with status \emph{In progress} and priority \emph{High}.
+
+The key architectural decision that makes this possible is to separate saving an edit from sharing it.
+The familiar division into presentation, business logic and data access can remain in place.
+For ordinary work on the board, all three run in the browser, which holds an independently editable replica.
+The server keeps another replica so that team members can exchange changes even if they are never online at the same time.
+This independence has a cost when a rule depends on the current state of the whole board.
+If a column has room for only one more ticket, two disconnected users can each see the free place and fill it.
+The application must either coordinate the moves in advance or allow a temporary excess and reconcile the moves later.
+
+Goodstate, the TypeScript library developed for this thesis, uses the application's schema to choose a CRDT for each value.
+It tracks the status and priority of a ticket independently, so moving the ticket leaves the priority and its timestamp unchanged.
+This is why the colleague's edit survived the move.
+To reopen the board offline, the browser needed both the saved data and the code to display it.
+The application saved the replica and its metadata in IndexedDB, and a service worker supplied the application from the cache.
+
+The board met four of the seven local-first principles: responsiveness, access across devices, offline operation, and ownership and control.
+It partly met the principles of collaboration and long-term access and fell short on security and privacy (Table~\ref{tab:evaluation-principles}).
+
+All timed priority changes reached the other session without a manual refresh.
+On a board with 1,000 tickets under simulated regular 3G conditions, the median time for a change to appear in the local DOM was 27.0~ms.
+The corresponding median in the other session was 2.82~s (Table~\ref{tab:evaluation-edits}).
+Changing one priority caused Goodstate to send the entire \texttt{boards} entry.
+Exchanging only the affected ticket could reduce the delay for collaborators as the board grows.
+The measurements came from two Chromium sessions on one computer, so the effect of this change would need testing on separate devices and networks.
+
+The tests also showed why agreement between replicas is an incomplete measure of collaboration.
+When two users independently renamed a ticket, a fast clock on one device caused both replicas to keep the earlier title.
+
+\Needspace{10\baselineskip}
+The synchronization server accepts requests without authentication and can read the board.
+Authenticating users would allow the server to check who has permission to access each board.
+Keeping the contents private from the server operator would also require a change to the server's role.
+For example, the clients could merge changes locally and use the server to relay end-to-end encrypted updates.
+
+The board shows that a browser can act as a full replica, even through a network outage and a browser restart.
+Whether a web application can fulfil all seven principles remains an open question, as \textcite[165--166]{local-first-software} suggest.
+Other applications can choose different merge rules and limit what the server can read.
+They still have to account for how browsers manage storage.
+Clearing site data can erase the only copy of an unsynchronized edit, and a copy of the application served from another origin cannot directly read the original site's database.
+
+What happens, then, if the developer's connection returns but the service never does?
+In the evaluation, a local export included an edit that had never reached the server.
+A compatible copy of the application on another origin could open the exported board, accept further edits and save them without contacting the original service.
+
+In a separate test, an older version of the application encountered a ticket with the new status \emph{Review}.
+Goodstate preserved the status, yet the application had no corresponding column and could no longer display the board.
+For the developer to keep working after the service closes, she needs both a copy of the board she controls and software that can still read and edit it.
