@@ -15,7 +15,6 @@ export default defineConfig({
 						"results/**",
 						".dev-results/**",
 						"scenarios/**",
-						"checks/**",
 						"convergence/**",
 					],
 				},
