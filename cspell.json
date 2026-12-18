@@ -26,6 +26,7 @@
 		"Riak",
 		"Shoker",
 		"Zawirski",
+		"opencode",
 		"visibilitychange",
 		"noninteractive",
 		"CRDT",
@@ -58,7 +59,10 @@
 		"wayfinder",
 		"fontsource",
 		"Michroma",
-		"wght"
+		"wght",
+		"modelcontextprotocol",
+		"streamable",
+		"hostnames"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}"],
 	"useGitignore": true

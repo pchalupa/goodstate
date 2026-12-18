@@ -1,0 +1,32 @@
+{
+	"name": "example-mcp",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "tsx --experimental-eventsource --env-file=.env.development --env-file-if-exists=.env.development.local src/index.ts",
+		"start": "tsx --experimental-eventsource --env-file=.env.development --env-file-if-exists=.env.development.local src/index.ts",
+		"ts:check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@goodstate/mcp-server": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
+		"@hono/node-server": "^2.1.9",
+		"@modelcontextprotocol/server": "^2.4.0",
+		"example-schema": "workspace:^",
+		"hono": "^4.13.19",
+		"pino": "^10.4.0",
+		"pino-pretty": "^13.2.0"
+	},
+	"devDependencies": {
+		"@goodstate/typescript-config": "workspace:^",
+		"@types/node": "^26.6.6",
+		"tsx": "^4.23.15",
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

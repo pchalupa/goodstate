@@ -1,0 +1,65 @@
+{
+	"name": "@goodstate/mcp-server",
+	"version": "13.0.0",
+	"description": "An MCP server that lets AI agents query and change a store",
+	"keywords": [
+		"agent",
+		"ai",
+		"crdt",
+		"local-first",
+		"mcp"
+	],
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/mcp-server#readme",
+	"bugs": {
+		"url": "https://github.com/pchalupa/goodstate/issues"
+	},
+	"license": "MIT",
+	"author": "pchalupa <chalupa.petr93@gmail.com> (https://github.com/pchalupa)",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pchalupa/goodstate.git",
+		"directory": "packages/mcp-server"
+	},
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"exports": {
+		".": "./src/store-mcp-server.ts",
+		"./errors/patch-error": "./src/errors/patch-error.ts",
+		"./errors/query-error": "./src/errors/query-error.ts",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"exports": {
+			".": "./dist/index.js",
+			"./errors/patch-error": "./dist/errors/patch-error.js",
+			"./errors/query-error": "./dist/errors/query-error.js",
+			"./package.json": "./package.json"
+		}
+	},
+	"scripts": {
+		"build": "tsdown",
+		"ts:check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^",
+		"@goodstate/observable": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@modelcontextprotocol/server": "^2.4.0",
+		"json-p3": "^3.0.3",
+		"zod": "^4.2.0"
+	},
+	"devDependencies": {
+		"@goodstate/build-config": "workspace:^",
+		"@goodstate/typescript-config": "workspace:^",
+		"@modelcontextprotocol/client": "^2.4.0",
+		"example-schema": "workspace:^",
+		"tsdown": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}
