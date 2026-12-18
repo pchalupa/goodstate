@@ -1,0 +1,137 @@
+---
+import Checklist from "./checklist.astro";
+import type { ReplicaId } from "./context/playground-context";
+import Panel from "./panel.astro";
+import StatusChip from "./status-chip.astro";
+
+interface Props {
+	replica: ReplicaId;
+	name: string;
+}
+
+const { replica, name } = Astro.props;
+---
+
+<gs-replica-panel data-replica={replica}>
+	<Panel title={name}>
+		<StatusChip slot="status" engine={replica} />
+		<label class="mission">
+			<span class="gs-label">Mission</span>
+			<input type="text" class="gs-input" data-mission />
+		</label>
+		<Checklist replica={replica} />
+		<form class="add" data-add>
+			<input
+				type="text"
+				class="gs-input"
+				name="title"
+				placeholder="New item"
+				aria-label={`New item on ${name}`}
+				autocomplete="off"
+			/>
+			<button type="submit" class="gs-button">
+				Add
+			</button>
+		</form>
+		<button slot="actions" type="button" class="gs-button" data-link>
+			Cut link
+		</button>
+	</Panel>
+</gs-replica-panel>
+
+<script>
+	import { ContextElement } from "./context-element";
+	import type { PlaygroundContext } from "./context/playground-context";
+	import { queryElement, unsubscribeOnAbort } from "./dom";
+
+	/** Edits a replica's mission, adds its items and cuts or restores its link. */
+	class ReplicaPanel extends ContextElement {
+		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
+			const id = this.dataset.replica;
+
+			if (id !== "a" && id !== "b") throw new TypeError(`<gs-replica-panel> names an unknown replica: ${id}.`);
+
+			const replica = context.playgroundReplicas[id];
+			const mission = queryElement(this, "[data-mission]", HTMLInputElement);
+			const form = queryElement(this, "[data-add]", HTMLFormElement);
+			const link = queryElement(this, "[data-link]", HTMLButtonElement);
+
+			const renderMission = () => {
+				if (document.activeElement !== mission) mission.value = replica.store.query((state) => state.mission);
+			};
+
+			const renderLink = () => {
+				if (replica.online) {
+					link.textContent = "Cut link";
+				} else {
+					link.textContent = "Restore link";
+				}
+			};
+
+			mission.addEventListener(
+				"change",
+				() =>
+					replica.store.mutate((draft) => {
+						draft.mission = mission.value;
+					}),
+				{ signal },
+			);
+
+			form.addEventListener(
+				"submit",
+				(event) => {
+					event.preventDefault();
+
+					const field = form.elements.namedItem("title");
+
+					if (field instanceof HTMLInputElement) {
+						const title = field.value.trim();
+
+						replica.store.mutate((draft) => {
+							draft.items.push({ id: crypto.randomUUID(), title, done: false });
+						});
+						form.reset();
+					}
+				},
+				{ signal },
+			);
+
+			link.addEventListener(
+				"click",
+				() => {
+					if (replica.online) {
+						replica.engine.connector.cutLink();
+					} else {
+						replica.engine.retry();
+					}
+
+					renderLink();
+				},
+				{ signal },
+			);
+
+			unsubscribeOnAbort(signal, [replica.store.onChange(renderMission), replica.engine.onStateChange(renderLink)]);
+			renderMission();
+			renderLink();
+		}
+	}
+
+	customElements.define("gs-replica-panel", ReplicaPanel);
+</script>
+
+<style>
+	gs-replica-panel {
+		display: contents;
+	}
+
+	.mission {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.add {
+		display: flex;
+		gap: 8px;
+	}
+</style>

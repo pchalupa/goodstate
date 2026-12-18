@@ -1269,6 +1269,25 @@ importers:
   packages/typescript-config: {}
 
   website:
+    dependencies:
+      '@goodstate/backup':
+        specifier: workspace:^
+        version: link:../packages/backup
+      '@goodstate/local-storage-connector':
+        specifier: workspace:^
+        version: link:../packages/local-storage-connector
+      '@goodstate/observable':
+        specifier: workspace:^
+        version: link:../packages/observable
+      '@goodstate/schema':
+        specifier: workspace:^
+        version: link:../packages/schema
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../packages/store
+      '@goodstate/sync-engine':
+        specifier: workspace:^
+        version: link:../packages/sync-engine
     devDependencies:
       '@astrojs/starlight':
         specifier: ^0.43.1
@@ -1282,6 +1301,9 @@ importers:
       starlight-llms-txt:
         specifier: ^0.12.0
         version: 0.12.0(@astrojs/markdown-satteri@0.5.0)(@astrojs/starlight@0.43.3(astro@7.5.1(@types/node@26.6.6)(@typescript-eslint/types@8.73.0)(@upstash/redis@1.41.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.0.2))(astro@7.5.1(@types/node@26.6.6)(@typescript-eslint/types@8.73.0)(@upstash/redis@1.41.0)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
       wrangler:
         specifier: 'catalog:'
         version: 4.172.1(@types/node@26.6.6)(vitest@5.1.1)

@@ -1,0 +1,126 @@
+<gs-wire-log>
+	<ol class="log" data-lines></ol>
+	<template data-line>
+		<li class="line">
+			<time></time>
+			<span class="glyph"></span>
+			<span class="text"></span>
+		</li>
+	</template>
+</gs-wire-log>
+
+<script>
+	import type { SyncEngine } from "@goodstate/sync-engine";
+
+	import { ContextElement } from "./context-element";
+	import type { PlaygroundContext } from "./context/playground-context";
+	import { cloneTemplate, queryElement, unsubscribeOnAbort } from "./dom";
+	import { stateGlyphs } from "./state-glyphs";
+
+	/** Tone of a log line, which picks its color. */
+	type Tone = SyncEngine["state"] | "error" | "traffic";
+
+	/** Shows what happens on the links, newest line first. */
+	class WireLog extends ContextElement {
+		private readonly capacity = 60;
+
+		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
+			const subscriptions = [
+				context.relayReplica.storage.onStateChange((state) =>
+					this.write(stateGlyphs[state], `Relay storage ${state}`, state),
+				),
+				context.relayReplica.storage.onError((error) =>
+					this.write("×", `Relay storage: ${error instanceof Error ? error.message : String(error)}`, "error"),
+				),
+			];
+
+			for (const replica of Object.values(context.playgroundReplicas)) {
+				subscriptions.push(
+					replica.engine.onStateChange((state) => this.write(stateGlyphs[state], `${replica.name} ${state}`, state)),
+					replica.engine.onError((error) =>
+						this.write("×", `${replica.name}: ${error instanceof Error ? error.message : String(error)}`, "error"),
+					),
+					replica.engine.connector.traffic.subscribe((direction, entries) => {
+						if (direction === "sent") {
+							this.write("→", `${replica.name} sent ${Object.keys(entries).join(", ")}`, "traffic");
+						} else {
+							this.write("←", `${replica.name} received ${Object.keys(entries).join(", ")}`, "traffic");
+						}
+					}),
+				);
+			}
+
+			queryElement(this, "[data-lines]", HTMLOListElement).replaceChildren();
+			unsubscribeOnAbort(signal, subscriptions);
+		}
+
+		/** Adds a line to the top of the log and drops the oldest past capacity. */
+		private write(glyph: string, text: string, tone: Tone): void {
+			const list = queryElement(this, "[data-lines]", HTMLOListElement);
+			const line = cloneTemplate(queryElement(this, "[data-line]", HTMLTemplateElement), HTMLLIElement);
+
+			line.dataset.tone = tone;
+			queryElement(line, "time", HTMLTimeElement).textContent = new Date().toLocaleTimeString([], {
+				hour12: false,
+			});
+			queryElement(line, ".glyph", HTMLSpanElement).textContent = glyph;
+			queryElement(line, ".text", HTMLSpanElement).textContent = text;
+			list.prepend(line);
+
+			while (list.children.length > this.capacity) list.lastElementChild?.remove();
+
+			list.scrollTop = 0;
+		}
+	}
+
+	customElements.define("gs-wire-log", WireLog);
+</script>
+
+<style>
+	gs-wire-log {
+		display: contents;
+	}
+
+	.log {
+		flex: 1;
+		min-height: 0;
+		margin: 0;
+		padding: 0;
+		overflow: auto;
+		list-style: none;
+		font: 400 12px/1.6 var(--gs-font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.line {
+		display: grid;
+		grid-template-columns: auto 1.25em minmax(0, 1fr);
+		gap: 8px;
+		padding-block: 2px;
+		color: var(--gs-panel-text);
+	}
+
+	time {
+		color: var(--gs-panel-label);
+	}
+
+	.line[data-tone="connected"] .glyph {
+		color: var(--gs-panel-connected);
+	}
+
+	.line[data-tone="connecting"] .glyph {
+		color: var(--gs-panel-connecting);
+	}
+
+	.line[data-tone="disconnected"] .glyph {
+		color: var(--gs-panel-disconnected);
+	}
+
+	.line:is([data-tone="idle"], [data-tone="disposed"], [data-tone="traffic"]) .glyph {
+		color: var(--gs-panel-idle);
+	}
+
+	.line[data-tone="error"] {
+		color: var(--gs-panel-error);
+	}
+</style>

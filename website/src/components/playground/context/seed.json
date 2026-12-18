@@ -1,0 +1,164 @@
+{
+	"$schema": "https://goodstate.dev/schemas/backup/v1.json",
+	"producer": {
+		"name": "@goodstate/backup",
+		"version": "12.0.0"
+	},
+	"produced": "2026-12-17T16:04:35.378Z",
+	"schema": {
+		"$schema": "https://json-schema.org/draft/2020-12/schema",
+		"type": "object",
+		"properties": {
+			"mission": {
+				"type": "string"
+			},
+			"items": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"properties": {
+						"id": {
+							"type": "string"
+						},
+						"title": {
+							"type": "string"
+						},
+						"done": {
+							"type": "boolean"
+						}
+					},
+					"required": ["id", "title", "done"]
+				}
+			}
+		},
+		"required": ["mission", "items"]
+	},
+	"content": {
+		"mission": {
+			"key": "mission",
+			"data": "Descent checklist",
+			"metadata": {
+				"kind": "LWWRegister",
+				"timestamp": "2026-12-17T16:04:35.377Z+00000+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+			}
+		},
+		"items": {
+			"key": "items",
+			"data": [
+				{
+					"key": "a6b412f5-95b9-4e27-b111-d401f3d9344a",
+					"data": {
+						"id": {
+							"key": "id",
+							"data": "fab577c3-4e11-4020-83f8-0be73002115d",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00001+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"title": {
+							"key": "title",
+							"data": "Pressurize the cabin",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00002+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"done": {
+							"key": "done",
+							"data": true,
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00003+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						}
+					},
+					"metadata": {
+						"kind": "GMap"
+					}
+				},
+				{
+					"key": "fc9dfbf3-5417-4a3f-bcb5-c28e6b06632b",
+					"data": {
+						"id": {
+							"key": "id",
+							"data": "b6f1d6ba-4e6a-4fa9-841e-3e21ea09e54a",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00004+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"title": {
+							"key": "title",
+							"data": "Check the fuel cells",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00005+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"done": {
+							"key": "done",
+							"data": false,
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00006+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						}
+					},
+					"metadata": {
+						"kind": "GMap"
+					}
+				},
+				{
+					"key": "718813cf-683f-47d7-a904-9eeecd1a8d17",
+					"data": {
+						"id": {
+							"key": "id",
+							"data": "7e0743fb-a919-437d-aefd-c2932591edc8",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00007+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"title": {
+							"key": "title",
+							"data": "Arm the guidance computer",
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00008+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						},
+						"done": {
+							"key": "done",
+							"data": false,
+							"metadata": {
+								"kind": "LWWRegister",
+								"timestamp": "2026-12-17T16:04:35.377Z+00009+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+							}
+						}
+					},
+					"metadata": {
+						"kind": "GMap"
+					}
+				}
+			],
+			"metadata": {
+				"kind": "RGA",
+				"tombstones": [],
+				"positions": {
+					"2026-12-17T16:04:35.377Z+0000a+f356b0e4-6360-49b3-b4b8-66a54db9114a": {
+						"key": "a6b412f5-95b9-4e27-b111-d401f3d9344a"
+					},
+					"2026-12-17T16:04:35.378Z+00000+f356b0e4-6360-49b3-b4b8-66a54db9114a": {
+						"key": "fc9dfbf3-5417-4a3f-bcb5-c28e6b06632b",
+						"after": "2026-12-17T16:04:35.377Z+0000a+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+					},
+					"2026-12-17T16:04:35.378Z+00001+f356b0e4-6360-49b3-b4b8-66a54db9114a": {
+						"key": "718813cf-683f-47d7-a904-9eeecd1a8d17",
+						"after": "2026-12-17T16:04:35.378Z+00000+f356b0e4-6360-49b3-b4b8-66a54db9114a"
+					}
+				}
+			}
+		}
+	}
+}
