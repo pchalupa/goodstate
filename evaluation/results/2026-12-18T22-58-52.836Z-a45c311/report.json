@@ -1,0 +1,707 @@
+{
+	"config": {
+		"argv": [
+			"/opt/homebrew/Cellar/node/26.11.1/bin/node",
+			"/Users/petr.chalupa/Code/goodstate-dsr/node_modules/.pnpm/@playwright+test@1.65.1/node_modules/@playwright/test/cli.js",
+			"test"
+		],
+		"configFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright.config.ts",
+		"rootDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+		"failOnFlakyTests": false,
+		"forbidOnly": false,
+		"fullyParallel": false,
+		"globalSetup": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-setup.ts",
+		"globalTeardown": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-teardown.ts",
+		"globalTimeout": 0,
+		"grep": {},
+		"grepInvert": null,
+		"maxFailures": 0,
+		"metadata": {
+			"actualWorkers": 1
+		},
+		"preserveOutput": "always",
+		"projects": [
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "skew applies to Date only",
+				"name": "skew applies to Date only",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14a, A's clock 120000 ms fast",
+				"name": "14a, A's clock 120000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14b, A's clock 120000 ms fast",
+				"name": "14b, A's clock 120000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14c, A's clock 120000 ms slow",
+				"name": "14c, A's clock 120000 ms slow",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14a, A's clock 3600000 ms fast",
+				"name": "14a, A's clock 3600000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14b, A's clock 3600000 ms fast",
+				"name": "14b, A's clock 3600000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			},
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "14c, A's clock 3600000 ms slow",
+				"name": "14c, A's clock 3600000 ms slow",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": ["**/clock-skew.spec.ts"],
+				"timeout": 30000
+			}
+		],
+		"filteredProjects": [
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "skew applies to Date only",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": [],
+				"ignoreSnapshots": false,
+				"__projectId": "skew applies to Date only"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14a, A's clock 120000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14a, A's clock 120000 ms fast"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14b, A's clock 120000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14b, A's clock 120000 ms fast"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14c, A's clock 120000 ms slow",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14c, A's clock 120000 ms slow"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14a, A's clock 3600000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14a, A's clock 3600000 ms fast"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14b, A's clock 3600000 ms fast",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14b, A's clock 3600000 ms fast"
+			},
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "14c, A's clock 3600000 ms slow",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": [],
+				"testMatch": "**/clock-skew.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": ["skew applies to Date only"],
+				"ignoreSnapshots": false,
+				"__projectId": "14c, A's clock 3600000 ms slow"
+			}
+		],
+		"quiet": false,
+		"reporter": [
+			["list", null],
+			[
+				"json",
+				{
+					"outputFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-58-52.836Z-a45c311/report.json"
+				}
+			],
+			["/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/summary-reporter.ts", null]
+		],
+		"reportSlowTests": {
+			"max": 5,
+			"threshold": 300000
+		},
+		"shard": null,
+		"tags": [],
+		"updateSnapshots": "default",
+		"updateSourceMethod": "patch",
+		"version": "1.65.1",
+		"workers": 1,
+		"webServer": null
+	},
+	"suites": [
+		{
+			"title": "clock-skew.spec.ts",
+			"file": "clock-skew.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "scenario 14 clock skew",
+					"file": "clock-skew.spec.ts",
+					"line": 105,
+					"column": 6,
+					"specs": [
+						{
+							"title": "skew applies to Date only",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 30000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"offsetMs\":119997,\"offsetLaterMs\":119996.5,\"timerMs\":2002,\"intervalTicks\":10,\"pageElapsedMs\":2010,\"nodeElapsedMs\":2009.154,\"frameFired\":true,\"wrapped\":{\"setTimeout\":true,\"setInterval\":true,\"requestAnimationFrame\":true,\"performanceNow\":true}}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "skew applies to Date only",
+									"projectName": "skew applies to Date only",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 3344,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:58:56.291Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"offsetMs\":119997,\"offsetLaterMs\":119996.5,\"timerMs\":2002,\"intervalTicks\":10,\"pageElapsedMs\":2010,\"nodeElapsedMs\":2009.154,\"frameFired\":true,\"wrapped\":{\"setTimeout\":true,\"setInterval\":true,\"requestAnimationFrame\":true,\"performanceNow\":true}}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-a28356701fdf02b8f27b",
+							"file": "clock-skew.spec.ts",
+							"line": 106,
+							"column": 2
+						},
+						{
+							"title": "14a, A's clock 120000 ms fast",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":101849}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":101847}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14a, A's clock 120000 ms fast",
+									"projectName": "14a, A's clock 120000 ms fast",
+									"results": [
+										{
+											"workerIndex": 1,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 19937,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:00.033Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":101849}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":101847}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-2c45e81b02970cfdfd94",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						},
+						{
+							"title": "14b, A's clock 120000 ms fast",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on B\",\"B\":\"Renamed on B\"},\"timedOut\":false,\"winningStampAheadMs\":117668}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":117668}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14b, A's clock 120000 ms fast",
+									"projectName": "14b, A's clock 120000 ms fast",
+									"results": [
+										{
+											"workerIndex": 2,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4215,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:20.428Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on B\",\"B\":\"Renamed on B\"},\"timedOut\":false,\"winningStampAheadMs\":117668}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":117668}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-9f1c97db7c29438e4219",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						},
+						{
+							"title": "14c, A's clock 120000 ms slow",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on A\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":-2310}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":0}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14c, A's clock 120000 ms slow",
+									"projectName": "14c, A's clock 120000 ms slow",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4120,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:25.176Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on A\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":-2310}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":0}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-1cb6628a45a057bad23a",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						},
+						{
+							"title": "14a, A's clock 3600000 ms fast",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":3581775}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":3581774}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14a, A's clock 3600000 ms fast",
+									"projectName": "14a, A's clock 3600000 ms fast",
+									"results": [
+										{
+											"workerIndex": 4,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 20076,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:29.762Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":3581775}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":3581774}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-42019bd18f04a0326d79",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						},
+						{
+							"title": "14b, A's clock 3600000 ms fast",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on B\",\"B\":\"Renamed on B\"},\"timedOut\":false,\"winningStampAheadMs\":3597667}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":3597667}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14b, A's clock 3600000 ms fast",
+									"projectName": "14b, A's clock 3600000 ms fast",
+									"results": [
+										{
+											"workerIndex": 5,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4124,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:50.337Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on B\",\"titles\":{\"A\":\"Renamed on B\",\"B\":\"Renamed on B\"},\"timedOut\":false,\"winningStampAheadMs\":3597667}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":3597667}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-44b01bb5404e9b60ec92",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						},
+						{
+							"title": "14c, A's clock 3600000 ms slow",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [
+										{
+											"type": "skew details",
+											"description": "{\"userExpects\":\"Renamed on A\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":-2217}"
+										},
+										{
+											"type": "skew details",
+											"description": "{\"runnerClockAheadMsAfter\":0}"
+										}
+									],
+									"expectedStatus": "passed",
+									"projectId": "14c, A's clock 3600000 ms slow",
+									"projectName": "14c, A's clock 3600000 ms slow",
+									"results": [
+										{
+											"workerIndex": 6,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4147,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:59:54.973Z",
+											"annotations": [
+												{
+													"type": "skew details",
+													"description": "{\"userExpects\":\"Renamed on A\",\"titles\":{\"A\":\"Renamed on A\",\"B\":\"Renamed on A\"},\"timedOut\":false,\"winningStampAheadMs\":-2217}"
+												},
+												{
+													"type": "skew details",
+													"description": "{\"runnerClockAheadMsAfter\":0}"
+												}
+											],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "954e3c1b60a6ffcdbabf-e833a567b76d2e554512",
+							"file": "clock-skew.spec.ts",
+							"line": 186,
+							"column": 3
+						}
+					]
+				}
+			]
+		}
+	],
+	"errors": [],
+	"stats": {
+		"startTime": "2026-12-18T22:58:52.861Z",
+		"duration": 66548.601,
+		"expected": 7,
+		"skipped": 0,
+		"unexpected": 0,
+		"flaky": 0
+	}
+}
