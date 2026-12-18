@@ -26,7 +26,7 @@ export interface PageHost {
 export class Kanban {
 	private readonly host: PageHost;
 
-	public constructor(host: PageHost) {
+	constructor(host: PageHost) {
 		this.host = host;
 	}
 
