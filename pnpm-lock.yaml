@@ -288,6 +288,9 @@ importers:
 
   evaluation:
     dependencies:
+      '@goodstate/guards':
+        specifier: workspace:^
+        version: link:../packages/guards
       '@goodstate/schema':
         specifier: workspace:^
         version: link:../packages/schema

@@ -1,0 +1,36 @@
+{
+	"name": "evaluation",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build:apps": "VITE_REMOTE_URL=http://localhost:3002/sync pnpm --filter example-react exec vite build --outDir ../../evaluation/.builds/current --emptyOutDir && VITE_REMOTE_URL=http://localhost:3002/sync EVALUATION_SCHEMA=$PWD/next-schema/index.ts pnpm --filter example-react exec vite build --outDir ../../evaluation/.builds/next --emptyOutDir",
+		"evaluate": "pnpm build:apps && playwright test",
+		"evaluate:skew": "pnpm build:apps && EVALUATION_CLOCK_SKEW=true playwright test",
+		"evaluate:convergence": "vitest run --project convergence",
+		"check:harness": "pnpm build:apps && EVALUATION_HARNESS_CHECKS=true EVALUATION_RESULTS_ROOT=${EVALUATION_RESULTS_ROOT:-.dev-results} playwright test",
+		"summarize": "node scripts/summarize.ts",
+		"test": "vitest run --project unit",
+		"ts:check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/time": "workspace:^",
+		"@hono/node-server": "^2.1.9",
+		"example-react": "workspace:^",
+		"example-schema": "workspace:^",
+		"example-server": "workspace:^",
+		"pino": "catalog:",
+		"pino-pretty": "catalog:"
+	},
+	"devDependencies": {
+		"@goodstate/typescript-config": "workspace:^",
+		"@playwright/test": "catalog:",
+		"@types/node": "catalog:",
+		"fast-check": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}
