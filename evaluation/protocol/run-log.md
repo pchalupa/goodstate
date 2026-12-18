@@ -153,3 +153,36 @@ Add one entry per evaluation run below this template, newest last, including fai
 - **Pass/fail:** 8 passed, 0 failed
 - **Unexpected events:** none
 - **Changes before the next run:** none
+
+## 2026-12-18 Full evaluation, browser scenarios
+
+- **Date:** 2026-12-18T20:41:11.349Z to 2026-12-18T21:32:13.482Z
+- **Commit:** e139e8080f353314e3aea888bc15b0736b6a3a40; clean tree: yes; tag: none
+- **Command:** `pnpm evaluate` (from `evaluation/`)
+- **Scenarios and profiles:** every scenario except 14, with default trial counts: 2a, 3, 10, 11a, 11b, 11c, 15a, 15b, 15c and 15e unshaped; 5a, 5b, 6, 7, 8 and 9 under all four profiles; 4 and 4a under all four profiles at 10 and 1,000 tickets (100 and 30 trials per direction); 4b warm, cold and online at 10 and 1,000 tickets (100 and 30 trials); 13 under `regular-3g`, 10 trials per stall length (5 s, 30 s); payload sizes at 10, 100, 1,000 and 10,000 tickets. Seeds 20261216 and 1259592426.
+- **Results folder:** `evaluation/results/2026-12-18T20-41-11.349Z-e139e80/` (not reportable: no release tag)
+- **Pass/fail:** 57 passed, 0 failed, 0 errors; 37 functional records, every verdict passed; 2,470 timing samples, 0 missing; 0 flagged timing batches; 20 stall records, none missing, 2 pushes and no event-stream reconnects per trial; 12 payload records
+- **Unexpected events:** none
+- **Changes before the next run:** none
+
+## 2026-12-18 Full evaluation, scenario 14 clock skew
+
+- **Date:** 2026-12-18T21:32:18.022Z to 2026-12-18T21:33:24.098Z
+- **Commit:** e139e8080f353314e3aea888bc15b0736b6a3a40; clean tree: yes; tag: none
+- **Command:** `pnpm evaluate:skew` (from `evaluation/`, right after the browser scenarios)
+- **Scenarios and profiles:** the guard test, then 14a, 14b and 14c at 120,000 ms and 3,600,000 ms, unshaped
+- **Results folder:** `evaluation/results/2026-12-18T21-32-18.022Z-e139e80/` (not reportable: no release tag)
+- **Pass/fail:** 7 passed (guard and 6 cases), 0 failed, 0 errors; 6 skew records, each observed winner equal to the expected one; 14a `over-cap` at both skews, 14b lost windows 208 and 103 ms, 14c 184 and 169 ms. Guard: `Date.now()` 119,996 ms ahead, and 119,995.5 ms later; a 2,000 ms `setTimeout` fired after 2,002 ms; 10 interval ticks; `requestAnimationFrame` fired; `performance.now()` advanced 2,012 ms against the runner's 2,009.8 ms.
+- **Unexpected events:** none
+- **Changes before the next run:** none
+
+## 2026-12-18 Full evaluation, scenario 16 convergence
+
+- **Date:** 2026-12-18T21:33:24.647Z to 2026-12-18T21:40:42.721Z
+- **Commit:** e139e8080f353314e3aea888bc15b0736b6a3a40; clean tree: yes; tag: none
+- **Command:** `pnpm evaluate:convergence`, then `pnpm summarize results/2026-12-18T21-33-24.647Z-e139e80` (from `evaluation/`)
+- **Scenarios and profiles:** the five scenario 16 properties, 10,000 runs each, up to 50 operations, 3–5 replicas; seed 4128102090
+- **Results folder:** `evaluation/results/2026-12-18T21-33-24.647Z-e139e80/` (not reportable: no release tag)
+- **Pass/fail:** 6 Vitest tests passed, 0 failed; 5 property records, all pass. Applicable runs: replicas converge 10,000; concurrent edits to different fields survive 4,034; greatest timestamp wins on the same field 3,500; deleted tickets stay deleted 5,324; each ticket appears once in order 10,000.
+- **Unexpected events:** none
+- **Changes before the next run:** a run no longer needs a release tag to be cited, only a clean working tree on `main`. `run.json` now records the checked-out branch, and the summary flags a run whose branch isn't `main`, including runs recorded before the branch was.

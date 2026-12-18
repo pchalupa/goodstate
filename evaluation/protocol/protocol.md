@@ -2,7 +2,7 @@
 
 This protocol fixes what each scenario does, the values each session must show, and the criteria for rating the seven local-first principles. Every expectation is derived from the code and the ADRs, not from running the scenarios, and each one names its source; [Development history](#development-history) lists the two places where development data informed the text. The machine-readable copy of the expected values is [`expectations.ts`](expectations.ts).
 
-The copy on `main` is always the current protocol and is edited in place. The `commit` and `tag` in a run's `run.json` identify the protocol it ran under, together with the expected values and the harness that applied them. Every `functional` record also copies its scenario's expected values, so a later edit can't change what an old run is judged against. A run from a dirty tree doesn't identify its protocol exactly, which is one reason it can't be cited.
+The copy on `main` is always the current protocol and is edited in place. The `commit` in a run's `run.json` identifies the protocol it ran under, together with the expected values and the harness that applied them. Every `functional` record also copies its scenario's expected values, so a later edit can't change what an old run is judged against. A run from a dirty tree doesn't identify its protocol exactly, which is one reason it can't be cited. A run is cited only from a clean working tree on `main`.
 
 The scenario numbers follow the [evaluation design](../../docs/superpowers/specs/2026-12-16-thesis-evaluation-design.md). Some of its numbers are unused here:
 

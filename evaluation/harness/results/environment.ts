@@ -53,7 +53,7 @@ export function hashBuilds(buildsRoot: string): string {
 	return hash.digest("hex");
 }
 
-/** Collects commit, tag, cleanliness, package versions and machine details for a run. */
+/** Collects commit, branch, tag, cleanliness, package versions and machine details for a run. */
 export function collectEnvironment(options: EnvironmentOptions): RunEnvironment {
 	const { git, repositoryRoot } = options;
 	const startedAt = new Date().toISOString();
@@ -103,6 +103,7 @@ export function collectEnvironment(options: EnvironmentOptions): RunEnvironment 
 		startedAt,
 		endedAt: null,
 		commit,
+		branch: git(["branch", "--show-current"]).trim() || null,
 		clean: git(["status", "--porcelain", "--", ".", ":(exclude)evaluation/results"]).trim() === "",
 		tag,
 		packages,

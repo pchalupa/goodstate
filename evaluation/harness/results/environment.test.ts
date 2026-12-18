@@ -30,7 +30,7 @@ const options = (git: (args: string[]) => string) => ({
 });
 
 const fakeGit =
-	(status: string, tag: string | null) =>
+	(status: string, tag: string | null, branch = "main") =>
 	(args: string[]): string => {
 		const command = args.join(" ");
 		let output: string;
@@ -39,6 +39,8 @@ const fakeGit =
 			output = "abc123";
 		} else if (command === "status --porcelain -- . :(exclude)evaluation/results") {
 			output = status;
+		} else if (command === "branch --show-current") {
+			output = branch;
 		} else if (command === "describe --exact-match --tags") {
 			if (tag === null) throw new Error("no tag");
 
@@ -51,10 +53,14 @@ const fakeGit =
 	};
 
 describe("collectEnvironment", () => {
-	it("reads tag, clean flag and commit from git", () => {
+	it("reads branch, tag, clean flag and commit from git", () => {
 		const environment = collectEnvironment(options(fakeGit("", "v12.0.0")));
 
-		expect(environment).toMatchObject({ commit: "abc123", clean: true, tag: "v12.0.0" });
+		expect(environment).toMatchObject({ commit: "abc123", branch: "main", clean: true, tag: "v12.0.0" });
+	});
+
+	it("has no branch on a detached HEAD", () => {
+		expect(collectEnvironment(options(fakeGit("", null, ""))).branch).toBeNull();
 	});
 
 	it("has no tag when describe fails", () => {

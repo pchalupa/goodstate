@@ -1,0 +1,78 @@
+{
+	"runId": "2026-12-18T20-41-11.349Z-e139e80",
+	"startedAt": "2026-12-18T20:41:11.349Z",
+	"endedAt": "2026-12-18T21:32:13.482Z",
+	"commit": "e139e8080f353314e3aea888bc15b0736b6a3a40",
+	"clean": true,
+	"tag": null,
+	"packages": {
+		"@goodstate/backup": "13.1.0",
+		"@goodstate/broadcast-connector": "13.1.0",
+		"@goodstate/build-config": "0.0.0",
+		"@goodstate/cache": "13.1.0",
+		"@goodstate/durable-object-connector": "13.1.0",
+		"@goodstate/entities": "13.1.0",
+		"@goodstate/guards": "13.1.0",
+		"@goodstate/id": "13.1.0",
+		"@goodstate/indexdb-connector": "13.1.0",
+		"@goodstate/local-storage-connector": "13.1.0",
+		"@goodstate/observable": "13.1.0",
+		"@goodstate/react": "13.1.0",
+		"@goodstate/react-devtools": "13.1.0",
+		"@goodstate/redis-connector": "13.1.0",
+		"@goodstate/schema": "13.1.0",
+		"@goodstate/sse-connector": "13.1.0",
+		"@goodstate/store": "13.1.0",
+		"@goodstate/sync-engine": "13.1.0",
+		"@goodstate/test-config": "0.0.0",
+		"@goodstate/time": "13.1.0",
+		"@goodstate/typescript-config": "1.0.1"
+	},
+	"sources": "workspace",
+	"lockfileSha256": "754aa4c87a77cc740fac9665967f6c4e5532dfc19048b0cf2e4bc879c6ac35ca",
+	"buildsSha256": "717fbc68bc8688ecab92dc61f4348679874a06cfd3b7bd87877ba558d21c6261",
+	"command": "playwright test",
+	"chromium": "159.0.8154.6",
+	"playwright": "1.65.1",
+	"node": "v26.11.1",
+	"os": "darwin 27.2.0 arm64",
+	"cpu": "Apple M5 Max",
+	"profiles": [
+		{
+			"name": "loopback",
+			"oneWayDelayMs": 0,
+			"downKbps": null,
+			"upKbps": null,
+			"source": null,
+			"version": null
+		},
+		{
+			"name": "dense-4g",
+			"oneWayDelayMs": 20,
+			"downKbps": 10240,
+			"upKbps": 10240,
+			"source": "https://raw.githubusercontent.com/GoogleChrome/lighthouse/v12.0.0/core/config/constants.js",
+			"version": "v12.0.0"
+		},
+		{
+			"name": "slow-4g",
+			"oneWayDelayMs": 75,
+			"downKbps": 1638.4,
+			"upKbps": 750,
+			"source": "https://raw.githubusercontent.com/GoogleChrome/lighthouse/v12.0.0/core/config/constants.js",
+			"version": "v12.0.0"
+		},
+		{
+			"name": "regular-3g",
+			"oneWayDelayMs": 150,
+			"downKbps": 700,
+			"upKbps": 700,
+			"source": "https://raw.githubusercontent.com/GoogleChrome/lighthouse/v12.0.0/core/config/constants.js",
+			"version": "v12.0.0"
+		}
+	],
+	"seeds": [
+		20261216,
+		1259592426
+	]
+}
