@@ -1,2349 +1,2339 @@
 {
-  "config": {
-    "argv": [
-      "/opt/homebrew/Cellar/node/26.11.1/bin/node",
-      "/Users/petr.chalupa/Code/goodstate-dsr/node_modules/.pnpm/@playwright+test@1.65.1/node_modules/@playwright/test/cli.js",
-      "test"
-    ],
-    "configFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright.config.ts",
-    "rootDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
-    "failOnFlakyTests": false,
-    "forbidOnly": false,
-    "fullyParallel": false,
-    "globalSetup": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-setup.ts",
-    "globalTeardown": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-teardown.ts",
-    "globalTimeout": 0,
-    "grep": {},
-    "grepInvert": null,
-    "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 1
-    },
-    "preserveOutput": "always",
-    "projects": [
-      {
-        "outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/traces",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "id": "",
-        "name": "",
-        "testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
-        "testIgnore": [
-          "**/clock-skew.spec.ts"
-        ],
-        "testMatch": [
-          "**/*.spec.ts"
-        ],
-        "timeout": 30000
-      }
-    ],
-    "filteredProjects": [
-      {
-        "grep": {},
-        "grepInvert": null,
-        "outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/traces",
-        "repeatEach": 1,
-        "retries": 0,
-        "metadata": {
-          "actualWorkers": 1
-        },
-        "name": "",
-        "testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
-        "snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
-        "testIgnore": "**/clock-skew.spec.ts",
-        "testMatch": "**/*.spec.ts",
-        "timeout": 30000,
-        "use": {
-          "channel": "chromium",
-          "baseURL": "http://localhost:3100",
-          "trace": "retain-on-failure",
-          "serviceWorkers": "allow"
-        },
-        "dependencies": [],
-        "ignoreSnapshots": false,
-        "__projectId": ""
-      }
-    ],
-    "quiet": false,
-    "reporter": [
-      [
-        "list",
-        null
-      ],
-      [
-        "json",
-        {
-          "outputFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/report.json"
-        }
-      ],
-      [
-        "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/summary-reporter.ts",
-        null
-      ]
-    ],
-    "reportSlowTests": {
-      "max": 5,
-      "threshold": 300000
-    },
-    "shard": null,
-    "tags": [],
-    "updateSnapshots": "default",
-    "updateSourceMethod": "patch",
-    "version": "1.65.1",
-    "workers": 1,
-    "webServer": null
-  },
-  "suites": [
-    {
-      "title": "adverse.spec.ts",
-      "file": "adverse.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "adverse cases on loopback",
-          "file": "adverse.spec.ts",
-          "line": 45,
-          "column": 7,
-          "specs": [
-            {
-              "title": "5a renames concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7046,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:07:35.061Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-19ef8785bec9fc593cb9",
-              "file": "adverse.spec.ts",
-              "line": 49,
-              "column": 3
-            },
-            {
-              "title": "5b moves concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 8900,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:07:42.263Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-cad73bd77c13c66ad2b9",
-              "file": "adverse.spec.ts",
-              "line": 91,
-              "column": 3
-            },
-            {
-              "title": "6 deletes against an offline edit",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7313,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:07:51.169Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-7cb17efdca8dbad12dcd",
-              "file": "adverse.spec.ts",
-              "line": 151,
-              "column": 3
-            },
-            {
-              "title": "7 survives repeated disconnects",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 420000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 103614,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:07:58.487Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-7269b2edde5281f398ca",
-              "file": "adverse.spec.ts",
-              "line": 195,
-              "column": 3
-            },
-            {
-              "title": "8 reopens offline after a browser restart, then syncs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 9184,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:09:42.105Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-48fc64f0ae346c94ca03",
-              "file": "adverse.spec.ts",
-              "line": 288,
-              "column": 3
-            },
-            {
-              "title": "9 merges edits made in two tabs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 4505,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:09:51.296Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-2423c96fe061fbeca540",
-              "file": "adverse.spec.ts",
-              "line": 353,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "adverse cases on dense-4g",
-          "file": "adverse.spec.ts",
-          "line": 45,
-          "column": 7,
-          "specs": [
-            {
-              "title": "5a renames concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6981,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:09:55.806Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-070390c7e561590fcf79",
-              "file": "adverse.spec.ts",
-              "line": 49,
-              "column": 3
-            },
-            {
-              "title": "5b moves concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 8847,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:10:02.794Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-10a3064280c12beac13b",
-              "file": "adverse.spec.ts",
-              "line": 91,
-              "column": 3
-            },
-            {
-              "title": "6 deletes against an offline edit",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7492,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:10:11.646Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-4d094fe2110490473e21",
-              "file": "adverse.spec.ts",
-              "line": 151,
-              "column": 3
-            },
-            {
-              "title": "7 survives repeated disconnects",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 420000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 103718,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:10:19.143Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-3e41704fde172d62809c",
-              "file": "adverse.spec.ts",
-              "line": 195,
-              "column": 3
-            },
-            {
-              "title": "8 reopens offline after a browser restart, then syncs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 9238,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:02.867Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-fe112881aa35fe4e91ce",
-              "file": "adverse.spec.ts",
-              "line": 288,
-              "column": 3
-            },
-            {
-              "title": "9 merges edits made in two tabs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 4486,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:12.110Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-3781b1b77d79875b0a55",
-              "file": "adverse.spec.ts",
-              "line": 353,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "adverse cases on slow-4g",
-          "file": "adverse.spec.ts",
-          "line": 45,
-          "column": 7,
-          "specs": [
-            {
-              "title": "5a renames concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 8427,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:16.601Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-1933e5435af770464d29",
-              "file": "adverse.spec.ts",
-              "line": 49,
-              "column": 3
-            },
-            {
-              "title": "5b moves concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10230,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:25.034Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-f087e48ed2958490a369",
-              "file": "adverse.spec.ts",
-              "line": 91,
-              "column": 3
-            },
-            {
-              "title": "6 deletes against an offline edit",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6276,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:35.271Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-10eb6c23909228612014",
-              "file": "adverse.spec.ts",
-              "line": 151,
-              "column": 3
-            },
-            {
-              "title": "7 survives repeated disconnects",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 420000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 104928,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:12:41.553Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-ffa3bf77ea26e2c19bc3",
-              "file": "adverse.spec.ts",
-              "line": 195,
-              "column": 3
-            },
-            {
-              "title": "8 reopens offline after a browser restart, then syncs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10684,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:14:26.488Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-bea060179d9692c07e4c",
-              "file": "adverse.spec.ts",
-              "line": 288,
-              "column": 3
-            },
-            {
-              "title": "9 merges edits made in two tabs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 5781,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:14:37.178Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-35ece56a6a2b78d6998b",
-              "file": "adverse.spec.ts",
-              "line": 353,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "adverse cases on regular-3g",
-          "file": "adverse.spec.ts",
-          "line": 45,
-          "column": 7,
-          "specs": [
-            {
-              "title": "5a renames concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 9111,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:14:42.963Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-e93fffcf1c0ca13ab589",
-              "file": "adverse.spec.ts",
-              "line": 49,
-              "column": 3
-            },
-            {
-              "title": "5b moves concurrently",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10791,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:14:52.080Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-7298b8c7d2a00323c7c2",
-              "file": "adverse.spec.ts",
-              "line": 91,
-              "column": 3
-            },
-            {
-              "title": "6 deletes against an offline edit",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 9619,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:15:02.877Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-947ca3e64a3bb5046f7a",
-              "file": "adverse.spec.ts",
-              "line": 151,
-              "column": 3
-            },
-            {
-              "title": "7 survives repeated disconnects",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 420000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 105367,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:15:12.502Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-3d3a4ce972762c2e60e7",
-              "file": "adverse.spec.ts",
-              "line": 195,
-              "column": 3
-            },
-            {
-              "title": "8 reopens offline after a browser restart, then syncs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10783,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:16:57.874Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-c1c3c925776d4fe1a0af",
-              "file": "adverse.spec.ts",
-              "line": 288,
-              "column": 3
-            },
-            {
-              "title": "9 merges edits made in two tabs",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6480,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:08.662Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "9d35014dda8c6ce24571-1f06edf7757f02fe96e0",
-              "file": "adverse.spec.ts",
-              "line": 353,
-              "column": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "export-import.spec.ts",
-      "file": "export-import.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "export and import",
-          "file": "export-import.spec.ts",
-          "line": 143,
-          "column": 6,
-          "specs": [
-            {
-              "title": "10 exports an unsynchronized edit that reads without Goodstate",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 1574,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:15.158Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a04917fc6c923dfafcd5-842132ec2546e0c1fca0",
-              "file": "export-import.spec.ts",
-              "line": 146,
-              "column": 2
-            },
-            {
-              "title": "11a imports and edits without a server",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 3859,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:16.737Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a04917fc6c923dfafcd5-fb8d13d06923127b343a",
-              "file": "export-import.spec.ts",
-              "line": 201,
-              "column": 2
-            },
-            {
-              "title": "11b merges an import with newer edits",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 10698,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:20.600Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a04917fc6c923dfafcd5-ebd9fffeb11d09995d5c",
-              "file": "export-import.spec.ts",
-              "line": 286,
-              "column": 2
-            },
-            {
-              "title": "11c keeps a deletion that an earlier backup still holds",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6763,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:31.304Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "a04917fc6c923dfafcd5-4140e970fb585d5a4054",
-              "file": "export-import.spec.ts",
-              "line": 384,
-              "column": 2
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "mixed-versions.spec.ts",
-      "file": "mixed-versions.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "mixed application versions",
-          "file": "mixed-versions.spec.ts",
-          "line": 173,
-          "column": 6,
-          "specs": [
-            {
-              "title": "15a the old build keeps a new field and shows nothing extra",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 4905,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:38.084Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0701589cb44e95125f1a-03b2c65aec8f648ae48f",
-              "file": "mixed-versions.spec.ts",
-              "line": 176,
-              "column": 2
-            },
-            {
-              "title": "15b the old build edits offline",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6897,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:42.993Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0701589cb44e95125f1a-df9c93008a012dffff3d",
-              "file": "mixed-versions.spec.ts",
-              "line": 233,
-              "column": 2
-            },
-            {
-              "title": "15c the new build reads an old ticket",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 3882,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:49.896Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0701589cb44e95125f1a-c4aaba51ed63a327caf3",
-              "file": "mixed-versions.spec.ts",
-              "line": 261,
-              "column": 2
-            },
-            {
-              "title": "15e a status value the old build doesn't know",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 120000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7311,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:17:53.783Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0701589cb44e95125f1a-d756eb7c20983adba2c1",
-              "file": "mixed-versions.spec.ts",
-              "line": 299,
-              "column": 2
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "offline.spec.ts",
-      "file": "offline.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "offline operation",
-          "file": "offline.spec.ts",
-          "line": 19,
-          "column": 6,
-          "specs": [
-            {
-              "title": "2a edits offline, then reopens offline in a new tab",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 2681,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:01.104Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "586fc5283fd8ec7c7982-4dd241065e0ecc842eb5",
-              "file": "offline.spec.ts",
-              "line": 20,
-              "column": 2
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "payload.spec.ts",
-      "file": "payload.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "payload of one priority edit",
-          "file": "payload.spec.ts",
-          "line": 72,
-          "column": 6,
-          "specs": [
-            {
-              "title": "10 tickets",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 780600,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 2970,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:35.726Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "5c61aa67fec245dc574b-71c41533d9bf2b3316f1",
-              "file": "payload.spec.ts",
-              "line": 74,
-              "column": 3
-            },
-            {
-              "title": "100 tickets",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 786000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 3314,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:39.008Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "5c61aa67fec245dc574b-0a00108bc1df76543b4a",
-              "file": "payload.spec.ts",
-              "line": 74,
-              "column": 3
-            },
-            {
-              "title": "1000 tickets",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 840000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 7020,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:42.326Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "5c61aa67fec245dc574b-1217844382b6ab7f9847",
-              "file": "payload.spec.ts",
-              "line": 74,
-              "column": 3
-            },
-            {
-              "title": "10000 tickets",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 1380000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 50500,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:49.350Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "5c61aa67fec245dc574b-4f3e9da97612165d8a6e",
-              "file": "payload.spec.ts",
-              "line": 74,
-              "column": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "stalls.spec.ts",
-      "file": "stalls.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "13 edit during a stall under regular-3g",
-          "file": "stalls.spec.ts",
-          "line": 67,
-          "column": 8,
-          "specs": [
-            {
-              "title": "13 edit during a 5000 ms stall, 10 trials",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 750000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 70731,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:19:40.178Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "f3f01d48ef0c5b4292c3-01c417af31bfc7641cf1",
-              "file": "stalls.spec.ts",
-              "line": 70,
-              "column": 4
-            },
-            {
-              "title": "13 edit during a 30000 ms stall, 10 trials",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 1000000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 320944,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:20:51.167Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "f3f01d48ef0c5b4292c3-51b4bb44b4b7824cca31",
-              "file": "stalls.spec.ts",
-              "line": 70,
-              "column": 4
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "sync.spec.ts",
-      "file": "sync.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [],
-      "suites": [
-        {
-          "title": "sync on loopback",
-          "file": "sync.spec.ts",
-          "line": 17,
-          "column": 7,
-          "specs": [
-            {
-              "title": "3 keeps status and priority after reconnect",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6964,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:03.797Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0cc518b4e81cfdbffc61-8bc291a55abae6a6f338",
-              "file": "sync.spec.ts",
-              "line": 21,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "sync on dense-4g",
-          "file": "sync.spec.ts",
-          "line": 17,
-          "column": 7,
-          "specs": [
-            {
-              "title": "3 keeps status and priority after reconnect",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 6938,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:10.765Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0cc518b4e81cfdbffc61-4d379ff1a6c71a5a9f89",
-              "file": "sync.spec.ts",
-              "line": 21,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "sync on slow-4g",
-          "file": "sync.spec.ts",
-          "line": 17,
-          "column": 7,
-          "specs": [
-            {
-              "title": "3 keeps status and priority after reconnect",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 8358,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:17.707Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0cc518b4e81cfdbffc61-6e7f4d78cb9ecade579f",
-              "file": "sync.spec.ts",
-              "line": 21,
-              "column": 3
-            }
-          ]
-        },
-        {
-          "title": "sync on regular-3g",
-          "file": "sync.spec.ts",
-          "line": 17,
-          "column": 7,
-          "specs": [
-            {
-              "title": "3 keeps status and priority after reconnect",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 90000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 9089,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:18:26.071Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "0cc518b4e81cfdbffc61-e335d20ea7c13fa33348",
-              "file": "sync.spec.ts",
-              "line": 21,
-              "column": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "title": "timing.spec.ts",
-      "file": "timing.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [
-        {
-          "title": "4b load-warm with 10 tickets, 100 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 10360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 33808,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:55:28.218Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-d527c248b20b6623807d",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        },
-        {
-          "title": "4b load-cold with 10 tickets, 100 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 10360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 36117,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:56:02.034Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-3aebb6fd5dbcd115f163",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        },
-        {
-          "title": "4b load-online with 10 tickets, 100 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 10360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 59381,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:56:38.156Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-bafa0f403a70b647a6fb",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        },
-        {
-          "title": "4b load-warm with 1000 tickets, 30 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 3360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 20300,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:57:37.543Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-2a5d30e10426892949d4",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        },
-        {
-          "title": "4b load-cold with 1000 tickets, 30 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 3360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.10 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 20517,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:57:57.850Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.10 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-5f201d2c7407cb9de397",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        },
-        {
-          "title": "4b load-online with 1000 tickets, 30 trials",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 3360000,
-              "annotations": [
-                {
-                  "type": "observation",
-                  "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.30 ms"
-                }
-              ],
-              "expectedStatus": "passed",
-              "projectId": "",
-              "projectName": "",
-              "results": [
-                {
-                  "workerIndex": 3,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 29865,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-12-18T22:58:18.371Z",
-                  "annotations": [
-                    {
-                      "type": "observation",
-                      "description": "load probe observer cost before the end mark: median 0.00 ms, max 0.30 ms"
-                    }
-                  ],
-                  "attachments": []
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "8b144b852b1422c1e11b-5da7175f801b96b74ef0",
-          "file": "timing.spec.ts",
-          "line": 304,
-          "column": 4
-        }
-      ],
-      "suites": [
-        {
-          "title": "timing on regular-3g with 10 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 100 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 34197680,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 336140,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:26:12.466Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-6c763d0112444f742a70",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on dense-4g with 10 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 100 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 32548465.46875,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 201339,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:31:48.806Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-62e36b6c7e8ba25e510a",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on slow-4g with 10 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 100 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 33435778.58984375,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 258710,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:35:10.151Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-5add5acf0f195336d782",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on loopback with 10 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 100 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 32360000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 199837,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:39:28.866Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-8d9afc96bbd6c34703ff",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on loopback with 1000 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 30 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 9960000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 76388,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:42:48.709Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-933d0746c6d889c33d29",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on dense-4g with 1000 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 30 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 11206681.875,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 91954,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:44:05.103Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-860b22423b4994172dc8",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on slow-4g with 1000 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 30 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 22122464.859375,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 260753,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:45:37.062Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-42d168dcdc6db2c91d29",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        },
-        {
-          "title": "timing on regular-3g with 1000 tickets",
-          "file": "timing.spec.ts",
-          "line": 176,
-          "column": 9,
-          "specs": [
-            {
-              "title": "4 and 4a, 30 trials per direction",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 27916594.285714284,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "",
-                  "projectName": "",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "passed",
-                      "duration": 330390,
-                      "errors": [],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-12-18T22:49:57.821Z",
-                      "annotations": [],
-                      "attachments": []
-                    }
-                  ],
-                  "status": "expected"
-                }
-              ],
-              "id": "8b144b852b1422c1e11b-6f9a079ee5fa54b35f71",
-              "file": "timing.spec.ts",
-              "line": 179,
-              "column": 5
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "errors": [],
-  "stats": {
-    "startTime": "2026-12-18T22:07:30.072Z",
-    "duration": 3078308.842,
-    "expected": 57,
-    "skipped": 0,
-    "unexpected": 0,
-    "flaky": 0
-  }
+	"config": {
+		"argv": [
+			"/opt/homebrew/Cellar/node/26.11.1/bin/node",
+			"/Users/petr.chalupa/Code/goodstate-dsr/node_modules/.pnpm/@playwright+test@1.65.1/node_modules/@playwright/test/cli.js",
+			"test"
+		],
+		"configFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright.config.ts",
+		"rootDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+		"failOnFlakyTests": false,
+		"forbidOnly": false,
+		"fullyParallel": false,
+		"globalSetup": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-setup.ts",
+		"globalTeardown": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/global-teardown.ts",
+		"globalTimeout": 0,
+		"grep": {},
+		"grepInvert": null,
+		"maxFailures": 0,
+		"metadata": {
+			"actualWorkers": 1
+		},
+		"preserveOutput": "always",
+		"projects": [
+			{
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"id": "",
+				"name": "",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": ["**/clock-skew.spec.ts"],
+				"testMatch": ["**/*.spec.ts"],
+				"timeout": 30000
+			}
+		],
+		"filteredProjects": [
+			{
+				"grep": {},
+				"grepInvert": null,
+				"outputDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/traces",
+				"repeatEach": 1,
+				"retries": 0,
+				"metadata": {
+					"actualWorkers": 1
+				},
+				"name": "",
+				"testDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"snapshotDir": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/scenarios",
+				"testIgnore": "**/clock-skew.spec.ts",
+				"testMatch": "**/*.spec.ts",
+				"timeout": 30000,
+				"use": {
+					"channel": "chromium",
+					"baseURL": "http://localhost:3100",
+					"trace": "retain-on-failure",
+					"serviceWorkers": "allow"
+				},
+				"dependencies": [],
+				"ignoreSnapshots": false,
+				"__projectId": ""
+			}
+		],
+		"quiet": false,
+		"reporter": [
+			["list", null],
+			[
+				"json",
+				{
+					"outputFile": "/Users/petr.chalupa/Code/goodstate-dsr/evaluation/results/2026-12-18T22-07-29.996Z-a45c311/report.json"
+				}
+			],
+			["/Users/petr.chalupa/Code/goodstate-dsr/evaluation/playwright/summary-reporter.ts", null]
+		],
+		"reportSlowTests": {
+			"max": 5,
+			"threshold": 300000
+		},
+		"shard": null,
+		"tags": [],
+		"updateSnapshots": "default",
+		"updateSourceMethod": "patch",
+		"version": "1.65.1",
+		"workers": 1,
+		"webServer": null
+	},
+	"suites": [
+		{
+			"title": "adverse.spec.ts",
+			"file": "adverse.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "adverse cases on loopback",
+					"file": "adverse.spec.ts",
+					"line": 45,
+					"column": 7,
+					"specs": [
+						{
+							"title": "5a renames concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 7046,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:07:35.061Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-19ef8785bec9fc593cb9",
+							"file": "adverse.spec.ts",
+							"line": 49,
+							"column": 3
+						},
+						{
+							"title": "5b moves concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 8900,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:07:42.263Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-cad73bd77c13c66ad2b9",
+							"file": "adverse.spec.ts",
+							"line": 91,
+							"column": 3
+						},
+						{
+							"title": "6 deletes against an offline edit",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 7313,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:07:51.169Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-7cb17efdca8dbad12dcd",
+							"file": "adverse.spec.ts",
+							"line": 151,
+							"column": 3
+						},
+						{
+							"title": "7 survives repeated disconnects",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 420000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 103614,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:07:58.487Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-7269b2edde5281f398ca",
+							"file": "adverse.spec.ts",
+							"line": 195,
+							"column": 3
+						},
+						{
+							"title": "8 reopens offline after a browser restart, then syncs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 9184,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:09:42.105Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-48fc64f0ae346c94ca03",
+							"file": "adverse.spec.ts",
+							"line": 288,
+							"column": 3
+						},
+						{
+							"title": "9 merges edits made in two tabs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4505,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:09:51.296Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-2423c96fe061fbeca540",
+							"file": "adverse.spec.ts",
+							"line": 353,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "adverse cases on dense-4g",
+					"file": "adverse.spec.ts",
+					"line": 45,
+					"column": 7,
+					"specs": [
+						{
+							"title": "5a renames concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6981,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:09:55.806Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-070390c7e561590fcf79",
+							"file": "adverse.spec.ts",
+							"line": 49,
+							"column": 3
+						},
+						{
+							"title": "5b moves concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 8847,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:10:02.794Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-10a3064280c12beac13b",
+							"file": "adverse.spec.ts",
+							"line": 91,
+							"column": 3
+						},
+						{
+							"title": "6 deletes against an offline edit",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 7492,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:10:11.646Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-4d094fe2110490473e21",
+							"file": "adverse.spec.ts",
+							"line": 151,
+							"column": 3
+						},
+						{
+							"title": "7 survives repeated disconnects",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 420000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 103718,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:10:19.143Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-3e41704fde172d62809c",
+							"file": "adverse.spec.ts",
+							"line": 195,
+							"column": 3
+						},
+						{
+							"title": "8 reopens offline after a browser restart, then syncs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 9238,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:02.867Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-fe112881aa35fe4e91ce",
+							"file": "adverse.spec.ts",
+							"line": 288,
+							"column": 3
+						},
+						{
+							"title": "9 merges edits made in two tabs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4486,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:12.110Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-3781b1b77d79875b0a55",
+							"file": "adverse.spec.ts",
+							"line": 353,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "adverse cases on slow-4g",
+					"file": "adverse.spec.ts",
+					"line": 45,
+					"column": 7,
+					"specs": [
+						{
+							"title": "5a renames concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 8427,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:16.601Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-1933e5435af770464d29",
+							"file": "adverse.spec.ts",
+							"line": 49,
+							"column": 3
+						},
+						{
+							"title": "5b moves concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 10230,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:25.034Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-f087e48ed2958490a369",
+							"file": "adverse.spec.ts",
+							"line": 91,
+							"column": 3
+						},
+						{
+							"title": "6 deletes against an offline edit",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6276,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:35.271Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-10eb6c23909228612014",
+							"file": "adverse.spec.ts",
+							"line": 151,
+							"column": 3
+						},
+						{
+							"title": "7 survives repeated disconnects",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 420000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 104928,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:12:41.553Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-ffa3bf77ea26e2c19bc3",
+							"file": "adverse.spec.ts",
+							"line": 195,
+							"column": 3
+						},
+						{
+							"title": "8 reopens offline after a browser restart, then syncs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 10684,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:14:26.488Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-bea060179d9692c07e4c",
+							"file": "adverse.spec.ts",
+							"line": 288,
+							"column": 3
+						},
+						{
+							"title": "9 merges edits made in two tabs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 5781,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:14:37.178Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-35ece56a6a2b78d6998b",
+							"file": "adverse.spec.ts",
+							"line": 353,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "adverse cases on regular-3g",
+					"file": "adverse.spec.ts",
+					"line": 45,
+					"column": 7,
+					"specs": [
+						{
+							"title": "5a renames concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 9111,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:14:42.963Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-e93fffcf1c0ca13ab589",
+							"file": "adverse.spec.ts",
+							"line": 49,
+							"column": 3
+						},
+						{
+							"title": "5b moves concurrently",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 10791,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:14:52.080Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-7298b8c7d2a00323c7c2",
+							"file": "adverse.spec.ts",
+							"line": 91,
+							"column": 3
+						},
+						{
+							"title": "6 deletes against an offline edit",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 9619,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:15:02.877Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-947ca3e64a3bb5046f7a",
+							"file": "adverse.spec.ts",
+							"line": 151,
+							"column": 3
+						},
+						{
+							"title": "7 survives repeated disconnects",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 420000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 105367,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:15:12.502Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-3d3a4ce972762c2e60e7",
+							"file": "adverse.spec.ts",
+							"line": 195,
+							"column": 3
+						},
+						{
+							"title": "8 reopens offline after a browser restart, then syncs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 10783,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:16:57.874Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-c1c3c925776d4fe1a0af",
+							"file": "adverse.spec.ts",
+							"line": 288,
+							"column": 3
+						},
+						{
+							"title": "9 merges edits made in two tabs",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6480,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:08.662Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "9d35014dda8c6ce24571-1f06edf7757f02fe96e0",
+							"file": "adverse.spec.ts",
+							"line": 353,
+							"column": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "export-import.spec.ts",
+			"file": "export-import.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "export and import",
+					"file": "export-import.spec.ts",
+					"line": 143,
+					"column": 6,
+					"specs": [
+						{
+							"title": "10 exports an unsynchronized edit that reads without Goodstate",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 1574,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:15.158Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "a04917fc6c923dfafcd5-842132ec2546e0c1fca0",
+							"file": "export-import.spec.ts",
+							"line": 146,
+							"column": 2
+						},
+						{
+							"title": "11a imports and edits without a server",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 3859,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:16.737Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "a04917fc6c923dfafcd5-fb8d13d06923127b343a",
+							"file": "export-import.spec.ts",
+							"line": 201,
+							"column": 2
+						},
+						{
+							"title": "11b merges an import with newer edits",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 10698,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:20.600Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "a04917fc6c923dfafcd5-ebd9fffeb11d09995d5c",
+							"file": "export-import.spec.ts",
+							"line": 286,
+							"column": 2
+						},
+						{
+							"title": "11c keeps a deletion that an earlier backup still holds",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6763,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:31.304Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "a04917fc6c923dfafcd5-4140e970fb585d5a4054",
+							"file": "export-import.spec.ts",
+							"line": 384,
+							"column": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "mixed-versions.spec.ts",
+			"file": "mixed-versions.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "mixed application versions",
+					"file": "mixed-versions.spec.ts",
+					"line": 173,
+					"column": 6,
+					"specs": [
+						{
+							"title": "15a the old build keeps a new field and shows nothing extra",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 4905,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:38.084Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0701589cb44e95125f1a-03b2c65aec8f648ae48f",
+							"file": "mixed-versions.spec.ts",
+							"line": 176,
+							"column": 2
+						},
+						{
+							"title": "15b the old build edits offline",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6897,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:42.993Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0701589cb44e95125f1a-df9c93008a012dffff3d",
+							"file": "mixed-versions.spec.ts",
+							"line": 233,
+							"column": 2
+						},
+						{
+							"title": "15c the new build reads an old ticket",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 3882,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:49.896Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0701589cb44e95125f1a-c4aaba51ed63a327caf3",
+							"file": "mixed-versions.spec.ts",
+							"line": 261,
+							"column": 2
+						},
+						{
+							"title": "15e a status value the old build doesn't know",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 120000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 7311,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:17:53.783Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0701589cb44e95125f1a-d756eb7c20983adba2c1",
+							"file": "mixed-versions.spec.ts",
+							"line": 299,
+							"column": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "offline.spec.ts",
+			"file": "offline.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "offline operation",
+					"file": "offline.spec.ts",
+					"line": 19,
+					"column": 6,
+					"specs": [
+						{
+							"title": "2a edits offline, then reopens offline in a new tab",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 30000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 2681,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:01.104Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "586fc5283fd8ec7c7982-4dd241065e0ecc842eb5",
+							"file": "offline.spec.ts",
+							"line": 20,
+							"column": 2
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "payload.spec.ts",
+			"file": "payload.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "payload of one priority edit",
+					"file": "payload.spec.ts",
+					"line": 72,
+					"column": 6,
+					"specs": [
+						{
+							"title": "10 tickets",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 780600,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 1,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 2970,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:35.726Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "5c61aa67fec245dc574b-71c41533d9bf2b3316f1",
+							"file": "payload.spec.ts",
+							"line": 74,
+							"column": 3
+						},
+						{
+							"title": "100 tickets",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 786000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 1,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 3314,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:39.008Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "5c61aa67fec245dc574b-0a00108bc1df76543b4a",
+							"file": "payload.spec.ts",
+							"line": 74,
+							"column": 3
+						},
+						{
+							"title": "1000 tickets",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 840000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 1,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 7020,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:42.326Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "5c61aa67fec245dc574b-1217844382b6ab7f9847",
+							"file": "payload.spec.ts",
+							"line": 74,
+							"column": 3
+						},
+						{
+							"title": "10000 tickets",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 1380000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 1,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 50500,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:49.350Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "5c61aa67fec245dc574b-4f3e9da97612165d8a6e",
+							"file": "payload.spec.ts",
+							"line": 74,
+							"column": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "stalls.spec.ts",
+			"file": "stalls.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "13 edit during a stall under regular-3g",
+					"file": "stalls.spec.ts",
+					"line": 67,
+					"column": 8,
+					"specs": [
+						{
+							"title": "13 edit during a 5000 ms stall, 10 trials",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 750000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 2,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 70731,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:19:40.178Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "f3f01d48ef0c5b4292c3-01c417af31bfc7641cf1",
+							"file": "stalls.spec.ts",
+							"line": 70,
+							"column": 4
+						},
+						{
+							"title": "13 edit during a 30000 ms stall, 10 trials",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 1000000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 2,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 320944,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:20:51.167Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "f3f01d48ef0c5b4292c3-51b4bb44b4b7824cca31",
+							"file": "stalls.spec.ts",
+							"line": 70,
+							"column": 4
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "sync.spec.ts",
+			"file": "sync.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [],
+			"suites": [
+				{
+					"title": "sync on loopback",
+					"file": "sync.spec.ts",
+					"line": 17,
+					"column": 7,
+					"specs": [
+						{
+							"title": "3 keeps status and priority after reconnect",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6964,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:03.797Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0cc518b4e81cfdbffc61-8bc291a55abae6a6f338",
+							"file": "sync.spec.ts",
+							"line": 21,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "sync on dense-4g",
+					"file": "sync.spec.ts",
+					"line": 17,
+					"column": 7,
+					"specs": [
+						{
+							"title": "3 keeps status and priority after reconnect",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 6938,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:10.765Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0cc518b4e81cfdbffc61-4d379ff1a6c71a5a9f89",
+							"file": "sync.spec.ts",
+							"line": 21,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "sync on slow-4g",
+					"file": "sync.spec.ts",
+					"line": 17,
+					"column": 7,
+					"specs": [
+						{
+							"title": "3 keeps status and priority after reconnect",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 8358,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:17.707Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0cc518b4e81cfdbffc61-6e7f4d78cb9ecade579f",
+							"file": "sync.spec.ts",
+							"line": 21,
+							"column": 3
+						}
+					]
+				},
+				{
+					"title": "sync on regular-3g",
+					"file": "sync.spec.ts",
+					"line": 17,
+					"column": 7,
+					"specs": [
+						{
+							"title": "3 keeps status and priority after reconnect",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 90000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 0,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 9089,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:18:26.071Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "0cc518b4e81cfdbffc61-e335d20ea7c13fa33348",
+							"file": "sync.spec.ts",
+							"line": 21,
+							"column": 3
+						}
+					]
+				}
+			]
+		},
+		{
+			"title": "timing.spec.ts",
+			"file": "timing.spec.ts",
+			"column": 0,
+			"line": 0,
+			"specs": [
+				{
+					"title": "4b load-warm with 10 tickets, 100 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 10360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 33808,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:55:28.218Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-d527c248b20b6623807d",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				},
+				{
+					"title": "4b load-cold with 10 tickets, 100 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 10360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 36117,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:56:02.034Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-3aebb6fd5dbcd115f163",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				},
+				{
+					"title": "4b load-online with 10 tickets, 100 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 10360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 59381,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:56:38.156Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-bafa0f403a70b647a6fb",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				},
+				{
+					"title": "4b load-warm with 1000 tickets, 30 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 3360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 20300,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:57:37.543Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.20 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-2a5d30e10426892949d4",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				},
+				{
+					"title": "4b load-cold with 1000 tickets, 30 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 3360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.10 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 20517,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:57:57.850Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.10 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-5f201d2c7407cb9de397",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				},
+				{
+					"title": "4b load-online with 1000 tickets, 30 trials",
+					"ok": true,
+					"tags": [],
+					"tests": [
+						{
+							"timeout": 3360000,
+							"annotations": [
+								{
+									"type": "observation",
+									"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.30 ms"
+								}
+							],
+							"expectedStatus": "passed",
+							"projectId": "",
+							"projectName": "",
+							"results": [
+								{
+									"workerIndex": 3,
+									"parallelIndex": 0,
+									"status": "passed",
+									"duration": 29865,
+									"errors": [],
+									"stdout": [],
+									"stderr": [],
+									"retry": 0,
+									"startTime": "2026-12-18T22:58:18.371Z",
+									"annotations": [
+										{
+											"type": "observation",
+											"description": "load probe observer cost before the end mark: median 0.00 ms, max 0.30 ms"
+										}
+									],
+									"attachments": []
+								}
+							],
+							"status": "expected"
+						}
+					],
+					"id": "8b144b852b1422c1e11b-5da7175f801b96b74ef0",
+					"file": "timing.spec.ts",
+					"line": 304,
+					"column": 4
+				}
+			],
+			"suites": [
+				{
+					"title": "timing on regular-3g with 10 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 100 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 34197680,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 336140,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:26:12.466Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-6c763d0112444f742a70",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on dense-4g with 10 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 100 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 32548465.46875,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 201339,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:31:48.806Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-62e36b6c7e8ba25e510a",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on slow-4g with 10 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 100 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 33435778.58984375,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 258710,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:35:10.151Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-5add5acf0f195336d782",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on loopback with 10 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 100 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 32360000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 199837,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:39:28.866Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-8d9afc96bbd6c34703ff",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on loopback with 1000 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 30 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 9960000,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 76388,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:42:48.709Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-933d0746c6d889c33d29",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on dense-4g with 1000 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 30 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 11206681.875,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 91954,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:44:05.103Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-860b22423b4994172dc8",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on slow-4g with 1000 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 30 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 22122464.859375,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 260753,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:45:37.062Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-42d168dcdc6db2c91d29",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				},
+				{
+					"title": "timing on regular-3g with 1000 tickets",
+					"file": "timing.spec.ts",
+					"line": 176,
+					"column": 9,
+					"specs": [
+						{
+							"title": "4 and 4a, 30 trials per direction",
+							"ok": true,
+							"tags": [],
+							"tests": [
+								{
+									"timeout": 27916594.285714284,
+									"annotations": [],
+									"expectedStatus": "passed",
+									"projectId": "",
+									"projectName": "",
+									"results": [
+										{
+											"workerIndex": 3,
+											"parallelIndex": 0,
+											"status": "passed",
+											"duration": 330390,
+											"errors": [],
+											"stdout": [],
+											"stderr": [],
+											"retry": 0,
+											"startTime": "2026-12-18T22:49:57.821Z",
+											"annotations": [],
+											"attachments": []
+										}
+									],
+									"status": "expected"
+								}
+							],
+							"id": "8b144b852b1422c1e11b-6f9a079ee5fa54b35f71",
+							"file": "timing.spec.ts",
+							"line": 179,
+							"column": 5
+						}
+					]
+				}
+			]
+		}
+	],
+	"errors": [],
+	"stats": {
+		"startTime": "2026-12-18T22:07:30.072Z",
+		"duration": 3078308.842,
+		"expected": 57,
+		"skipped": 0,
+		"unexpected": 0,
+		"flaky": 0
+	}
 }
