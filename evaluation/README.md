@@ -31,6 +31,8 @@ For development, write results to the git-ignored `.dev-results/` and lower the 
 EVALUATION_RESULTS_ROOT=.dev-results EVALUATION_TRIALS=3 pnpm evaluate timing
 ```
 
+Set `EVALUATION_RESULTS_ROOT=.dev-results` on every development command, `pnpm evaluate:convergence` included. Without it, the run lands in `results/`, which is reserved for evaluation runs and their run-log entries.
+
 ## Scripts
 
 - `pnpm evaluate`: builds the board and runs every Playwright scenario except 14.
