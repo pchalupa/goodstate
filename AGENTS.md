@@ -13,3 +13,4 @@
 - Express intent through names and structure; reserve comments for JSDoc.
 - Add a Changeset for consumer-visible changes to public `@goodstate/*` packages. `example-react` is ignored by Changesets.
 - Never run `git commit` or post replies to PR comments unless the user explicitly asks for it.
+- `evaluation/` is the private `evaluation` workspace package: the harness that collects the thesis evaluation data (Playwright scenarios against production builds of `examples/react`, and convergence property tests); run its commands from that folder. Start with [`evaluation/README.md`](evaluation/README.md).

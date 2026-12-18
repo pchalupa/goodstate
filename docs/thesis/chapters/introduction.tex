@@ -48,13 +48,14 @@ A Kanban board built with Goodstate serves as the example throughout the thesis.
 
 The second part concerns what the design achieves for the people using the board.
 The application has three functional requirements: users must be able to work offline, their changes must synchronize automatically when they reconnect, and connected users must be able to collaborate in real time.
-The evaluation will examine how well the board meets these requirements and assess it against all seven principles.
+The evaluation examines how well the board meets these requirements and assesses it against all seven principles.
 The distinction between the library and the application matters here.
 Goodstate can reconcile edits once the application has loaded, but the application must also make its own code available offline.
-The conclusions will distinguish the properties demonstrated by this particular design from those that depend on the browser platform.
 
 The next chapter describes the research methodology.
 The theoretical chapters then examine the seven principles and compare the advantages and disadvantages of a local-first board with those of a server-centred three-layered design.
 They introduce the consistency models, replication topologies and conflict-free replicated data types (CRDTs) needed to explain how the board handles concurrent changes.
 The final theoretical chapter examines how a browser can preserve an edit across sessions and what access users retain if the service disappears.
 The practical chapters show what happens to a ticket when two people edit it independently and explain how Goodstate records and reconciles their edits.
+Section~\ref{sec:evaluation} reports the test results and assesses the board against the seven principles.
+The conclusion distinguishes the properties of this implementation from those that depend on the browser platform.

@@ -188,7 +188,7 @@
                     {
                       "type": "image",
                       "enabled": true,
-                      "url": "brand-book-assets/generated.png",
+                      "url": "brand-book-assets-2/generated.png",
                       "mode": "cover"
                     },
                     {
@@ -265,7 +265,7 @@
                         {
                           "type": "image",
                           "enabled": true,
-                          "url": "brand-book-assets/generated-1.png",
+                          "url": "brand-book-assets-2/generated-1.png",
                           "mode": "cover"
                         },
                         {
@@ -341,7 +341,7 @@
                             {
                               "type": "image",
                               "enabled": true,
-                              "url": "brand-book-assets/generated-2.png",
+                              "url": "brand-book-assets-2/generated-2.png",
                               "mode": "cover"
                             },
                             {
@@ -409,7 +409,7 @@
                             {
                               "type": "image",
                               "enabled": true,
-                              "url": "brand-book-assets/generated-3.png",
+                              "url": "brand-book-assets-2/generated-3.png",
                               "mode": "cover"
                             },
                             {
@@ -2084,7 +2084,7 @@
                     {
                       "type": "image",
                       "enabled": true,
-                      "url": "brand-book-assets/generated-4.png",
+                      "url": "brand-book-assets-2/generated-4.png",
                       "mode": "cover"
                     },
                     {
@@ -2152,7 +2152,7 @@
                     {
                       "type": "image",
                       "enabled": true,
-                      "url": "brand-book-assets/generated-5.png",
+                      "url": "brand-book-assets-2/generated-5.png",
                       "mode": "cover"
                     },
                     {
@@ -2220,7 +2220,7 @@
                     {
                       "type": "image",
                       "enabled": true,
-                      "url": "brand-book-assets/generated-6.png",
+                      "url": "brand-book-assets-2/generated-6.png",
                       "mode": "cover"
                     },
                     {
@@ -2756,7 +2756,7 @@
                           "type": "image",
                           "opacity": 0.9,
                           "enabled": true,
-                          "url": "brand-book-assets/generated.png",
+                          "url": "brand-book-assets-2/generated.png",
                           "mode": "cover"
                         },
                         {
@@ -5683,7 +5683,7 @@
                           "type": "image",
                           "opacity": 0.9,
                           "enabled": true,
-                          "url": "brand-book-assets/generated.png",
+                          "url": "brand-book-assets-2/generated.png",
                           "mode": "cover"
                         },
                         {
@@ -8524,7 +8524,7 @@
               "type": "image",
               "opacity": 0.9,
               "enabled": true,
-              "url": "brand-book-assets/generated.png",
+              "url": "brand-book-assets-2/generated.png",
               "mode": "cover"
             },
             {
@@ -8965,6 +8965,183 @@
             },
             {
               "type": "frame",
+              "id": "vh2dU",
+              "name": "Mark Only Lockups",
+              "width": "fill_container",
+              "gap": 24,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "hf7HO",
+                  "name": "Lockup Light",
+                  "width": "fill_container",
+                  "height": 240,
+                  "fill": "$suit-white",
+                  "gap": 20,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "WenQ5",
+                      "type": "ref",
+                      "ref": "M67um",
+                      "name": "Mark",
+                      "width": 120,
+                      "height": 120.03,
+                      "descendants": {
+                        "D19Iu": {
+                          "width": 70.83027761808682,
+                          "height": 72.01952069355953,
+                          "x": 0,
+                          "y": 0
+                        },
+                        "hCo3K": {
+                          "width": 51.13974542518581,
+                          "height": 52.11030513624515,
+                          "x": 9.922445931118615,
+                          "y": 9.954349795922917
+                        },
+                        "F9s1y": {
+                          "width": 9.391431469753117,
+                          "height": 9.391660787739134,
+                          "x": 62.608568530246885,
+                          "y": 31.306147473759815
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "lTzJ7",
+                      "x": 139.5,
+                      "y": 98.5,
+                      "name": "Wordmark",
+                      "enabled": false,
+                      "fill": "$space",
+                      "content": "GOODSTATE",
+                      "fontFamily": "Michroma",
+                      "fontSize": 30,
+                      "fontWeight": "normal",
+                      "letterSpacing": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "MQOwd",
+                  "name": "Lockup Dark",
+                  "width": "fill_container",
+                  "height": 240,
+                  "fill": "$space",
+                  "gap": 20,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "ZXDbl",
+                      "type": "ref",
+                      "ref": "M67um",
+                      "name": "Mark",
+                      "width": 120,
+                      "height": 120.03,
+                      "descendants": {
+                        "D19Iu": {
+                          "width": 70.83027761808682,
+                          "height": 72.01952069355953,
+                          "x": 0,
+                          "y": 0,
+                          "fill": "$suit-white"
+                        },
+                        "hCo3K": {
+                          "width": 51.13974542518581,
+                          "height": 52.11030513624515,
+                          "x": 9.922445931118615,
+                          "y": 9.954349795922917,
+                          "fill": "$suit-white"
+                        },
+                        "F9s1y": {
+                          "width": 9.391431469753117,
+                          "height": 9.391660787739134,
+                          "x": 62.608568530246885,
+                          "y": 31.306147473759815
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "S2Xk6n",
+                      "x": 139.5,
+                      "y": 98.5,
+                      "name": "Wordmark",
+                      "enabled": false,
+                      "fill": "$suit-white",
+                      "content": "GOODSTATE",
+                      "fontFamily": "Michroma",
+                      "fontSize": 30,
+                      "fontWeight": "normal",
+                      "letterSpacing": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "pzsa8",
+                  "name": "Lockup Signal",
+                  "width": "fill_container",
+                  "height": 240,
+                  "fill": "$suit-orange",
+                  "gap": 20,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "id": "xFMLM",
+                      "type": "ref",
+                      "ref": "M67um",
+                      "name": "Mark",
+                      "width": 120,
+                      "height": 120.03,
+                      "descendants": {
+                        "D19Iu": {
+                          "width": 70.83027761808682,
+                          "height": 72.01952069355953,
+                          "x": 0,
+                          "y": 0
+                        },
+                        "hCo3K": {
+                          "width": 51.13974542518581,
+                          "height": 52.11030513624515,
+                          "x": 9.922445931118615,
+                          "y": 9.954349795922917
+                        },
+                        "F9s1y": {
+                          "width": 9.391431469753117,
+                          "height": 9.391660787739134,
+                          "x": 62.608568530246885,
+                          "y": 31.306147473759815,
+                          "fill": "$suit-white"
+                        }
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "id": "D2GSi",
+                      "x": 139.5,
+                      "y": 98.5,
+                      "name": "Wordmark",
+                      "enabled": false,
+                      "fill": "$space",
+                      "content": "GOODSTATE",
+                      "fontFamily": "Michroma",
+                      "fontSize": 30,
+                      "fontWeight": "normal",
+                      "letterSpacing": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "E2S24t",
               "name": "Favicon Section",
               "width": "fill_container",
@@ -8978,13 +9155,23 @@
                   "id": "ryqdh",
                   "name": "Favicon Variants",
                   "layout": "vertical",
-                  "gap": 32,
+                  "gap": 20,
                   "children": [
                     {
                       "type": "frame",
                       "id": "cvZvG",
-                      "name": "Favicon Light Sizes",
+                      "name": "Favicon Light",
+                      "fill": "$suit-white",
+                      "stroke": "#1C130C1F",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
                       "gap": 40,
+                      "padding": [
+                        40,
+                        48,
+                        32,
+                        48
+                      ],
                       "alignItems": "end",
                       "children": [
                         {
@@ -9003,11 +9190,6 @@
                               "clip": true,
                               "width": 128,
                               "height": 128,
-                              "fill": "$suit-white",
-                              "cornerRadius": 28.16,
-                              "stroke": "#1C130C1F",
-                              "strokeWidth": 2,
-                              "strokeAlignment": "inner",
                               "layout": "none",
                               "children": [
                                 {
@@ -9072,11 +9254,6 @@
                               "clip": true,
                               "width": 64,
                               "height": 64,
-                              "fill": "$suit-white",
-                              "cornerRadius": 14.08,
-                              "stroke": "#1C130C1F",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
                               "layout": "none",
                               "children": [
                                 {
@@ -9141,11 +9318,6 @@
                               "clip": true,
                               "width": 32,
                               "height": 32,
-                              "fill": "$suit-white",
-                              "cornerRadius": 7.04,
-                              "stroke": "#1C130C1F",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
                               "layout": "none",
                               "children": [
                                 {
@@ -9210,11 +9382,6 @@
                               "clip": true,
                               "width": 16,
                               "height": 16,
-                              "fill": "$suit-white",
-                              "cornerRadius": 3.52,
-                              "stroke": "#1C130C1F",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
                               "layout": "none",
                               "children": [
                                 {
@@ -9269,8 +9436,15 @@
                     {
                       "type": "frame",
                       "id": "yALP8",
-                      "name": "Favicon Dark Sizes",
+                      "name": "Favicon Dark",
+                      "fill": "$space",
                       "gap": 40,
+                      "padding": [
+                        40,
+                        48,
+                        32,
+                        48
+                      ],
                       "alignItems": "end",
                       "children": [
                         {
@@ -9289,8 +9463,6 @@
                               "clip": true,
                               "width": 128,
                               "height": 128,
-                              "fill": "$space",
-                              "cornerRadius": 28.16,
                               "layout": "none",
                               "children": [
                                 {
@@ -9331,7 +9503,7 @@
                               "type": "text",
                               "id": "ylCQQ",
                               "name": "Dark Size 128 Label",
-                              "fill": "$ink-muted",
+                              "fill": "#FAF0DE99",
                               "content": "128 PX",
                               "fontFamily": "IBM Plex Mono",
                               "fontSize": 12,
@@ -9355,8 +9527,6 @@
                               "clip": true,
                               "width": 64,
                               "height": 64,
-                              "fill": "$space",
-                              "cornerRadius": 14.08,
                               "layout": "none",
                               "children": [
                                 {
@@ -9397,7 +9567,7 @@
                               "type": "text",
                               "id": "NvY0F",
                               "name": "Dark Size 64 Label",
-                              "fill": "$ink-muted",
+                              "fill": "#FAF0DE99",
                               "content": "64 PX",
                               "fontFamily": "IBM Plex Mono",
                               "fontSize": 12,
@@ -9421,8 +9591,6 @@
                               "clip": true,
                               "width": 32,
                               "height": 32,
-                              "fill": "$space",
-                              "cornerRadius": 7.04,
                               "layout": "none",
                               "children": [
                                 {
@@ -9463,7 +9631,7 @@
                               "type": "text",
                               "id": "eji7X",
                               "name": "Dark Size 32 Label",
-                              "fill": "$ink-muted",
+                              "fill": "#FAF0DE99",
                               "content": "32 PX",
                               "fontFamily": "IBM Plex Mono",
                               "fontSize": 12,
@@ -9487,8 +9655,6 @@
                               "clip": true,
                               "width": 16,
                               "height": 16,
-                              "fill": "$space",
-                              "cornerRadius": 3.52,
                               "layout": "none",
                               "children": [
                                 {
@@ -9529,7 +9695,7 @@
                               "type": "text",
                               "id": "xzkq7",
                               "name": "Dark Size 16 Label",
-                              "fill": "$ink-muted",
+                              "fill": "#FAF0DE99",
                               "content": "16 PX",
                               "fontFamily": "IBM Plex Mono",
                               "fontSize": 12,
@@ -9568,7 +9734,7 @@
                       "fill": "$ink-muted",
                       "textGrowth": "fixed-width",
                       "width": "fill_container",
-                      "content": "The full mark, orbit included, on a rounded tile. Use the light tile on dark browser chrome and the dark tile on light chrome, or serve both through prefers-color-scheme.",
+                      "content": "The full mark, orbit included, on a transparent background. Use the dark mark on light browser chrome and the light mark on dark chrome, or serve both through prefers-color-scheme.",
                       "lineHeight": 1.45,
                       "fontFamily": "IBM Plex Sans",
                       "fontSize": 17,
@@ -9660,5 +9826,5 @@
       "value": "#6B4A34"
     }
   },
-  "fileToken": "34305ad7-9f1a-4585-8c2a-7fc86eba3a8a"
+  "fileToken": "8a293554-56c5-45b9-b410-34b8c33c6bbf"
 }

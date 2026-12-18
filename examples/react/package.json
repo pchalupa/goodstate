@@ -3,6 +3,9 @@
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
+	"exports": {
+		"./e2e-fixtures": "./e2e/fixtures.ts"
+	},
 	"scripts": {
 		"dev": "vite --port=3000 --host",
 		"test": "vitest run",

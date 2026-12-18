@@ -36,6 +36,7 @@
 		"example-server",
 		"example-astro",
 		"website",
-		"example-mcp"
+		"example-mcp",
+		"evaluation"
 	]
 }

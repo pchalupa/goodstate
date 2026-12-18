@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => ({
 	],
 	resolve: {
 		tsconfigPaths: true,
+		alias: { ...(process.env.EVALUATION_SCHEMA && { "example-schema": process.env.EVALUATION_SCHEMA }) },
 	},
 	oxc: {
 		target: "es2022",
