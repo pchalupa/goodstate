@@ -17,6 +17,9 @@ The design of Goodstate~\parencite{goodstate}, the TypeScript library on which t
 A Goodstate \emph{store} holds the local replica and uses the application's schema to represent its data internally as CRDTs.
 The following simplified schema defines the allowed values for each ticket's status and priority:
 
+\begin{listing}[H]
+	\caption{Schema of a Kanban board}
+	\label{lst:goodstate-schema}
 \begin{typescript}
 import { array, enumeration, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
@@ -31,6 +34,8 @@ const board = object({ id: string(), tickets: array(ticket) });
 const schema = new Schema({ boards: array(board) });
 const store = new Store(schema);
 \end{typescript}
+	\figuresource{Author's simplified example based on the Goodstate library~\parencite{goodstate}.}
+\end{listing}
 
 TypeScript uses the schema to infer the type of the state, so it can reject an assignment of \verb|"high"| to \verb|status| while accepting the same value for \verb|priority|.
 The developer does not have to maintain a separate interface that repeats the same fields.
@@ -45,12 +50,17 @@ The board has one list of tickets per board, rather than a list for each column.
 \Needspace{9\baselineskip}
 Given the selected \verb|boardId|, a query for the \emph{In progress} column can therefore use an ordinary array filter:
 
+\begin{listing}[H]
+	\caption{Query for the tickets in one column}
+	\label{lst:goodstate-query}
 \begin{typescript}
 const inProgress = store.query((state) => {
   const board = state.boards.find((item) => item.id === boardId);
   return board?.tickets.filter((t) => t.status === "in-progress") ?? [];
 });
 \end{typescript}
+	\figuresource{Author's example.}
+\end{listing}
 
 The query callback receives a readonly snapshot derived from the internal state.
 The store unwraps register values and presents objects and arrays as frozen JavaScript values.
@@ -62,6 +72,9 @@ To write, the application calls \verb|mutate|.
 The following example assumes that Alice has opened a board containing the ticket identified by \verb|ticketId|.
 It isolates the change of status, omitting the event handler and any change of position:
 
+\begin{listing}[H]
+	\caption{Mutation that changes the status of a ticket}
+	\label{lst:goodstate-mutation}
 \begin{typescript}
 store.mutate((draft) => {
   const board = draft.boards.find((item) => item.id === boardId);
@@ -69,6 +82,8 @@ store.mutate((draft) => {
   if (ticket) ticket.status = "in-progress";
 });
 \end{typescript}
+	\figuresource{Author's example.}
+\end{listing}
 
 The two callbacks see the same application-level shape, but only the mutation receives a \emph{draft}: a mutable working copy that describes the next local state.
 The callback boundary tells the store when the developer has finished editing.
@@ -133,6 +148,9 @@ In both cases the store owns the entity tree and uses the schema to decide how t
 The demonstration board uses three connectors, each distributed as a separate package and paired with its own sync engine.
 Its setup is equivalent to the following, where \verb|serverUrl| is the address of the example sync service:
 
+\begin{listing}[H]
+	\caption{Sync engines of the demonstration board}
+	\label{lst:goodstate-sync-engines}
 \begin{typescript}
 const db = new IndexDbConnector("example-react");
 const channel = new BroadcastConnector("example-react");
@@ -144,6 +162,8 @@ remote.connect();
 otherTabs.connect();
 persistence.connect();
 \end{typescript}
+	\figuresource{Adapted from the Goodstate React example~\parencite{goodstate}.}
+\end{listing}
 
 Each instance has its own connection lifecycle.
 If the laptop loses internet access, the remote connection can drop while IndexedDB continues to save changes and the broadcast channel continues to reach other tabs.
