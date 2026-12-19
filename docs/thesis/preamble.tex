@@ -65,8 +65,6 @@
 \usepackage{float}
 \usepackage{placeins}
 \usepackage{needspace}
-\floatplacement{figure}{htbp}
-% Charts use figure, captioned "Chart"; illustrations use illustration, captioned "Figure".
 \floatstyle{plaintop}
 \newfloat{illustration}{htbp}{lob}
 \floatstyle{plain}
@@ -87,7 +85,10 @@
 \makesavenoteenv{longtable}
 \usepackage{upquote}
 \usepackage{fvextra}
+% Listings put their caption on top, like illustrations.
+\floatstyle{plaintop}
 \usepackage[highlightmode=immediate]{minted}
+\floatstyle{plain}
 \setminted{style=friendly,fontsize=\footnotesize,breaklines,autogobble,frame=lines,framesep=2mm}
 \newminted[typescript]{./typescript-lexer.py:TypeScriptLexer}{fontsize=\small}
 
@@ -98,8 +99,6 @@
 % Babel resets caption names at \begin{document}.
 \addto\captionsenglish{%
 	\renewcommand{\contentsname}{Table of Contents}%
-	\renewcommand{\figurename}{Chart}%
-	\renewcommand{\listfigurename}{List of Charts}%
 	\renewcommand{\tablename}{Table}%
 	\renewcommand{\listtablename}{List of Tables}%
 }
