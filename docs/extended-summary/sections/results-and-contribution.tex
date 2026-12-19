@@ -53,8 +53,10 @@ Further tests could establish whether sending only the affected ticket reduces t
 	\end{tabular*}
 \end{center}
 
-In the simulations, the replicas agreed after each of 10,000 randomly generated sequences of operations.
-A separate test showed how two replicas can agree and still lose an edit that a user expects to keep.
+The replicas converged in all 10,000 simulations, each with up to 50 randomly generated operations.
+This result does not prove convergence for every possible sequence.
+
+A separate test showed how replicas can agree and still lose an edit.
 When two people independently renamed the same ticket, Goodstate kept the title with the greater timestamp.
 One device's clock ran two minutes ahead, so both replicas kept the earlier title and discarded the later one.
 The board therefore met the collaboration principle only in part.
@@ -65,9 +67,10 @@ A user who exported the board offline could keep working without the original se
 The file included a new title that the server had never received.
 The user imported the file into a compatible copy of the application on another site, edited the board and reopened it after a browser restart.
 
-An export alone offers no guarantee of long-term access.
-When a newer version introduced a ticket status called \emph{Review}, the older version had no column for it and failed to display the board.
-Goodstate had preserved the status, yet the user could no longer open the board in the older application.
+A separate test examined how changes to the ticket schema affected long-term access.
+Adding a numeric estimate to each ticket left the board usable in the original application.
+Adding the status \emph{Review} had a different effect.
+Goodstate preserved the value, but the original application had no corresponding column and displayed an error.
 
 While the service was running, users had little control over who could read their data.
 The server accepted synchronization requests without authenticating users and could read every board it merged.
@@ -76,8 +79,9 @@ The service would also need to check who may access each board.
 
 \subsection{Contribution and limits}
 
-Goodstate gives developers a reusable way to reconcile edits in the browser.
-The tests show which responsibilities remain with the application, from making its code available offline to handling data written by a newer version.
+Goodstate uses an application's schema to merge edits field by field.
+Developers can reuse these merge rules across applications with different data models.
+Each application still needs to make its code available offline and handle data written by newer versions.
 
 The board met four of the seven principles, partly met two and failed to meet one.
 The browser itself places limits on access to local data.
