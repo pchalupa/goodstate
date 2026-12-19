@@ -10,7 +10,8 @@ After reconnection, both boards automatically showed a single ticket with status
 
 The key architectural decision that makes this possible is to separate saving an edit from sharing it.
 The familiar division into presentation, business logic and data access can remain in place.
-For ordinary work on the board, all three run in the browser, which holds an independently editable replica.
+For ordinary work on the board, all three run in the browser.
+Each tab keeps its own editable replica in memory, even when several tabs share the same IndexedDB database.
 The server keeps another replica so that team members can exchange changes even if they are never online at the same time.
 This independence has a cost when a rule depends on the current state of the whole board.
 If a column has room for only one more ticket, two disconnected users can each see the free place and fill it.
@@ -49,7 +50,7 @@ The limitation on long-term access arose in the application itself.
 The original build assumed that every ticket's status corresponded to a column it could display.
 When the extended schema introduced the status \emph{Review}, Goodstate preserved the value, but the original application could no longer display the board.
 
-The board shows that a browser can act as a full replica, even through a network outage and a browser restart.
+The tests showed that the application could accept edits offline and restore the saved state of the replica after a browser restart.
 Whether a web application can fulfil all seven principles remains an open question, as \textcite[165--166]{local-first-software} suggest.
 Browsers do impose constraints on how applications store and access data.
 Clearing site data can erase the only copy of an unsynchronized edit, and a copy of the application served from another origin cannot directly read the original site's database.

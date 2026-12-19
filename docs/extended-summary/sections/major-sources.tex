@@ -1,0 +1,11 @@
+\section{Major Sources}
+
+\textcite{local-first-software} proposed the seven principles used to assess the board.
+Their doubts about whether web applications could fulfil all seven motivated the research question.
+
+\textcite[19--22]{patterns-of-enterprise-application-architecture} distinguished what a software layer does from where it runs.
+The thesis uses this distinction to compare how the two designs handle presentation, business logic and data access.
+
+\textcite[Chapter~5]{designing-data-intensive-applications} described how copies of a database can accept writes independently, a model the thesis applies to browsers working offline.
+\textcite{conflict-free-replicated-data-types} showed how conflict-free replicated data types (CRDTs) let copies agree once they receive the same updates.
+Their work guided the design of Goodstate's merge rules.
