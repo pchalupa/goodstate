@@ -1,7 +1,21 @@
 \begin{otherlanguage}{czech}
 \textbf{Abstrakt}
 
-% TODO: Czech translation of the abstract.
+Ve webové aplikaci s~architekturou local-first jsou uložení změny a~její sdílení s~ostatními uživateli dvě samostatné operace.
+Každý uživatel pracuje s~místní kopií dat a~může ji dále upravovat i~bez připojení k~síti.
+Tato práce zkoumá, jak lze architekturu local-first uplatnit ve webových aplikacích a~do jaké míry mohou tyto aplikace naplnit sedm principů softwaru local-first.
 
-Klíčová slova: % TODO: Czech translation of the keywords
+Práce porovnává architekturu local-first s~třívrstvou architekturou, v~níž má ústřední roli server.
+Podle metodiky Systems Development Research autor navrhl a~implementoval knihovnu Goodstate pro jazyk TypeScript, která pomocí CRDT slučuje změny provedené nezávisle v~jednotlivých kopiích dat aplikace.
+Podkladem pro hodnocení byla kanbanová tabule vytvořená pomocí knihovny Goodstate.
+
+Testy ukázaly, že uživatelé mohli po restartu prohlížeče znovu otevřít tabuli bez připojení k~síti a~najít na ní uložené změny.
+Po obnovení připojení aplikace automaticky sloučila souběžné změny stavu a~priority téhož úkolu.
+Soubor exportovaný v~režimu offline obsahoval i~změnu, která se na server nikdy nedostala.
+Uživatelé mohli tabuli importovat do kompatibilní kopie aplikace a~dále ji upravovat bez původní služby.
+Tabule splnila čtyři ze sedmi principů softwaru local-first, částečně splnila principy spolupráce a~dlouhodobého přístupu k~datům a~nesplnila princip bezpečnosti a~ochrany soukromí.
+Zjištěné nedostatky vyplynuly z~rozhodnutí učiněných při implementaci.
+Otázka, zda webová aplikace může splnit všech sedm principů, zůstává otevřená.
+
+Klíčová slova: software local-first, webové aplikace, replikace dat, práce offline, synchronizace, software pro spolupráci
 \end{otherlanguage}
