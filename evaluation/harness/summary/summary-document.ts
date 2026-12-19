@@ -17,7 +17,7 @@ import type { TestReport } from "./test-report.ts";
 const CLOCK_BOUND_MS = 2;
 
 /** How an outcome reads: passed, failed, or neither. */
-export type Tone = "pass" | "fail" | "caution";
+type Tone = "pass" | "fail" | "caution";
 
 /** An outcome word with an optional name, such as a verdict. */
 export interface Status {
@@ -39,7 +39,7 @@ export type Block =
 	| { kind: "subsection"; title: string; blocks: Block[] };
 
 /** A top-level section of the summary. */
-export interface Section {
+interface Section {
 	id: string;
 	title: string;
 	blocks: Block[];
@@ -52,7 +52,7 @@ export interface Flag {
 }
 
 /** A headline count of the run, such as tests passed out of all tests. */
-export interface Readout {
+interface Readout {
 	label: string;
 	value: number;
 	total: number;

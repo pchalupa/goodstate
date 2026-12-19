@@ -38,7 +38,7 @@ Set `EVALUATION_RESULTS_ROOT=.dev-results` on every development command, `pnpm e
 - `pnpm evaluate`: builds the board and runs every Playwright scenario except 14.
 - `pnpm evaluate:skew`: builds the board and runs scenario 14 alone, one Playwright process per case.
 - `pnpm evaluate:convergence`: runs the scenario 16 convergence properties.
-- `pnpm summarize <run folder>`: regenerates a run's `summary.md` and `summary.html`.
+- `pnpm summarize <run folder>`: regenerates a run's `summary.md`.
 - `pnpm build:apps`: builds the board with the current schema into `.builds/current` and with the [next schema](next-schema/index.ts) (scenario 15) into `.builds/next`.
 - `pnpm test`: runs the harness unit tests.
 - `pnpm ts:check`: type-checks the package.
@@ -71,7 +71,7 @@ Each run writes one folder, `results/<start time>-<short commit>/`:
 - `run.json`: commit, branch, tag, clean flag, versions, build hashes, environment and seeds.
 - `records.jsonl`: one record per test case or timing sample.
 - `report.json`: Playwright's test outcomes.
-- `summary.md` and `summary.html`: the readable summary, flagging runs that can't be cited.
+- `summary.md`: the readable summary, flagging runs that can't be cited.
 - `traces/`: Playwright traces of failed tests.
 
 Never delete a run folder from `results/`, and commit the ones the thesis cites.
