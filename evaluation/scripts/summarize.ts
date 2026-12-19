@@ -8,7 +8,6 @@ if (folder === undefined) {
 	process.exit(1);
 }
 
-const { markdown, html } = writeSummary(folder);
+const markdown = writeSummary(folder);
 
 logger.info(`Wrote ${markdown}`);
-logger.info(`Wrote ${html}`);
