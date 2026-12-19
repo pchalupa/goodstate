@@ -1,7 +1,11 @@
 \section{Major Sources}
 
-% Required: no more than 10 of the most important sources, and how each contributed to the thesis.
-% Target: about half a standard page (900 characters with spaces).
-% Cite with the keys from ../thesis/bibliography.bib; only cited entries appear under Sources.
+\textcite{local-first-software} proposed the seven principles used to assess the board.
+Their doubts about whether web applications could fulfil all seven motivated the research question.
 
-\placeholder{Up to ten key sources, each with what it contributed to the thesis.}
+\textcite[19--22]{patterns-of-enterprise-application-architecture} distinguished what a software layer does from where it runs.
+The thesis uses this distinction to compare how the two designs handle presentation, business logic and data access.
+
+\textcite[Chapter~5]{designing-data-intensive-applications} described how copies of a database can accept writes independently, a model the thesis applies to browsers working offline.
+\textcite{conflict-free-replicated-data-types} showed how conflict-free replicated data types (CRDTs) let copies agree once they receive the same updates.
+Their work guided the design of Goodstate's merge rules.

@@ -1,17 +1,88 @@
 \section{Results and Contribution}
 
-% Required: summary of the results and the actual contribution of the thesis.
-% Optional: results compared against the assignment, changes in scope, suggestions for further research.
-% Target: about 2 standard pages (3,600 characters with spaces).
-% Draw on: ../thesis/chapters/evaluation.tex, ../thesis/chapters/conclusion.tex, ../thesis/frontmatter/abstract.tex.
-% Not a translation of the thesis conclusion.
+\subsection{How does the board save and share edits?}
 
-\placeholder{Theoretical part: what the comparison with the three-layered architecture found.}
+In the server-centred design, the browser displays the board, an application server checks each move and a database stores the ticket.
+In the local-first design, the browser handles all three tasks for ordinary edits.
 
-\placeholder{Practical part: Goodstate and the Kanban board.}
+Each tab runs its own Goodstate store, which holds an editable copy of the board called a \emph{replica}.
+Tabs that share a local database still have separate replicas in memory.
+The server keeps another replica and merges changes so that colleagues can exchange work even if they are never online at the same time.
 
-\placeholder{Evaluation results against the three functional requirements and the seven local-first principles.}
+Suppose a team limits the number of tickets in progress.
+With one place left, two disconnected team members can each move a different ticket into the column.
+Both moves are valid locally.
+The application must either coordinate the moves in advance or allow the team to exceed the limit and resolve the excess later.
 
-\placeholder{Contribution of the thesis.}
+Goodstate uses the developer's data model to select a CRDT for each value.
+Each CRDT defines how to merge edits.
+Goodstate tracks status and priority separately, so moving a ticket leaves its priority and the corresponding timestamp unchanged.
 
-\placeholder{Comparison with the assignment and suggestions for further research.}
+The tests reproduced the situation in the introduction.
+After reconnection, both boards showed a single ticket with status \emph{In progress} and priority \emph{High} under all four network conditions.
+Neither user had to refresh the page or choose between the two versions.
+
+After an offline browser restart, a service worker loaded the application code from a cache.
+The application restored the tab's replica from IndexedDB, the browser's local database.
+The ticket appeared where the user had left it.
+
+\subsection{How well did the board fulfil the seven principles?}
+
+After ten cycles of disconnection and reconnection, both sessions held all 40 newly created tickets, each exactly once.
+With both sessions connected, all 1,040 timed priority changes reached the other session automatically.
+On a board with 1,000 tickets under simulated regular 3G conditions, edits made in the first session took a median of 27.0~ms to appear on the local page and 2.82~s on the other page.
+The tests measured changes to the page structure and excluded the time the browser took to draw them on screen.
+
+The amount of data sent helps explain the delay.
+Goodstate merged individual fields but sent the entire collection of boards for each change of priority.
+Further tests could establish whether sending only the affected ticket reduces the delay.
+
+\begin{center}
+	\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}ll@{}}
+		\toprule
+		\textbf{Principle} & \textbf{Assessment} \\
+		\midrule
+		Responsiveness & Meets \\
+		Access across devices & Meets \\
+		Offline operation & Meets \\
+		Collaboration & Partly meets \\
+		Long-term access & Partly meets \\
+		Security and privacy & Does not meet \\
+		Ownership and control & Meets \\
+		\bottomrule
+	\end{tabular*}
+\end{center}
+
+In the simulations, the replicas agreed after each of 10,000 randomly generated sequences of operations.
+A separate test showed how two replicas can agree and still lose an edit that a user expects to keep.
+When two people independently renamed the same ticket, Goodstate kept the title with the greater timestamp.
+One device's clock ran two minutes ahead, so both replicas kept the earlier title and discarded the later one.
+The board therefore met the collaboration principle only in part.
+
+\subsection{How much control do users have over their data?}
+
+A user who exported the board offline could keep working without the original service.
+The file included a new title that the server had never received.
+The user imported the file into a compatible copy of the application on another site, edited the board and reopened it after a browser restart.
+
+An export alone offers no guarantee of long-term access.
+When a newer version introduced a ticket status called \emph{Review}, the older version had no column for it and failed to display the board.
+Goodstate had preserved the status, yet the user could no longer open the board in the older application.
+
+While the service was running, users had little control over who could read their data.
+The server accepted synchronization requests without authenticating users and could read every board it merged.
+Moving the merge to the clients would allow the server to relay encrypted changes.
+The service would also need to check who may access each board.
+
+\subsection{Contribution and limits}
+
+Goodstate gives developers a reusable way to reconcile edits in the browser.
+The tests show which responsibilities remain with the application, from making its code available offline to handling data written by a newer version.
+
+The board met four of the seven principles, partly met two and failed to meet one.
+The browser itself places limits on access to local data.
+For example, an application on another site cannot read the original site's database directly.
+In the recovery test, the user could transfer the board by exporting it.
+
+The limitations in collaboration, long-term access and privacy all arose from choices made in this implementation.
+Whether a web application can fulfil all seven principles remains open.
