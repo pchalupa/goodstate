@@ -1,0 +1,51 @@
+% Engine and fonts: Calibri throughout, as in the thesis.
+\usepackage{iftex}
+\RequireXeTeX
+\usepackage{fontspec}
+\setmainfont{Calibri}
+\setsansfont{Calibri}
+
+% Page layout: a stand-alone A5 booklet printed on both sides.
+\usepackage[a5paper,top=2cm,bottom=2cm,inner=2cm,outer=1.5cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+
+% Paragraphs
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5\baselineskip}
+\usepackage{ragged2e}
+\AtBeginDocument{\justifying}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage{enumitem}
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Headings
+\usepackage{titlesec}
+\titleformat{\section}[block]{\normalfont\bfseries\fontsize{14}{16.8}\selectfont}{\thesection\space}{0pt}{}
+\titleformat{\subsection}[block]{\normalfont\bfseries\fontsize{12}{14.4}\selectfont}{\thesubsection\space}{0pt}{}
+\titlespacing*{\section}{0pt}{1.5\baselineskip}{0.5\baselineskip}
+\setcounter{secnumdepth}{0}
+
+% Figures
+\usepackage{graphicx}
+\usepackage{xcolor}
+\graphicspath{{../thesis/figures/}}
+
+% Drafting: visible notes on what each section still needs. Remove every \placeholder before printing.
+\newcommand{\placeholder}[1]{{\color{black!50}\itshape[#1]}\par}
+
+% Language
+\usepackage{csquotes}
+\usepackage[english]{babel}
+
+% Bibliography: the thesis sources, cited with the same keys.
+\usepackage[style=iso-authoryear,backend=biber,uniquelist=minyear]{biblatex}
+\addbibresource{../thesis/bibliography.bib}
+
+% Links
+\usepackage{bookmark}
+\usepackage{xurl}
+\urlstyle{same}
+\hypersetup{hidelinks,pdftitle={\thesistitle: Extended Summary},pdfauthor={\thesisauthor}}
