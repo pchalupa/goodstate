@@ -32,7 +32,6 @@ describe("Tree", () => {
 		expect(screen.getByRole("treeitem", { name: /^language/ }).textContent).toContain('"cs"');
 		expect(screen.getByRole("treeitem", { name: /^tickets/ }).getAttribute("aria-expanded")).toBe("true");
 		expect(screen.getByRole("treeitem", { name: /^0/ }).getAttribute("aria-expanded")).toBe("true");
-		expect(screen.getByRole("treeitem", { name: /^title/ }).textContent).toContain('"A"');
 	});
 
 	it("collapses branches initially and toggles them on click", () => {

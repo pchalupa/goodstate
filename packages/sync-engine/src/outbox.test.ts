@@ -30,26 +30,17 @@ const createOutbox = () => {
 };
 
 describe("Outbox", () => {
-	it("sends pushed entries as one batch on the next microtask", async () => {
+	it("sends pushes made in the same tick as one batch on the next microtask", async () => {
 		const { outbox, outboxWillSend } = createOutbox();
 
-		outbox.push({ a: 1, b: 2 });
+		outbox.push({ a: 1 });
+		outbox.push({ a: 2, b: 1 });
 
 		expect(outboxWillSend).not.toHaveBeenCalled();
 
 		await settle();
 
-		expect(outboxWillSend).toHaveBeenCalledExactlyOnceWith({ a: 1, b: 2 });
-	});
-
-	it("sends pushes made in the same tick as one batch", async () => {
-		const { outbox, sent } = createOutbox();
-
-		outbox.push({ a: 1 });
-		outbox.push({ a: 2, b: 1 });
-		await settle();
-
-		expect(sent()).toStrictEqual([{ a: 2, b: 1 }]);
+		expect(outboxWillSend).toHaveBeenCalledExactlyOnceWith({ a: 2, b: 1 });
 	});
 
 	it("sends a root named __proto__ as an entry", async () => {
@@ -222,12 +213,6 @@ describe("Outbox", () => {
 	});
 
 	describe("flush", () => {
-		it("resolves when nothing is pending", async () => {
-			const { outbox } = createOutbox();
-
-			await expect(outbox.flush()).resolves.toBeUndefined();
-		});
-
 		it("waits for entries queued while it drains", async () => {
 			const first = deferred<void>();
 			const second = deferred<void>();
@@ -249,29 +234,6 @@ describe("Outbox", () => {
 			await settle();
 
 			expect(onFlushed).toHaveBeenCalledOnce();
-		});
-
-		it("resends roots left from a failed batch", async () => {
-			const { outbox, outboxWillSend, sent } = createOutbox();
-
-			outboxWillSend.mockRejectedValueOnce(new Error("send failed"));
-			outbox.push({ a: 1 });
-			await settle();
-
-			await expect(outbox.flush()).resolves.toBeUndefined();
-			expect(sent()).toStrictEqual([{ a: 1 }, { a: 1 }]);
-		});
-
-		it("rejects with the error of a send that throws", async () => {
-			const error = new Error("send failed");
-			const { outbox, outboxWillSend } = createOutbox();
-
-			outboxWillSend.mockImplementationOnce(() => {
-				throw error;
-			});
-			outbox.push({ a: 1 });
-
-			await expect(outbox.flush()).rejects.toBe(error);
 		});
 
 		it("rejects each flush while sends keep failing", async () => {

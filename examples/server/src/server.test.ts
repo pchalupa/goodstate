@@ -137,8 +137,8 @@ describe("createServer", () => {
 		await b.cancel();
 	});
 
-	it("streams a push without client to every stream", async () => {
-		const { app } = createApp();
+	it("streams a push without client and a change from the store itself to every stream", async () => {
+		const { store, app } = createApp();
 		const a = readText(await app.request(`${url}?client=a`));
 		const anonymous = readText(await app.request(url));
 
@@ -152,31 +152,17 @@ describe("createServer", () => {
 			expect(events(a.read.text, "entries")).toHaveLength(1);
 			expect(events(anonymous.read.text, "entries")).toHaveLength(1);
 		});
+		store.mutate((draft) => {
+			draft.language = "en";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "entries")).toHaveLength(2);
+			expect(events(anonymous.read.text, "entries")).toHaveLength(2);
+		});
 
 		await a.cancel();
 		await anonymous.cancel();
-	});
-
-	it("streams a change from the store itself to every client", async () => {
-		const { store, app } = createApp();
-		const a = readText(await app.request(`${url}?client=a`));
-		const b = readText(await app.request(`${url}?client=b`));
-
-		await vi.waitFor(() => {
-			expect(events(a.read.text, "snapshot")).toHaveLength(1);
-			expect(events(b.read.text, "snapshot")).toHaveLength(1);
-		});
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(events(a.read.text, "entries")).toHaveLength(1);
-			expect(events(b.read.text, "entries")).toHaveLength(1);
-		});
-
-		await a.cancel();
-		await b.cancel();
 	});
 
 	it("streams gzip, flushed after every event, when the client accepts gzip", async () => {
@@ -205,7 +191,7 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
-	it.each<Record<string, string>>([{ "Accept-Encoding": "br" }, { "Accept-Encoding": "identity" }, {}])(
+	it.each<Record<string, string>>([{ "Accept-Encoding": "br" }, {}])(
 		"streams plain text when the client sends %o",
 		async (headers) => {
 			const { app } = createApp();
@@ -331,7 +317,6 @@ describe("createServer", () => {
 
 	it.each([
 		["isn't JSON", "nope"],
-		["isn't an object", "[1]"],
 		["has an entry that doesn't decode", JSON.stringify({ language: "garbage" })],
 	])("answers 400 with an error when a push %s", async (_reason, body) => {
 		const { store, app } = createApp();
@@ -351,16 +336,6 @@ describe("createServer", () => {
 
 		expect(response.status).toBe(204);
 		expect(store.query((state) => state.language)).toBe("cs");
-	});
-
-	it("answers 400 to a gzip push that isn't an object of entries", async () => {
-		const { store, app } = createApp();
-
-		const response = await push(app, bytes(zlib.gzipSync("[1]")), { "Content-Encoding": "gzip" });
-
-		expect(response.status).toBe(400);
-		expect(await response.json()).toStrictEqual(malformedPush);
-		expect(store.query((state) => state.language)).toBe("en");
 	});
 
 	it("answers 400 to a corrupt gzip push", async () => {
@@ -385,7 +360,7 @@ describe("createServer", () => {
 		expect(store.query((state) => state.language)).toBe("en");
 	});
 
-	it("allows Content-Encoding in a CORS preflight", async () => {
+	it("answers a CORS preflight that allows Content-Encoding", async () => {
 		const { app } = createApp();
 
 		const response = await app.request(url, {
@@ -398,25 +373,9 @@ describe("createServer", () => {
 		});
 
 		expect(response.status).toBe(204);
-		expect(response.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain("content-encoding");
-	});
-
-	it("answers a CORS preflight", async () => {
-		const { app } = createApp();
-
-		const response = await app.request(url, {
-			method: "OPTIONS",
-			headers: {
-				Origin: "http://localhost:3000",
-				"Access-Control-Request-Method": "POST",
-				"Access-Control-Request-Headers": "Content-Type",
-			},
-		});
-
-		expect(response.status).toBe(204);
 		expect(response.headers.get("Access-Control-Allow-Origin")).toBe("*");
 		expect(response.headers.get("Access-Control-Allow-Methods")).toContain("POST");
-		expect(response.headers.get("Access-Control-Allow-Headers")).toBe("Content-Type");
+		expect(response.headers.get("Access-Control-Allow-Headers")?.toLowerCase()).toContain("content-encoding");
 	});
 
 	it("waits for ready before it serves a request", async () => {

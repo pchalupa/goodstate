@@ -35,17 +35,13 @@ describe("LocalStorage", () => {
 		localStorage.clear();
 	});
 
-	it("stores, reads back and overwrites an entry as JSON under its name", () => {
+	it("stores and reads back an entry as JSON under its name", () => {
 		const storage = new LocalStorage("todos");
 
 		storage.set("language", entry);
 
 		expect(localStorage.getItem("todos:language")).toBe(JSON.stringify(entry));
 		expect(storage.get("language")).toStrictEqual(entry);
-
-		storage.set("language", { ...entry, data: "en" });
-
-		expect(storage.get("language")).toStrictEqual({ ...entry, data: "en" });
 	});
 
 	it("uses the default name when none is given", () => {

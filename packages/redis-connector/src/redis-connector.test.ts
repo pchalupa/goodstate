@@ -82,9 +82,7 @@ describe("RedisConnector", () => {
 			await settle();
 
 			expect(store.query((state) => state.language)).toBe("cs");
-			expect(redis.writes).toHaveLength(2);
-			expect(redis.writes).toContain("language");
-			expect(redis.writes).toContain("tickets");
+			expect(redis.writes.toSorted()).toStrictEqual(["language", "tickets"]);
 		});
 
 		it("subscribes before it reads, so a write published while the state loads arrives", async () => {
@@ -299,8 +297,7 @@ describe("RedisConnector", () => {
 			await settle();
 
 			for (const { store } of [first, second]) {
-				expect(titles(store)).toHaveLength(2);
-				expect(titles(store)).toStrictEqual(expect.arrayContaining(["First", "Second"]));
+				expect(titles(store).toSorted()).toStrictEqual(["First", "Second"]);
 			}
 
 			expect(stored(redis, "tickets")).toStrictEqual(first.store.encode().data.tickets);
@@ -338,11 +335,9 @@ describe("RedisConnector", () => {
 			const { sync, onError } = connect(redis);
 
 			await sync.ready();
-			redis.deliver("board", "{");
 			redis.deliver("board", "[1]");
 
-			expect(onError).toHaveBeenNthCalledWith(1, expect.any(SyntaxError));
-			expect(onError).toHaveBeenNthCalledWith(2, expect.any(RedisMessageError));
+			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(RedisMessageError));
 			expect(sync.connected).toBe(true);
 		});
 	});

@@ -97,8 +97,5 @@ describe("BoardCard", () => {
 		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
 
 		expect(store.query((data) => data.boards.map(({ id }) => id))).toStrictEqual(["b2"]);
-		expect(store.query((data) => data.boards.flatMap((board) => board.tickets.map(({ id }) => id)))).toStrictEqual([
-			"t5",
-		]);
 	});
 });

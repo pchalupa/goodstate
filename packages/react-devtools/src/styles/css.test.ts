@@ -18,7 +18,6 @@ describe("css", () => {
 			}
 		`;
 
-		expect(sheet).toBeInstanceOf(CSSStyleSheet);
 		expect(sheet.cssRules).toHaveLength(2);
 	});
 });

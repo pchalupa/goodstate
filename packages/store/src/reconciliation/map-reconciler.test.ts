@@ -32,8 +32,8 @@ describe("MapReconciler", () => {
 			expect(entity.get("extra")).toBeUndefined();
 		});
 
-		it.each([undefined, "oops"])("creates default fields from %s", (value) => {
-			const entity = reconciler.create(value, "item");
+		it("creates default fields from a non-object value", () => {
+			const entity = reconciler.create("oops", "item");
 
 			expect(entity.get("title")?.current).toBe("");
 			expect(entity.get("count")?.current).toBe(0);

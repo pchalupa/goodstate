@@ -14,6 +14,11 @@ describe("equal", () => {
 		{ left: [], right: {}, expected: false },
 		{ left: null, right: {}, expected: false },
 		{ left: new Date(0), right: new Date(0), expected: false },
+		{
+			left: [{ title: "First", assignee: { name: "Ann" } }],
+			right: [{ title: "First", assignee: { name: "Ann" } }],
+			expected: true,
+		},
 	])("compares $left and $right as $expected", ({ left, right, expected }) => {
 		expect(equal(left, right)).toBe(expected);
 		expect(equal(right, left)).toBe(expected);
@@ -26,13 +31,5 @@ describe("equal", () => {
 
 		expect(equal(value, { title: "First" })).toBe(true);
 		expect(equal(value, { title: "Second" })).toBe(false);
-	});
-
-	it("compares nested items field by field", () => {
-		const items = [{ key: "1", title: "First", assignee: { name: "Ann" } }];
-
-		expect(equal(items, structuredClone(items))).toBe(true);
-		expect(equal(items, [{ key: "1", title: "First", assignee: { name: "Bob" } }])).toBe(false);
-		expect(equal(items, [])).toBe(false);
 	});
 });

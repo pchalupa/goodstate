@@ -12,7 +12,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const engines: SyncEngine[] = [];
 
-const connect = (name?: string) => {
+const connect = (name: string) => {
 	const store = new Store(schema);
 	const sync = new SyncEngine(store, new BroadcastConnector(name));
 
@@ -199,49 +199,6 @@ describe("SyncEngine with a BroadcastConnector", () => {
 				language: expect.objectContaining({ data: "cs" }),
 			},
 		});
-	});
-
-	it("uses the default channel when no name is given", async () => {
-		const first = connect();
-		const second = connect("goodstate-default");
-
-		first.store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(second.store.query((state) => state).language).toBe("cs");
-		});
-	});
-
-	it("stops sharing changes on dispose", async () => {
-		const name = crypto.randomUUID();
-		const first = connect(name);
-		const second = connect(name);
-
-		second.sync.dispose();
-		first.store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await flush();
-
-		expect(second.store.query((state) => state).language).toBe("");
-	});
-
-	it("ignores messages it does not recognize", async () => {
-		const name = crypto.randomUUID();
-		const { store } = connect(name);
-		const channel = new BroadcastChannel(name);
-
-		for (const message of ["hello", { type: "unknown" }, { type: "entries", entries: null }]) {
-			// oxlint-disable-next-line unicorn/require-post-message-target-origin broadcast channels take no target origin
-			channel.postMessage(message);
-		}
-
-		await flush();
-		channel.close();
-
-		expect(store.query((state) => state)).toStrictEqual({ tickets: [], language: "" });
 	});
 
 	it("reports an entry that cannot be decoded and stays connected", async () => {

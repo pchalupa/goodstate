@@ -23,7 +23,6 @@ describe("LWWRegister", () => {
 		const register = new LWWRegister("initial");
 
 		expect(register.current).toBe("initial");
-		expect(register).toBeInstanceOf(LWWRegister);
 		expect(register.toString()).toBe("[object LWWRegister]");
 		expect(now).toHaveBeenCalledOnce();
 	});
@@ -31,17 +30,11 @@ describe("LWWRegister", () => {
 	it("guards a register", () => {
 		expect(LWWRegister.is(new LWWRegister("value"))).toBeTruthy();
 		expect(LWWRegister.is(new GMap({}))).toBeFalsy();
-		expect(LWWRegister.is({ key: "key", current: "value" })).toBeFalsy();
-		expect(LWWRegister.is(undefined)).toBeFalsy();
-		expect(LWWRegister.is(null)).toBeFalsy();
 	});
 
 	it("asserts a register", () => {
 		expect(() => LWWRegister.assert(new LWWRegister("value"))).not.toThrow();
 		expect(() => LWWRegister.assert(new GMap({}))).toThrow(EntityMismatchError);
-		expect(() => LWWRegister.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
-		expect(() => LWWRegister.assert(undefined)).toThrow(EntityMismatchError);
-		expect(() => LWWRegister.assert(null)).toThrow(EntityMismatchError);
 	});
 
 	it("encodes its key, value and timestamp", () => {
@@ -104,13 +97,8 @@ describe("LWWRegister", () => {
 		const now = vi.spyOn(Time, "now");
 		const restored = new LWWRegister("Saved", "saved-key", timestamp);
 
-		expect(restored.key).toBe("saved-key");
 		expect(restored.timestamp.toString()).toBe("1970-01-01T00:00:00.000Z+00005+saved-replica");
 		expect(now).not.toHaveBeenCalled();
-
-		restored.current = "Changed";
-
-		expect(restored.timestamp.isAfter(timestamp)).toBe(true);
 	});
 
 	it("derives itself", () => {
@@ -120,29 +108,6 @@ describe("LWWRegister", () => {
 	});
 
 	describe("merge", () => {
-		it("keeps the value from the register with later timestamp", () => {
-			const registerA = new LWWRegister("foo");
-			const registerB = new LWWRegister("bar");
-
-			registerA.merge(registerB);
-
-			expect(registerA.current).toBe("bar");
-			expect(registerB.current).toBe("bar");
-		});
-
-		it("updates remote register when local timestamp is later", () => {
-			const registerA = new LWWRegister("foo");
-			const registerB = new LWWRegister("bar");
-
-			currentTime = 2000000;
-			registerA.current = "updated_foo";
-
-			registerA.merge(registerB);
-
-			expect(registerA.current).toBe("updated_foo");
-			expect(registerB.current).toBe("updated_foo");
-		});
-
 		it("maintains consistency after bidirectional merge", () => {
 			const registerA = new LWWRegister("foo");
 

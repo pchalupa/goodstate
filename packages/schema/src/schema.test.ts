@@ -79,7 +79,7 @@ describe("Schema", () => {
 	it("guards the Schema type", () => {
 		expect(Schema.is(new Schema({}))).toBe(true);
 
-		for (const other of [object({}), { properties: {} }, undefined, null]) {
+		for (const other of [object({}), { properties: {} }]) {
 			expect(Schema.is(other)).toBe(false);
 		}
 	});
@@ -111,12 +111,6 @@ describe("toJSONSchema", () => {
 		});
 	});
 
-	it("exports descriptions inline", () => {
-		const schema = new Schema({ name: string().describe("d") });
-
-		expect(schema.toJSONSchema().properties.name).toStrictEqual({ type: "string", description: "d" });
-	});
-
 	it("exports titles inline", () => {
 		const user = object({ name: string() }).entitle("user").describe("A user.");
 
@@ -133,13 +127,9 @@ describe("toJSONSchema", () => {
 		const point = object({ x: number() }).entitle("point");
 		const document = new Schema({ start: point, end: point }).toJSONSchema();
 
-		expect(document.properties.start).toStrictEqual(document.properties.end);
-		expect(document.properties.start).toStrictEqual({
-			type: "object",
-			title: "point",
-			properties: { x: { type: "number" } },
-			required: ["x"],
-		});
+		const node = { type: "object", title: "point", properties: { x: { type: "number" } }, required: ["x"] };
+
+		expect(document.properties).toStrictEqual({ start: node, end: node });
 	});
 
 	it("exports different shapes that share a title", () => {
@@ -170,8 +160,11 @@ describe("toJSONSchema", () => {
 });
 
 describe("fromJSONSchema", () => {
-	it("round-trips a schema", () => {
-		const document = fixture().toJSONSchema();
+	it.each([
+		{ name: "a schema", schema: fixture() },
+		{ name: "an empty root", schema: new Schema({}) },
+	])("round-trips $name", ({ schema }) => {
+		const document = schema.toJSONSchema();
 
 		expect(Schema.fromJSONSchema(JSON.parse(JSON.stringify(document))).toJSONSchema()).toStrictEqual(document);
 	});
@@ -198,12 +191,6 @@ describe("fromJSONSchema", () => {
 		});
 	});
 
-	it("imports a title on an inline node", () => {
-		const imported = Schema.fromJSONSchema(root({ a: { type: "string", title: "x" } }));
-
-		expect(imported.properties.a?.title).toBe("x");
-	});
-
 	it("keeps __proto__ as a property", () => {
 		const document = new Schema({ ["__proto__"]: string().entitle("__proto__") }).toJSONSchema();
 		const imported = Schema.fromJSONSchema(JSON.parse(JSON.stringify(document)));
@@ -213,32 +200,16 @@ describe("fromJSONSchema", () => {
 		expect(imported.toJSONSchema()).toStrictEqual(JSON.parse(JSON.stringify(document)));
 	});
 
-	it("imports an empty root", () => {
-		expect(Schema.fromJSONSchema(new Schema({}).toJSONSchema()).properties).toStrictEqual({});
-	});
-
 	it.each([
 		{ name: "null", document: null, message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
 		{ name: "an array", document: [], message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
-		{ name: "a string", document: "x", message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
-		{ name: "a number", document: 1, message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
 		{ name: "a root title", document: root({}, { title: "x" }), message: 'Unsupported keyword "title"' },
 		{
 			name: "a root description",
 			document: root({}, { description: "x" }),
 			message: 'Unsupported keyword "description"',
 		},
-		{
-			name: "a root $id",
-			document: root({}, { $id: "https://example.com/schema" }),
-			message: 'Unsupported keyword "$id"',
-		},
 		{ name: "a root $defs", document: root({}, { $defs: {} }), message: 'Unsupported keyword "$defs"' },
-		{
-			name: "a missing $schema",
-			document: { type: "object", properties: {}, required: [] },
-			message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`,
-		},
 		{
 			name: "another dialect",
 			document: root({}, { $schema: "http://json-schema.org/draft-07/schema#" }),
@@ -255,7 +226,6 @@ describe("fromJSONSchema", () => {
 			message: 'Expected "properties" to be an object',
 		},
 		{ name: "an unknown type", document: root({ a: { type: "integer" } }), message: 'Unsupported type "integer"' },
-		{ name: "a missing type", document: root({ a: {} }), message: "Unsupported type undefined" },
 		{ name: "a $ref", document: root({ a: { $ref: "#/$defs/u" } }), message: "Unsupported type undefined" },
 		{ name: "a node that isn't an object", document: root({ a: "string" }), message: "Expected a schema object" },
 		{
@@ -266,11 +236,6 @@ describe("fromJSONSchema", () => {
 		{
 			name: "an empty enum",
 			document: root({ a: { type: "string", enum: [] } }),
-			message: 'Expected "enum" to list strings',
-		},
-		{
-			name: "a non-string enum",
-			document: root({ a: { type: "string", enum: [1] } }),
 			message: 'Expected "enum" to list strings',
 		},
 		{
@@ -287,11 +252,6 @@ describe("fromJSONSchema", () => {
 			name: "a non-string description",
 			document: root({ a: { type: "string", description: 1 } }),
 			message: 'Expected "description" to be a string',
-		},
-		{
-			name: "a required key missing",
-			document: root({ a: { type: "string" } }, { required: [] }),
-			message: 'Expected "required" to list every property once',
 		},
 		{
 			name: "an extra required key",

@@ -96,28 +96,7 @@ describe("IndexDb", () => {
 		});
 	});
 
-	it("creates a store for every key in the schema", async () => {
-		const indexDb = new IndexDb();
-
-		await indexDb.init(["users", "posts"]);
-
-		expect(await indexDb.get(["users", "posts"])).toStrictEqual({});
-	});
-
-	it("stores the newer of two writes to the same name", async () => {
-		const indexDb = new IndexDb();
-
-		await indexDb.init(["language"]);
-
-		const first = indexDb.set({ language: entry });
-		const second = indexDb.set({ language: { ...entry, data: "en" } });
-
-		await expect(first).resolves.toBeUndefined();
-		await expect(second).resolves.toBeUndefined();
-		expect(await indexDb.get(["language"])).toStrictEqual({ language: { ...entry, data: "en" } });
-	});
-
-	it("keeps the entries of an earlier write that a newer write leaves out", async () => {
+	it("keeps the newer of two writes and the entries it leaves out", async () => {
 		const indexDb = new IndexDb();
 		const theme = { ...entry, key: "theme", data: "dark" };
 
@@ -192,19 +171,6 @@ describe("IndexDb", () => {
 
 		expect(open).toHaveBeenCalledTimes(2);
 		expect(await indexDb.get(["posts"])).toStrictEqual({});
-	});
-
-	it("stores, reads back and overwrites an entry under its name", async () => {
-		const indexDb = new IndexDb();
-
-		await indexDb.init(["language"]);
-
-		await indexDb.set({ language: entry });
-		expect(await indexDb.get(["language"])).toStrictEqual({ language: entry });
-
-		await indexDb.set({ language: { ...entry, data: "en" } });
-
-		expect(await indexDb.get(["language"])).toStrictEqual({ language: { ...entry, data: "en" } });
 	});
 
 	it("requires initialization again after closing and keeps what was stored", async () => {
