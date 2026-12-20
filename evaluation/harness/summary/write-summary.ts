@@ -21,9 +21,7 @@ export function writeSummary(directory: string): string {
 		const notes: string[] = [];
 
 		if (skippedLastLine) {
-			notes.push(
-				"records.jsonl: skipped a truncated or unparseable last line (the run may have been killed mid-write)",
-			);
+			notes.push("records.jsonl: skipped a truncated or unparsable last line (the run may have been killed mid-write)");
 		}
 
 		const report = loadTestReport(directory, run.command);

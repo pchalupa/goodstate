@@ -61,7 +61,7 @@ export function moveInPreview(columns: BoardColumns, activeId: string, overId: s
 	return { ...columns, [from]: columns[from].filter((id) => id !== activeId), [to]: target };
 }
 
-/** Returns the column and the neighbouring tickets of a ticket in the columns. */
+/** Returns the column and the neighboring tickets of a ticket in the columns. */
 export function dropTarget(columns: BoardColumns, activeId: string): DropTarget | undefined {
 	const column = columnOf(columns, activeId);
 
