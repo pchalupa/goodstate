@@ -294,7 +294,7 @@ The following five architectural decisions explain how Goodstate addresses the d
 	\item[Decision.] Goodstate represents objects as \emph{grow-only maps} that retain field names from either copy and merge each field separately.
 	Alice's move leaves the priority's timestamp intact.
 	\item[Alternatives considered.] Choosing either copy of the ticket would lose one edit.
-	If each client merged only the fields declared in its own schema, a client that did not recognise a due date could erase it when saving the board.
+	If each client merged only the fields declared in its own schema, a client that did not recognize a due date could erase it when saving the board.
 	\item[Consequences.] Both edits survive, as Table~\ref{tab:kanban-ticket} shows.
 	A client can preserve the due date even if its schema does not declare that field.
 	Dropping a field from the schema hides it but does not free its storage.
