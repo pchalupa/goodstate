@@ -1,5 +1,15 @@
 # @goodstate/sync-engine
 
+## 13.2.0
+
+### Minor Changes
+
+- 0ad428f: Ship agent skills with the package, so coding agents learn to use Goodstate from the version you install. The Agent skills section of the [Goodstate README](https://github.com/pchalupa/goodstate#agent-skills) shows how to link them for your package manager and agent.
+
+### Patch Changes
+
+- @goodstate/observable@13.2.0
+
 ## 13.1.0
 
 ### Patch Changes

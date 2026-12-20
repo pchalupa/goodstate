@@ -1,5 +1,9 @@
 # @goodstate/guards
 
+## 13.2.0
+
+No changes in this release.
+
 ## 13.1.0
 
 ### Minor Changes

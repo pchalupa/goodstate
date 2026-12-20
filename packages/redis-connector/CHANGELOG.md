@@ -1,5 +1,14 @@
 # @goodstate/redis-connector
 
+## 13.2.0
+
+### Patch Changes
+
+- Updated dependencies [0ad428f]
+  - @goodstate/sync-engine@13.2.0
+  - @goodstate/guards@13.2.0
+  - @goodstate/observable@13.2.0
+
 ## 13.1.0
 
 ### Patch Changes
