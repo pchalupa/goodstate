@@ -12,6 +12,7 @@ const run = {
 	endedAt: null,
 	commit: "c",
 	clean: true,
+	branch: "main",
 	tag: null,
 	packages: {},
 	sources: "workspace",
@@ -28,17 +29,15 @@ const run = {
 };
 
 describe("writeSummary", () => {
-	it("summarises a crashed run without records or report in both formats, flagging both", () => {
+	it("summarizes a crashed run without records or report, flagging both", () => {
 		const directory = mkdtempSync(join(tmpdir(), "summary-"));
 
 		writeFileSync(join(directory, "run.json"), JSON.stringify(run));
 
-		const { markdown, html } = writeSummary(directory);
+		const text = readFileSync(writeSummary(directory), "utf8");
 
-		for (const text of [readFileSync(markdown, "utf8"), readFileSync(html, "utf8")]) {
-			expect(text).toContain("Run did not finish");
-			expect(text).toContain("report.json is missing or unreadable");
-		}
+		expect(text).toContain("Run did not finish");
+		expect(text).toContain("report.json is missing or unreadable");
 	});
 
 	it("rejects a run.json that is not a run environment", () => {

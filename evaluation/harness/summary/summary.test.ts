@@ -11,7 +11,8 @@ const run: RunEnvironment = {
 	endedAt: "2026-12-16T11:00:00.000Z",
 	commit: "abc123",
 	clean: true,
-	tag: "v1.0.0",
+	branch: "main",
+	tag: null,
 	packages: { "@goodstate/store": "1.0.0" },
 	sources: "workspace",
 	lockfileSha256: "deadbeef",
@@ -92,10 +93,12 @@ describe("timing statistics", () => {
 });
 
 describe("run flags", () => {
-	it("flags a run without a release tag at the top", () => {
-		expect(renderSummary({ ...run, tag: null }, []).startsWith("> **Not a reportable run:** no release tag")).toBe(
-			true,
-		);
+	it("flags a run off the main branch at the top", () => {
+		for (const branch of ["feature", null, undefined]) {
+			expect(
+				renderSummary({ ...run, branch }, []).startsWith("> **Not a reportable run:** not on the main branch"),
+			).toBe(true);
+		}
 	});
 
 	it("flags a dirty working tree at the top", () => {
@@ -104,7 +107,7 @@ describe("run flags", () => {
 		).toBe(true);
 	});
 
-	it("does not flag a clean tagged run", () => {
+	it("does not flag a clean untagged run on main", () => {
 		expect(renderSummary(run, [])).not.toContain("Not a reportable run");
 	});
 

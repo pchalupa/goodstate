@@ -1,0 +1,27 @@
+\section{Introduction}
+
+A developer working offline moves a ticket from \emph{Backlog} to \emph{In progress} on a Kanban board.
+A colleague raises the priority of the same ticket without knowing that it has moved.
+When the developer reconnects, will the board show both changes?
+
+In a server-centred web application, the server holds the authoritative copy of the board.
+The developer needs a connection to save her move there.
+In a local-first application, each team member can save changes independently on their own device.
+The application can share those changes later, when a connection becomes available.
+
+What happens if the browser holds the only copy of an edit?
+When the server has a complete copy of the board, the browser can restore it after the user clears site data.
+If the user has spent the day working offline, the same action can erase a day's work.
+\textcite[165--166, 174--175]{local-first-software} question whether web applications can ever fulfil all seven principles of local-first software, which include long-term access to data and control over it.
+
+The objective of this thesis was to provide a theoretical overview of local-first architecture in the context of web applications and demonstrate its practical application.
+The theoretical part compared local-first architecture with a server-centred three-layered architecture.
+In the practical part, the author designed and implemented a framework for building local-first web applications and used it to develop a Kanban board.
+
+The board had to support offline work, automatic synchronization after reconnection and real-time collaboration.
+The seven principles also ask whether the team can keep working if the service closes permanently.
+The thesis addresses the following research question.
+
+\begin{quote}
+	\emph{How can local-first architecture be applied to web applications, and to what extent can such applications fulfil the principles of local-first software?}
+\end{quote}

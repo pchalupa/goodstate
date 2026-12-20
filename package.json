@@ -16,7 +16,7 @@
 		"lint:write": "oxlint --fix",
 		"format:check": "oxfmt --check .",
 		"format:write": "oxfmt .",
-		"spell:check": "cspell --no-progress **/*.{ts,tsx,json,md,tex}",
+		"spell:check": "cspell --no-progress \"**/*.{ts,tsx,json,md,tex}\"",
 		"clutter:check": "knip",
 		"test": "vitest --run",
 		"test:watch": "vitest watch",
@@ -27,19 +27,19 @@
 		"changeset:version": "changeset version"
 	},
 	"devDependencies": {
-		"@changesets/cli": "^3.0.3",
-		"@cspell/dict-cs-cz": "^3.0.10",
-		"@stylistic/eslint-plugin": "^6.0.1",
-		"@vitest/coverage-v8": "^5.1.0",
-		"cspell": "^10.5.2",
-		"knip": "^6.46.0",
-		"oxfmt": "^0.79.0",
-		"oxlint": "^1.94.0",
+		"@changesets/cli": "^3.2.0",
+		"@cspell/dict-cs-cz": "^3.0.11",
+		"@stylistic/eslint-plugin": "^6.1.0",
+		"@vitest/coverage-v8": "^5.1.2",
+		"cspell": "^10.7.0",
+		"knip": "^6.56.2",
+		"oxfmt": "^0.83.0",
+		"oxlint": "^1.98.0",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
 	"engines": {
 		"node": ">=24"
 	},
-	"packageManager": "pnpm@12.21.0"
+	"packageManager": "pnpm@12.30.1"
 }

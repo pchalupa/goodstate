@@ -1,5 +1,19 @@
 \textbf{Abstract}
 
-% TODO: 100--500 words on goals, methods, solution procedure, and results.
+In a local-first web application, saving an edit and sharing it with other users are separate operations.
+Each user works on a local copy of the data and can continue editing it without a network connection.
+This thesis investigates how local-first architecture can be applied to web applications and to what extent such applications can fulfil the seven principles of local-first software.
 
-Keywords: % TODO: no less than 5, no more than 10
+The thesis compares local-first architecture with a server-centred three-layered architecture.
+Following the Systems Development Research methodology, the author designed and implemented Goodstate, a TypeScript library that uses conflict-free replicated data types to reconcile independently edited copies of application data.
+A Kanban board built with Goodstate served as the basis for the evaluation.
+
+The tests showed that users could reopen the board offline after a browser restart and recover their saved changes.
+After reconnection, the application automatically combined concurrent changes to the status and priority of the same ticket.
+An offline export included an edit that had never reached the server.
+Users could import the board into a compatible copy of the application and continue editing it without the original service.
+The board met four of the seven local-first principles, partly met those of collaboration and long-term access, and did not meet the principle of security and privacy.
+The identified shortcomings arose from implementation choices.
+Whether a web application can fulfil all seven principles remains an open question.
+
+Keywords: local-first software, web applications, conflict-free replicated data types, data replication, offline operation, synchronization, collaborative software

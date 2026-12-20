@@ -1,0 +1,6 @@
+{"kind":"skew","scenario":"14a","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:32:45.173Z","skewMs":120000,"expectedWinner":"A","observedWinner":"A","lostWindowMs":"over-cap","capMs":15000}
+{"kind":"skew","scenario":"14b","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:32:49.777Z","skewMs":120000,"expectedWinner":"B","observedWinner":"B","lostWindowMs":208,"capMs":15000}
+{"kind":"skew","scenario":"14c","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:32:54.326Z","skewMs":-120000,"expectedWinner":"A","observedWinner":"A","lostWindowMs":184,"capMs":15000}
+{"kind":"skew","scenario":"14a","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:33:14.745Z","skewMs":3600000,"expectedWinner":"A","observedWinner":"A","lostWindowMs":"over-cap","capMs":15000}
+{"kind":"skew","scenario":"14b","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:33:19.265Z","skewMs":3600000,"expectedWinner":"B","observedWinner":"B","lostWindowMs":103,"capMs":15000}
+{"kind":"skew","scenario":"14c","profile":"unshaped","boardSize":null,"trial":0,"seed":null,"at":"2026-12-18T21:33:23.993Z","skewMs":-3600000,"expectedWinner":"A","observedWinner":"A","lostWindowMs":169,"capMs":15000}

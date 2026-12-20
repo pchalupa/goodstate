@@ -17,7 +17,7 @@ import type { TestReport } from "./test-report.ts";
 const CLOCK_BOUND_MS = 2;
 
 /** How an outcome reads: passed, failed, or neither. */
-export type Tone = "pass" | "fail" | "caution";
+type Tone = "pass" | "fail" | "caution";
 
 /** An outcome word with an optional name, such as a verdict. */
 export interface Status {
@@ -39,20 +39,20 @@ export type Block =
 	| { kind: "subsection"; title: string; blocks: Block[] };
 
 /** A top-level section of the summary. */
-export interface Section {
+interface Section {
 	id: string;
 	title: string;
 	blocks: Block[];
 }
 
-/** A problem with the run; a titled flag makes the run unciteable. */
+/** A problem with the run; a titled flag keeps the run from being cited. */
 export interface Flag {
 	title: string | null;
 	text: string;
 }
 
 /** A headline count of the run, such as tests passed out of all tests. */
-export interface Readout {
+interface Readout {
 	label: string;
 	value: number;
 	total: number;
@@ -165,7 +165,7 @@ function collectFlags(
 		});
 	}
 
-	if (run.tag === null) flags.push({ title: "Not a reportable run:", text: "no release tag" });
+	if (run.branch !== "main") flags.push({ title: "Not a reportable run:", text: "not on the main branch" });
 
 	const dirtyTree = !run.clean;
 
@@ -250,6 +250,7 @@ function environment(run: RunEnvironment): Block[] {
 				["Started", { code: run.startedAt }],
 				["Ended", run.endedAt ?? "not finished"],
 				["Commit", { code: run.commit }],
+				["Branch", run.branch ?? "none"],
 				["Tag", run.tag ?? "none"],
 				["Clean tree", String(run.clean)],
 				["Command", { code: run.command }],

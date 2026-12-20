@@ -146,11 +146,12 @@ export function isRunEnvironment(value: unknown): value is RunEnvironment {
 	let valid = false;
 
 	if (isObject(value)) {
-		const { packages, profiles, seeds, endedAt, tag, buildsSha256 } = {
+		const { packages, profiles, seeds, endedAt, branch, tag, buildsSha256 } = {
 			packages: field(value, "packages"),
 			profiles: field(value, "profiles"),
 			seeds: field(value, "seeds"),
 			endedAt: field(value, "endedAt"),
+			branch: field(value, "branch"),
 			tag: field(value, "tag"),
 			buildsSha256: field(value, "buildsSha256"),
 		};
@@ -170,6 +171,7 @@ export function isRunEnvironment(value: unknown): value is RunEnvironment {
 				"sources",
 			]) &&
 			hasBooleans(value, ["clean"]) &&
+			(branch === undefined || isNull(branch) || isString(branch)) &&
 			(isNull(tag) || isString(tag)) &&
 			(isNull(buildsSha256) || isString(buildsSha256)) &&
 			(isNull(endedAt) || isString(endedAt)) &&
@@ -184,7 +186,7 @@ export function isRunEnvironment(value: unknown): value is RunEnvironment {
 	return valid;
 }
 
-/** Parses `records.jsonl`, tolerating an unparseable last line and rejecting any other bad line. */
+/** Parses `records.jsonl`, tolerating an unparsable last line and rejecting any other bad line. */
 export function parseRecords(text: string): { records: EvaluationRecord[]; skippedLastLine: boolean } {
 	const lines = text.split("\n");
 

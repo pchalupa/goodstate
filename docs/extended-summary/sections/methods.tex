@@ -1,0 +1,12 @@
+\section{Methods}
+
+The thesis follows Systems Development Research as described by \textcite[89--91]{systems-development-in-is-research}.
+The thesis draws on the literature for an analytical comparison of how the two architectures handle the same ticket update.
+The author then designed and implemented Goodstate, a TypeScript library, and built the board with it.
+
+Automated tests in two Chromium sessions on one computer checked which edits survived disconnection and a browser restart.
+They measured how quickly edits appeared in each session on a local connection and under three simulated mobile network conditions.
+Separate simulations tested whether three to five copies of the board agreed after messages arrived late, out of order or more than once.
+
+The author assessed each principle using the test results and an inspection of the implementation.
+The tests measured application behavior and did not assess how users perceived the delays.
