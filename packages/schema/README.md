@@ -2,7 +2,7 @@
 
 Typed schema builders that describe the shape of store state.
 
-The package ships the `goodstate-schema-changes` agent skill in `skills/goodstate-schema-changes`, which teaches coding agents which schema changes are safe, how to handle unknown enumeration values and how to use backups.
+The package ships the `goodstate-schema-changes` agent skill in `skills/goodstate-schema-changes`, which teaches coding agents which schema changes are safe, how to deprecate a property instead of renaming or removing it, and how to handle unknown enumeration values.
 
 ## Installation
 
