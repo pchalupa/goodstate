@@ -22,7 +22,7 @@ describe("Store rows", () => {
 		"pretty large big small tall short long handsome plain quaint clean elegant easy angry crazy helpful mushy odd unsightly adorable important inexpensive cheap expensive fancy".split(
 			" ",
 		);
-	const colours = "red yellow blue green pink brown purple brown white black orange".split(" ");
+	const colors = "red yellow blue green pink brown purple brown white black orange".split(" ");
 	const nouns = "table chair house bbq desk car pony cookie sandwich burger pizza mouse keyboard".split(" ");
 	const schema = new Schema({ rows: array(object({ id: number(), label: string() })), selected: number() });
 
@@ -40,7 +40,7 @@ describe("Store rows", () => {
 		function buildRows(length: number) {
 			return Array.from({ length }, () => ({
 				id: nextId++,
-				label: `${adjectives[random(adjectives.length)]} ${colours[random(colours.length)]} ${nouns[random(nouns.length)]}`,
+				label: `${adjectives[random(adjectives.length)]} ${colors[random(colors.length)]} ${nouns[random(nouns.length)]}`,
 			}));
 		}
 

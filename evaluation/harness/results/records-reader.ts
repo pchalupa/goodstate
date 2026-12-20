@@ -186,7 +186,7 @@ export function isRunEnvironment(value: unknown): value is RunEnvironment {
 	return valid;
 }
 
-/** Parses `records.jsonl`, tolerating an unparseable last line and rejecting any other bad line. */
+/** Parses `records.jsonl`, tolerating an unparsable last line and rejecting any other bad line. */
 export function parseRecords(text: string): { records: EvaluationRecord[]; skippedLastLine: boolean } {
 	const lines = text.split("\n");
 

@@ -23,5 +23,5 @@ npm install @goodstate/<name>
 ### Task
 
 ```ts
-// Snippet for the ftask.
+// Snippet for the task.
 ```

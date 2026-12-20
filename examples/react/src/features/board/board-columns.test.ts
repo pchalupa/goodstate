@@ -91,7 +91,7 @@ describe("dropTarget", () => {
 		});
 	});
 
-	it("returns no neighbours for a ticket alone in its column", () => {
+	it("returns no neighbors for a ticket alone in its column", () => {
 		expect(dropTarget(columns({ done: ["a"] }), "a")).toStrictEqual({
 			status: "done",
 			before: undefined,
@@ -145,7 +145,7 @@ describe("moveTicket", () => {
 		expect(tickets).toStrictEqual([ticket("b", "done"), ticket("a", "done"), ticket("c", "done")]);
 	});
 
-	it("places the ticket at the end of the list without neighbours", () => {
+	it("places the ticket at the end of the list without neighbors", () => {
 		const tickets = [ticket("a", "todo"), ticket("b", "done")];
 
 		moveTicket(tickets, "a", { status: "in-progress", before: undefined, after: undefined });
