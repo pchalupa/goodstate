@@ -9,7 +9,7 @@ export interface SampleSummary {
 	p95: number;
 }
 
-/** Summarises the samples that arrived and reports the missing count separately. */
+/** Summarizes the samples that arrived and reports the missing count separately. */
 export function summarizeSamples(values: number[], missing: number): SampleSummary {
 	const sorted = values.toSorted((a, b) => a - b);
 	const n = sorted.length;

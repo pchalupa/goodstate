@@ -69,6 +69,37 @@ A server is another replica with its own store. There is no server package. Add 
 
 To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back every change from `store.onChange`.
 
+## Agent skills
+
+Each package ships [agent skills](https://agentskills.io) for its API. Install them with the skills CLI, which adds them from `main`:
+
+```sh
+npx skills add pchalupa/goodstate
+```
+
+To get the skills that match your installed version, link them from the packages instead. Install `@goodstate/store` directly, because the other skills build on its skill.
+
+With pnpm 12.18 or later, allow skills for each Goodstate package you install and list your agents' skill folders in `pnpm-workspace.yaml`:
+
+```yaml
+permissions:
+  "@goodstate/store":
+    skills: true
+  "@goodstate/react":
+    skills: true
+
+skills:
+  dirs:
+    - .claude/skills
+    - .agents/skills
+```
+
+With npm, or yarn with `nodeLinker: node-modules`, link the skills after each install or upgrade:
+
+```sh
+npx skills sync -y -a claude-code
+```
+
 ## How it works
 
 The store carries all state on board, like a spacecraft that keeps flying without the ground. Sync engines open links to the outside and merge whatever comes back.

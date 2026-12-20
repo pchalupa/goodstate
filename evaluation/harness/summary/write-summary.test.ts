@@ -29,7 +29,7 @@ const run = {
 };
 
 describe("writeSummary", () => {
-	it("summarises a crashed run without records or report, flagging both", () => {
+	it("summarizes a crashed run without records or report, flagging both", () => {
 		const directory = mkdtempSync(join(tmpdir(), "summary-"));
 
 		writeFileSync(join(directory, "run.json"), JSON.stringify(run));

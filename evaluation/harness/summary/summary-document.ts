@@ -45,7 +45,7 @@ interface Section {
 	blocks: Block[];
 }
 
-/** A problem with the run; a titled flag makes the run unciteable. */
+/** A problem with the run; a titled flag keeps the run from being cited. */
 export interface Flag {
 	title: string | null;
 	text: string;
