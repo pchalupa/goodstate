@@ -2,6 +2,8 @@
 
 Schema-typed state container that merges concurrent changes without conflicts.
 
+The package ships the `goodstate` agent skill in `skills/goodstate`, which teaches coding agents the store, its schema and how replicas merge.
+
 ## Installation
 
 ```sh

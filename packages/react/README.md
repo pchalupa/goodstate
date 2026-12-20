@@ -2,6 +2,8 @@
 
 [React](https://react.dev/) hooks for reading and updating a store.
 
+The package ships the `goodstate-react` agent skill in `skills/goodstate-react`, which teaches coding agents the hooks, how `useQuery` decides to re-render and where to connect sync engines.
+
 ## Installation
 
 ```sh

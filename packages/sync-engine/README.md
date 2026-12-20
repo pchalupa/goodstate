@@ -4,6 +4,8 @@ Keeps a store in sync with storage, another tab or a server through a connector.
 
 Apps install this package next to a connector package, such as [`@goodstate/indexdb-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-connector) or [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector), and build each engine with `new SyncEngine(store, connector)`. Use it to write your own connector too.
 
+The package ships two agent skills in `skills/`: `goodstate-sync` teaches coding agents the engine lifecycle, how to choose connectors and how to recover a connection, and `goodstate-connector` teaches them to write a connector.
+
 ## Installation
 
 ```sh
@@ -60,6 +62,8 @@ class WebSocketConnector implements Connector {
 				}
 			};
 			socket.onclose = () => {
+				if (signal.aborted) return;
+
 				if (opened) this.delegate?.connectorDidClose();
 				else reject(new Error("The socket closed before the first state arrived"));
 			};
@@ -182,13 +186,13 @@ store.merge(entries);
 await sync.flush();
 ```
 
-`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. Every error the engine raises extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
+`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. `SyncEngineNotConnectedError` extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
 
 ### Observing the connection
 
 ```ts
 sync.onStateChange((state) => {
-	if (state === "disconnected") sync.retry();
+	if (state === "disconnected") setTimeout(() => sync.retry(), 5_000);
 });
 
 sync.onError((error) => console.error(error));

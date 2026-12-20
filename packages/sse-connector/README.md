@@ -2,6 +2,8 @@
 
 Connector that keeps a store in sync with a server over [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events).
 
+The package ships the `goodstate-server` agent skill in `skills/goodstate-server`, which teaches coding agents to add the two sync routes to an existing backend and keep the server's store in Redis or a Durable Object.
+
 ## Installation
 
 ```sh
