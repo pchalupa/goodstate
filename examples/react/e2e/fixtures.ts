@@ -53,6 +53,7 @@ export const test = base.extend<{ signedIn: boolean; remote: { port: number }; o
 	},
 	page: async ({ page, signedIn }, use) => {
 		await enableAuthenticator(page);
+		settleBeforeNavigating(page);
 
 		if (signedIn) await signUp(page);
 
@@ -236,45 +237,82 @@ export async function choose(combobox: Locator, option: string) {
 	await combobox.page().getByRole("option", { name: option, exact: true }).click();
 }
 
+/** Reads everything the app has written to its IndexedDB database as JSON. */
+async function readPersisted(page: Page) {
+	return page.evaluate(
+		() =>
+			new Promise<string>((resolve, reject) => {
+				const request = indexedDB.open("example-react");
+
+				request.onerror = () => reject(request.error);
+				request.onsuccess = () => {
+					const database = request.result;
+					const names = [...database.objectStoreNames];
+
+					if (names.length === 0) {
+						database.close();
+						resolve("[]");
+
+						return;
+					}
+
+					const transaction = database.transaction(names, "readonly");
+					const values: unknown[] = [];
+
+					for (const name of names) {
+						transaction.objectStore(name).getAll().onsuccess = (event) => {
+							if (event.target instanceof IDBRequest) values.push(event.target.result);
+						};
+					}
+
+					transaction.oncomplete = () => {
+						database.close();
+						resolve(JSON.stringify(values));
+					};
+					transaction.onerror = () => reject(transaction.error);
+				};
+			}),
+	);
+}
+
 /** Waits until the app's IndexedDB database has written (or, with `present: false`, dropped) the text. */
 export async function waitForPersisted(page: Page, text: string, { present = true } = {}) {
+	await expect.poll(async () => (await readPersisted(page)).includes(text)).toBe(present);
+}
+
+/** Makes `goto` and `reload` wait for the app's IndexedDB writes first, as the browser may drop a write still in flight when the page unloads. */
+function settleBeforeNavigating(page: Page) {
+	const { goto, reload } = page;
+
+	page.goto = async (...args) => {
+		await waitForPersistenceToSettle(page);
+
+		return goto.apply(page, args);
+	};
+	page.reload = async (...args) => {
+		await waitForPersistenceToSettle(page);
+
+		return reload.apply(page, args);
+	};
+}
+
+/** Waits until the app's IndexedDB database stops changing, for changes that leave no text to look for. */
+async function waitForPersistenceToSettle(page: Page, quietMs = 500) {
+	if (!page.url().startsWith("http")) return;
+
+	let snapshot = await readPersisted(page);
+	let quietSince = Date.now();
+
 	await expect
-		.poll(() =>
-			page.evaluate(
-				(needle) =>
-					new Promise<boolean>((resolve, reject) => {
-						const request = indexedDB.open("example-react");
+		.poll(async () => {
+			const current = await readPersisted(page);
 
-						request.onerror = () => reject(request.error);
-						request.onsuccess = () => {
-							const database = request.result;
-							const names = [...database.objectStoreNames];
+			if (current !== snapshot) {
+				snapshot = current;
+				quietSince = Date.now();
+			}
 
-							if (names.length === 0) {
-								database.close();
-								resolve(false);
-
-								return;
-							}
-
-							const all = database.transaction(names, "readonly");
-							const values: unknown[] = [];
-
-							for (const name of names) {
-								all.objectStore(name).getAll().onsuccess = (event) => {
-									if (event.target instanceof IDBRequest) values.push(event.target.result);
-								};
-							}
-
-							all.oncomplete = () => {
-								database.close();
-								resolve(JSON.stringify(values).includes(needle));
-							};
-							all.onerror = () => reject(all.error);
-						};
-					}),
-				text,
-			),
-		)
-		.toBe(present);
+			return Date.now() - quietSince >= quietMs;
+		})
+		.toBe(true);
 }
