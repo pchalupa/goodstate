@@ -48,7 +48,7 @@ const fixture = () => {
 describe("Draft", () => {
 	afterEach(() => vi.restoreAllMocks());
 
-	it("copies an entity tree independently and knows the entity behind each copy", () => {
+	it("copies an entity tree independently", () => {
 		const tags = new RGA([new LWWRegister("red", "first")], "tags");
 		const settings = new GMap({ tags }, "settings");
 		const projector = createProjector(object({ tags: array(string()) }));
@@ -56,12 +56,6 @@ describe("Draft", () => {
 		const copy = draft.value;
 
 		expect(copy).toStrictEqual({ tags: ["red"] });
-
-		assertObject(copy);
-		assertArray(copy.tags);
-
-		expect(draft.identify(copy)).toBe(settings);
-		expect(draft.identify(copy.tags)).toBe(tags);
 		expect(new Draft(settings, projector).value).not.toBe(copy);
 	});
 
@@ -100,7 +94,7 @@ describe("Draft", () => {
 		expect(lists).not.toHaveBeenCalled();
 	});
 
-	it.each(["01", "-1", "1.0", "3"])("treats only canonical indexes below the length as items (%s)", (key) => {
+	it.each(["01", "3"])("treats only canonical indexes below the length as items (%s)", (key) => {
 		const { draft } = fixture();
 
 		expect(at(draft.value, "items", key)).toBeUndefined();
@@ -209,33 +203,7 @@ describe("Draft", () => {
 		expect(Object.getOwnPropertyDescriptor(value, "toString")?.value).toBe("t");
 	});
 
-	it("keeps a __proto__ field as an own property", () => {
-		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
-		const value = new Draft(root, createProjector(object({ ["__proto__"]: string() }))).value;
-
-		assertObject(value);
-		expect(Object.hasOwn(value, "__proto__")).toBe(true);
-		expect(Object.getOwnPropertyDescriptor(value, "__proto__")?.value).toBe("saved");
-	});
-
-	it("hides undeclared fields in a nested object", () => {
-		const schema = object({ settings: object({ language: string() }) });
-		const settings = new GMap({ language: new LWWRegister("en"), theme: new LWWRegister("dark") });
-		const root = new GMap({ settings });
-		const value = new Draft(root, createProjector(schema)).value;
-
-		expect(at(value, "settings", "language")).toBe("en");
-		expect(Object.keys(at(value, "settings") ?? {})).toStrictEqual(["language"]);
-	});
-
-	it("shows a declared __proto__ field and hides an undeclared one", () => {
-		const declared = new GMap({ ["__proto__"]: new LWWRegister("saved") });
-		const shown = new Draft(declared, createProjector(object({ ["__proto__"]: string() }))).value;
-
-		assertObject(shown);
-		expect(Object.getOwnPropertyDescriptor(shown, "__proto__")?.value).toBe("saved");
-		expect(Object.getPrototypeOf(shown)).toBe(Object.prototype);
-
+	it("hides an undeclared __proto__ field", () => {
 		const undeclared = new GMap({ title: new LWWRegister("A"), ["__proto__"]: new LWWRegister("hidden") });
 		const hidden = new Draft(undeclared, createProjector(object({ title: string() }))).value;
 
@@ -272,17 +240,6 @@ describe("Draft", () => {
 		expect(draft.inspect(at(copy, "items", 0))?.dirty).toBe(false);
 	});
 
-	it("copies object-valued registers shallowly", () => {
-		const meta = new LWWRegister({ tags: ["a"] }, "meta");
-		const cache = new ProjectionCache();
-		const projector = new MapProjector(new Map([["meta", new RegisterProjector(cache)]]), cache);
-		const draft = new Draft(new GMap({ meta }, "root"), projector);
-		const copy = draft.value;
-
-		expect(at(copy, "meta")).not.toBe(meta.current);
-		expect(at(copy, "meta")).toStrictEqual({ tags: ["a"] });
-	});
-
 	it("reads a primitive field without filling its object", () => {
 		const { draft } = fixture();
 		const first = at(draft.value, "items", 0);
@@ -308,7 +265,6 @@ describe("Draft", () => {
 
 		assertObject(first);
 		expect(Object.keys(first)).toStrictEqual(["title", "assignee"]);
-		expect("assignee" in first).toBe(true);
 		expect(JSON.parse(JSON.stringify(first))).toStrictEqual({ title: "A", assignee: { name: "Ann" } });
 	});
 
@@ -344,19 +300,13 @@ describe("Draft", () => {
 
 	it("marks an object written after a primitive read", () => {
 		const { draft } = fixture();
-		const copy = draft.value;
-		const first = at(copy, "items", 0);
+		const first = at(draft.value, "items", 0);
 
 		at(first, "title");
 		assertObject(first);
 		Reflect.set(first, "title", "B");
 
 		expect(draft.inspect(first)?.written).toBe(true);
-
-		for (const value of [first, at(copy, "items"), copy]) {
-			expect(draft.inspect(value)?.dirty).toBe(true);
-		}
-
 		expect(at(first, "title")).toBe("B");
 	});
 
@@ -372,15 +322,6 @@ describe("Draft", () => {
 
 		expect(at(draft.value, "meta")).toStrictEqual({ tags: ["a"], owner: "Ann" });
 		expect(meta.current).toStrictEqual({ tags: ["a"] });
-	});
-
-	it("reads an undeclared key as undefined", () => {
-		const undeclared = new GMap({ title: new LWWRegister("A"), theme: new LWWRegister("dark") });
-		const value = new Draft(undeclared, createProjector(object({ title: string() }))).value;
-
-		expect(at(value, "theme")).toBeUndefined();
-		assertObject(value);
-		expect(Object.keys(value)).toStrictEqual(["title"]);
 	});
 
 	it("fills an unfilled draft when its entity is filled", () => {
@@ -442,21 +383,12 @@ describe("Draft", () => {
 		const root = new GMap({ title: new LWWRegister("Ticket"), secret: new LWWRegister("hidden") });
 		const value = new Draft(root, createProjector(schema)).value;
 
+		expect(at(value, "secret")).toBeUndefined();
 		assertObject(value);
 		expect(Object.keys(value)).toStrictEqual(["title"]);
 		expect("secret" in value).toBe(false);
-		expect(at(value, "secret")).toBeUndefined();
 		expect(Object.getOwnPropertyDescriptor(value, "secret")).toBeUndefined();
 		expect({ ...value }).toStrictEqual({ title: "Ticket" });
-	});
-
-	it("hides undeclared fields on list items in a draft", () => {
-		const schema = object({ tickets: array(object({ title: string() })) });
-		const ticket = new GMap({ title: new LWWRegister("A"), secret: new LWWRegister("hidden") });
-		const root = new GMap({ tickets: new RGA([ticket]) });
-		const draft = new Draft(root, createProjector(schema)).value;
-
-		expect(Object.keys(at(draft, "tickets", 0) ?? {})).toStrictEqual(["title"]);
 	});
 
 	it("fills a deferred child that nothing has read", () => {

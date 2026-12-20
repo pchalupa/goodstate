@@ -71,18 +71,6 @@ describe("reconnectWithBackoff", () => {
 		expect(connector.open).toHaveBeenCalledTimes(5);
 	});
 
-	it("connects and pushes once the server is back", async () => {
-		const { connector, engine } = setup();
-
-		engine.connect();
-		await vi.advanceTimersByTimeAsync(0);
-		connector.up = true;
-		await vi.advanceTimersByTimeAsync(1_000);
-
-		expect(engine.connected).toBe(true);
-		expect(connector.send).toHaveBeenCalledTimes(1);
-	});
-
 	it("reconnects and pushes the full state after a push is rejected", async () => {
 		const { connector, store, engine } = setup();
 

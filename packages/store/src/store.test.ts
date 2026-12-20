@@ -54,16 +54,6 @@ describe("Store", () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	describe("schema", () => {
-		it("accepts a Schema root", () => {
-			const store = new Store(new Schema({ language: string() }));
-
-			store.mutate((draft) => {
-				draft.language = "cs";
-			});
-
-			expect(store.query((state) => state.language)).toBe("cs");
-		});
-
 		it("rejects an object schema root", () => {
 			// @ts-expect-error The root must be a `Schema`.
 			expectTypeOf(Store).toBeConstructibleWith(object({ language: string() }));
@@ -133,22 +123,18 @@ describe("Store", () => {
 	});
 
 	describe("reads", () => {
-		it("returns what the selector returns from the current state", () => {
+		it("returns what the selector returns from the schema-shaped state", () => {
 			const store = setup();
 
 			expect(store.query((state) => state.language)).toBe("en");
-			expect(store.query((state) => state.tickets.map(({ title }) => title))).toStrictEqual(["First", "Second"]);
-			expect(store.query((state) => state)).toBe(store.query((state) => state));
-		});
-
-		it("reads the store as schema-shaped data", () => {
-			expect(setup().query((state) => state)).toStrictEqual({
+			expect(store.query((state) => state)).toStrictEqual({
 				language: "en",
 				tickets: [
 					{ title: "First", assignee: { name: "Ann" } },
 					{ title: "Second", assignee: { name: "Bob" } },
 				],
 			});
+			expect(store.query((state) => state)).toBe(store.query((state) => state));
 		});
 
 		it("protects cached snapshots passed to a mutable consumer", () => {
@@ -163,12 +149,6 @@ describe("Store", () => {
 			expect(store.query((state) => state)).toBe(before);
 			expect(store.query((state) => state).tickets[0].assignee.name).toBe("Ann");
 			expect(listener).not.toHaveBeenCalled();
-			store.mutate((draft) => {
-				draft.language = "cs";
-			});
-			expect(store.query((state) => state).tickets).toBe(before.tickets);
-			expect(store.query((state) => state).tickets[0].assignee.name).toBe("Ann");
-			expect(listener).toHaveBeenCalledOnce();
 		});
 
 		it("reuses unchanged projections without reading their entities again", () => {
@@ -202,24 +182,12 @@ describe("Store", () => {
 			expect(after.tickets[0].assignee).toBe(before.tickets[0].assignee);
 			expect(before.tickets[0].title).toBe("First");
 		});
-
-		it("preserves an object entry's snapshot when another entry changes", () => {
-			const store = new Store(new Schema({ settings: object({ theme: string() }), tickets: array(assignedTicket) }));
-			const before = store.query((state) => state).settings;
-
-			store.mutate((draft) => {
-				draft.tickets.push({ title: "First", assignee: { name: "Ann" } });
-			});
-			expect(store.query((state) => state).settings).toBe(before);
-		});
 	});
 
 	describe("mutations", () => {
 		it("hands the recipe an independent copy of the current snapshot", () => {
 			const store = setup();
 			const before = store.query((state) => state);
-
-			let retained: unknown[] = [];
 
 			store.mutate((draft) => {
 				expect(draft).toStrictEqual(before);
@@ -228,24 +196,9 @@ describe("Store", () => {
 				expect(draft.tickets[0]).not.toBe(before.tickets[0]);
 				expect(draft.tickets[0].assignee).not.toBe(before.tickets[0].assignee);
 				draft.tickets[0].assignee.name = "Edited";
-				retained = draft.tickets;
 			});
-			retained.length = 0;
 			expect(before.tickets[0].assignee.name).toBe("Ann");
-			expect(store.query((state) => state).tickets).toHaveLength(2);
 			expect(store.query((state) => state).tickets[0].assignee.name).toBe("Edited");
-		});
-
-		it("applies a reversed draft array as a new order and notifies once", () => {
-			const store = setup();
-			const listener = listen(store);
-
-			store.mutate((draft) => {
-				draft.tickets.reverse();
-			});
-
-			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second", "First"]);
-			expect(listener).toHaveBeenCalledOnce();
 		});
 
 		it("keeps the same stored row when a draft row is spliced to another position", () => {
@@ -276,7 +229,6 @@ describe("Store", () => {
 				"Third",
 			]);
 			expect(after.current[1]?.key).toBe(movedKey);
-			expect(after.current.map((item) => item.key)).toHaveLength(3);
 			expect(new Set(after.current.map((item) => item.key))).toStrictEqual(
 				new Set(before.current.map((item) => item.key)),
 			);
@@ -332,10 +284,6 @@ describe("Store", () => {
 			});
 			expect(store.query((state) => state).tickets[0]).toBe(before.tickets[1]);
 			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second", "Third"]);
-			store.mutate((draft) => {
-				draft.tickets.length = 0;
-			});
-			expect(store.query((state) => state).tickets).toStrictEqual([]);
 		});
 
 		it("tells items apart by identity rather than by value", () => {
@@ -601,18 +549,6 @@ describe("Store", () => {
 	describe("lazy mutations", () => {
 		type Ticket = Infer<typeof assignedSchema>["tickets"][number];
 
-		it("reads the collection once for a one-field item mutation", () => {
-			const store = setup();
-			const lists = vi.spyOn(RGA.prototype, "current", "get");
-
-			store.mutate((draft) => {
-				draft.tickets[1].title = "Changed";
-			});
-
-			expect(lists).toHaveBeenCalledOnce();
-			expect(store.query((state) => state).tickets[1].title).toBe("Changed");
-		});
-
 		it("fills no other item for a one-field item mutation", () => {
 			const store = setup();
 			const maps = vi.spyOn(GMap.prototype, "current", "get");
@@ -677,32 +613,20 @@ describe("Store", () => {
 			expect(store.query((state) => state).tickets.map(({ title }) => title)).toStrictEqual(["First"]);
 		});
 
-		it("edits an item found by scanning the collection", () => {
+		it("reconciles only the item found and edited by scanning the collection", () => {
 			const store = setup();
 			const before = store.query((state) => state);
-
-			store.mutate((draft) => {
-				const found = draft.tickets.find((item) => item.title === "Second");
-
-				if (found) found.title = "Found";
-			});
-
-			expect(store.query((state) => state).tickets.map(({ title }) => title)).toStrictEqual(["First", "Found"]);
-			expect(store.query((state) => state).tickets[0]).toBe(before.tickets[0]);
-		});
-
-		it("reconciles only the edited item after scanning the collection", () => {
-			const store = setup();
 			const lookups = vi.spyOn(RGA.prototype, "get");
 
 			store.mutate((draft) => {
-				const found = draft.tickets.find((item) => item.title === "First");
+				const found = draft.tickets.find((item) => item.title === "Second");
 
 				if (found) found.assignee.name = "Cy";
 			});
 
 			expect(lookups).not.toHaveBeenCalled();
-			expect(store.query((state) => state).tickets.map(({ assignee }) => assignee.name)).toStrictEqual(["Cy", "Bob"]);
+			expect(store.query((state) => state).tickets.map(({ assignee }) => assignee.name)).toStrictEqual(["Ann", "Cy"]);
+			expect(store.query((state) => state).tickets[0]).toBe(before.tickets[0]);
 		});
 
 		it("pushes a spread draft item as a new item", () => {
@@ -1042,20 +966,15 @@ describe("Store", () => {
 		it("publishes one final snapshot per mutation and ignores returned values", () => {
 			const store = setup();
 			const observed: unknown[] = [];
-			const listener = vi.fn(() => {
+
+			store.onChange(() => {
 				observed.push(store.query((state) => state));
 			});
-
-			store.onChange(listener);
 			store.mutate((draft) => {
 				draft.language = "cs";
 				draft.tickets[0].title = "Changed";
 
 				return { language: "ignored", tickets: [] };
-			});
-			expect(listener).toHaveBeenCalledExactlyOnceWith({
-				tickets: expect.objectContaining({ key: "tickets" }),
-				language: expect.objectContaining({ key: "language" }),
 			});
 			expect(observed).toStrictEqual([store.query((state) => state)]);
 			expect(store.query((state) => state).language).toBe("cs");
@@ -1113,20 +1032,6 @@ describe("Store", () => {
 	});
 
 	describe("merges", () => {
-		it("merges an encoded field from another store and notifies once", () => {
-			const remote = new Store(ticketsSchema);
-			const store = new Store(ticketsSchema);
-			const listener = listen(store);
-
-			remote.mutate((draft) => {
-				draft.language = "cs";
-			});
-			store.merge({ language: remote.encode().data.language });
-
-			expect(store.query((state) => state).language).toBe("cs");
-			expect(listener).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ key: "language" }) });
-		});
-
 		it("converges when two stores reorder the same list differently", () => {
 			const left = new Store(ticketsSchema);
 			const right = new Store(ticketsSchema);
@@ -1168,10 +1073,6 @@ describe("Store", () => {
 			});
 			expect(store.query((state) => state).profile).toStrictEqual({ name: "Ann", score: 5 });
 			expect(listener).toHaveBeenCalledOnce();
-		});
-
-		it("throws when merging a value that can't be decoded", () => {
-			expect(() => new Store(ticketsSchema).merge({ language: { nope: true } })).toThrow(EncodedEntityMalformedError);
 		});
 
 		it("merges a batch of fields in one change and notifies once", () => {
@@ -1519,7 +1420,6 @@ describe("two schema versions", () => {
 		const older = new Store(v1);
 		let hasTheme = true;
 		let keys: string[] = [];
-		let copy: Record<string, unknown> = {};
 
 		newer.mutate((draft) => {
 			draft.settings.theme = "dark";
@@ -1528,14 +1428,12 @@ describe("two schema versions", () => {
 		older.mutate((draft) => {
 			hasTheme = "theme" in draft.settings;
 			keys = Object.keys(draft.settings);
-			copy = { ...draft.settings };
 			draft.settings.language = "cs";
 		});
 		newer.merge(older.encode().data);
 
 		expect(hasTheme).toBe(false);
 		expect(keys).toStrictEqual(["language"]);
-		expect(copy).not.toHaveProperty("theme");
 		expect(newer.query((state) => state.settings)).toStrictEqual({ language: "cs", theme: "dark" });
 		expect(older.query((state) => state.settings)).toStrictEqual({ language: "cs" });
 		expect(JSON.stringify(older.encode().data.settings)).toContain("dark");

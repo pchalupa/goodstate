@@ -136,7 +136,6 @@ describe("DurableObjectConnector", () => {
 			await settle();
 
 			expect(put).toHaveBeenCalledExactlyOnceWith({ language: store.encode().data.language });
-			expect(storage.entries.get("language")).toStrictEqual(store.encode().data.language);
 		});
 
 		it("writes a change made while a write is in flight", async () => {

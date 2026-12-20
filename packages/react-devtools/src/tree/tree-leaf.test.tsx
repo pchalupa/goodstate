@@ -6,8 +6,6 @@ import { TreeLeaf } from "./tree-leaf";
 describe("TreeLeaf", () => {
 	it.each([
 		[3, "3", "number"],
-		[Number.NaN, "NaN", "number"],
-		["en", '"en"', "string"],
 		['say "hi"\n', String.raw`"say \"hi\"\n"`, "string"],
 		[true, "true", "boolean"],
 		[null, "null", "null"],

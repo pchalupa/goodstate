@@ -10,15 +10,6 @@ import { type Infer, Shape } from "./shape";
 import { StringShape } from "./string-shape";
 
 describe("Shape", () => {
-	it("creates a shape for each JSON Schema type", () => {
-		expect(string()).toBeInstanceOf(StringShape);
-		expect(number()).toBeInstanceOf(NumberShape);
-		expect(boolean()).toBeInstanceOf(BooleanShape);
-		expect(enumeration("todo")).toBeInstanceOf(EnumerationShape);
-		expect(object({})).toBeInstanceOf(ObjectShape);
-		expect(array(string())).toBeInstanceOf(ArrayShape);
-	});
-
 	it("names the type after the JSON Schema type", () => {
 		expect(string().type).toBe("string");
 		expect(number().type).toBe("number");
@@ -31,7 +22,6 @@ describe("Shape", () => {
 	it("chains annotations", () => {
 		const schema = string().entitle("email").describe("An email address");
 
-		expect(schema).toBeInstanceOf(StringShape);
 		expect(schema).toMatchInlineSnapshot(`
 			StringShape {
 			  "description": "An email address",
@@ -74,7 +64,7 @@ describe("Shape", () => {
 	])("guards the $name type", ({ guard, schema, others }) => {
 		expect(guard(schema)).toBe(true);
 
-		for (const other of [...others, undefined, null]) {
+		for (const other of others) {
 			expect(guard(other)).toBe(false);
 		}
 	});

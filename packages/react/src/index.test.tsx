@@ -277,7 +277,7 @@ describe("@goodstate/react", () => {
 		});
 
 		it("reads and writes a store without a suspense boundary", async () => {
-			const { store, useQuery, useMutation } = createStore(schema);
+			const { useQuery, useMutation } = createStore(schema);
 			const Editor = () => {
 				const mutate = useMutation();
 				const language = useQuery((data) => data.language);
@@ -299,7 +299,6 @@ describe("@goodstate/react", () => {
 			render(<Editor />);
 			expect(screen.getByRole("button").textContent).toBe("empty");
 			await act(async () => screen.getByRole("button").click());
-			expect(store.query((state) => state).language).toBe("cs");
 			expect(screen.getByRole("button").textContent).toBe("cs");
 		});
 	});

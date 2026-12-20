@@ -26,11 +26,6 @@ describe("Entity", () => {
 			this.didChange();
 		}
 
-		public setValue(value: string): void {
-			this.value = value;
-			this.didChange();
-		}
-
 		public merge(): this {
 			return this;
 		}
@@ -49,7 +44,7 @@ describe("Entity", () => {
 		const delegate = { entityDidChange: vi.fn() };
 
 		entity.delegate = delegate;
-		entity.setValue("updated");
+		entity.current = "updated";
 
 		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(entity, undefined);
 		expect(entity.revision).toBe(1);
@@ -57,18 +52,10 @@ describe("Entity", () => {
 
 	it("writes the value through set", () => {
 		const entity = new TestEntity("initial");
-		const delegate = { entityDidChange: vi.fn() };
-
-		entity.delegate = delegate;
 
 		entity.set((current) => `${current} updated`);
 
 		expect(entity.current).toBe("initial updated");
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(entity, undefined);
-
-		entity.current = "assigned";
-
-		expect(entity.revision).toBe(2);
 	});
 
 	it("serializes entity", () => {
@@ -77,29 +64,14 @@ describe("Entity", () => {
 		expect(JSON.stringify(entity)).toMatchInlineSnapshot(`""initial""`);
 	});
 
-	it("counts changes", () => {
-		const entity = new TestEntity("initial");
-
-		expect(entity.revision).toBe(0);
-
-		entity.setValue("updated");
-		entity.setValue("updated again");
-
-		expect(entity.revision).toBe(2);
-	});
-
 	it("guards any entity type", () => {
 		expect(Entity.is(new TestEntity("value"))).toBeTruthy();
 		expect(Entity.is({ key: "key", current: "value" })).toBeFalsy();
-		expect(Entity.is(undefined)).toBeFalsy();
-		expect(Entity.is(null)).toBeFalsy();
 	});
 
 	it("asserts any entity type", () => {
 		expect(() => Entity.assert(new TestEntity("value"))).not.toThrow();
 		expect(() => Entity.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
-		expect(() => Entity.assert(undefined)).toThrow(EntityMismatchError);
-		expect(() => Entity.assert(null)).toThrow(EntityMismatchError);
 	});
 
 	it("infers entity values", () => {

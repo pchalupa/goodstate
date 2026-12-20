@@ -17,19 +17,24 @@ const read = (schema: Shape, entity: Entity) => createProjector(schema).read(ent
 describe("Projector", () => {
 	afterEach(() => vi.restoreAllMocks());
 
-	it("shows only the fields the schema declares", () => {
-		const schema = object({ title: string() });
-		const root = new GMap({ title: new LWWRegister("Ticket"), secret: new LWWRegister("hidden") });
+	it("shows only the fields the schema declares at every level", () => {
+		const schema = object({
+			title: string(),
+			settings: object({ language: string() }),
+			tickets: array(object({ title: string() })),
+		});
+		const root = new GMap({
+			title: new LWWRegister("Ticket"),
+			secret: new LWWRegister("hidden"),
+			settings: new GMap({ language: new LWWRegister("en"), theme: new LWWRegister("dark") }),
+			tickets: new RGA([new GMap({ title: new LWWRegister("A"), secret: new LWWRegister("hidden") })]),
+		});
 
-		expect(read(schema, root)).toStrictEqual({ title: "Ticket" });
-	});
-
-	it("hides undeclared fields inside list items", () => {
-		const schema = object({ tickets: array(object({ title: string() })) });
-		const item = new GMap({ title: new LWWRegister("A"), secret: new LWWRegister("hidden") });
-		const root = new GMap({ tickets: new RGA([item]) });
-
-		expect(read(schema, root)).toStrictEqual({ tickets: [{ title: "A" }] });
+		expect(read(schema, root)).toStrictEqual({
+			title: "Ticket",
+			settings: { language: "en" },
+			tickets: [{ title: "A" }],
+		});
 	});
 
 	it("materializes entities into plain values", () => {
@@ -73,24 +78,6 @@ describe("Projector", () => {
 		assertObject(value);
 		expect(Object.keys(value)).toStrictEqual(["constructor", "toString"]);
 		expect(Object.getOwnPropertyDescriptor(value, "toString")?.value).toBe("t");
-	});
-
-	it("keeps a __proto__ field as an own property", () => {
-		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
-		const value = read(object({ ["__proto__"]: string() }), root);
-
-		assertObject(value);
-		expect(Object.hasOwn(value, "__proto__")).toBe(true);
-		expect(Object.getOwnPropertyDescriptor(value, "__proto__")?.value).toBe("saved");
-	});
-
-	it("hides undeclared fields in a nested object", () => {
-		const schema = object({ settings: object({ language: string() }) });
-		const settings = new GMap({ language: new LWWRegister("en"), theme: new LWWRegister("dark") });
-		const root = new GMap({ settings });
-		const value = read(schema, root);
-
-		expect(value).toStrictEqual({ settings: { language: "en" } });
 	});
 
 	it("shows a declared __proto__ field and hides an undeclared one", () => {

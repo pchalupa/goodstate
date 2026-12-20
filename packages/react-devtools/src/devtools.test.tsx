@@ -17,7 +17,7 @@ describe("Devtools", () => {
 		return within(container);
 	};
 
-	it("starts closed with a labelled button that opens the store panel", () => {
+	it("starts closed with a labelled button that opens the store panel and closes it", () => {
 		render(<Devtools store={new Store(schema)} />);
 
 		expect(devtools().queryByRole("tree")).toBeNull();
@@ -27,11 +27,7 @@ describe("Devtools", () => {
 
 		expect(devtools().getByRole("complementary", { name: "Goodstate DevTools" })).toBeDefined();
 		expect(devtools().getByRole("tree")).toBeDefined();
-	});
 
-	it("closes from the close button", () => {
-		render(<Devtools store={new Store(schema)} />);
-		fireEvent.click(devtools().getByRole("button", { name: "Open Goodstate DevTools" }));
 		fireEvent.click(devtools().getByRole("button", { name: "Close" }));
 
 		expect(devtools().queryByRole("tree")).toBeNull();

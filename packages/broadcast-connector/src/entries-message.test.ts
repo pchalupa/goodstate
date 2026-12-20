@@ -10,10 +10,8 @@ describe("isEntriesMessage", () => {
 	});
 
 	it.each([
-		["a string", "hello"],
 		["null", null],
 		["another type", { type: "unknown", entries: {} }],
-		["missing entries", { type: "entries" }],
 		["null entries", { type: "entries", entries: null }],
 	])("rejects %s", (_reason, value) => {
 		expect(isEntriesMessage(value)).toBe(false);

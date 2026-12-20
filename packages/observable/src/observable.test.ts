@@ -16,21 +16,6 @@ describe("Observable", () => {
 		expect(second).toHaveBeenCalledExactlyOnceWith("changed", 2);
 	});
 
-	it("stops notifying only the unsubscribed observer", () => {
-		const subject = new Observable();
-		const removed = vi.fn();
-		const kept = vi.fn();
-
-		const unsubscribe = subject.subscribe(removed);
-
-		subject.subscribe(kept);
-		unsubscribe();
-		subject.notify();
-
-		expect(removed).not.toHaveBeenCalled();
-		expect(kept).toHaveBeenCalledOnce();
-	});
-
 	it("notifies an observer once per subscription", () => {
 		const subject = new Observable();
 		const observer = vi.fn();

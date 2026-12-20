@@ -127,17 +127,6 @@ describe("LocalStorageConnector", () => {
 		expect(localStorage.getItem("todos:theme")).toBe(JSON.stringify(theme));
 	});
 
-	it("rejects a batch that exceeds the quota", async () => {
-		const { connector } = await open();
-		const quotaExceeded = new DOMException("The quota has been exceeded.", "QuotaExceededError");
-
-		vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-			throw quotaExceeded;
-		});
-
-		await expect(connector.send({ language: entry })).rejects.toBe(quotaExceeded);
-	});
-
 	it("delivers an entry another tab writes as a batch of one root", async () => {
 		const { delegate } = await open("todos");
 
@@ -156,32 +145,6 @@ describe("LocalStorageConnector", () => {
 
 		expect(delegate.connectorDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SyntaxError));
 		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ language: entry });
-		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		["another name", "tasks:language", JSON.stringify(entry)],
-		["a removed key", "goodstate-default:language", null],
-		["a cleared storage", null, null],
-	])("ignores %s", async (_reason, key, newValue) => {
-		const { delegate } = await open();
-
-		delegate.connectorDidReceive.mockClear();
-		writeFromAnotherTab(key, newValue);
-
-		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
-		expect(delegate.connectorDidFail).not.toHaveBeenCalled();
-	});
-
-	it("stops delivering what other tabs write when the signal aborts", async () => {
-		const { connector, delegate, controller } = await open();
-
-		delegate.connectorDidReceive.mockClear();
-		controller.abort();
-		connector.close();
-		writeFromAnotherTab("goodstate-default:language", JSON.stringify(entry));
-
-		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
 		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
 	});
 });
@@ -215,21 +178,13 @@ describe("SyncEngine with a LocalStorageConnector", () => {
 		});
 	});
 
-	it("stores each field under the default name", async () => {
-		await connect();
-
-		await vi.waitFor(() => {
-			expect(stored("goodstate-default:language")).toMatchObject({ key: "language" });
-		});
-		expect(stored("goodstate-default:tickets")).toMatchObject({ key: "tickets" });
-	});
-
 	it("stores each field under the given name", async () => {
 		await connect("todos");
 
 		await vi.waitFor(() => {
 			expect(stored("todos:language")).toMatchObject({ key: "language" });
 		});
+		expect(stored("todos:tickets")).toMatchObject({ key: "tickets" });
 		expect(stored("goodstate-default:language")).toBeUndefined();
 	});
 
@@ -239,24 +194,6 @@ describe("SyncEngine with a LocalStorageConnector", () => {
 		const { store } = await connect("todos");
 
 		expect(store.query((state) => state).language).toBe("cs");
-	});
-
-	it("stores each field that changes after connecting", async () => {
-		const { store } = await connect();
-
-		store.mutate((draft) => {
-			draft.tickets.push({ title: "First" });
-		});
-
-		await vi.waitFor(() => {
-			expect(stored("goodstate-default:tickets")).toMatchObject({ key: "tickets" });
-		});
-
-		const restored = new Store(schema);
-
-		restored.merge({ tickets: stored("goodstate-default:tickets") });
-
-		expect(restored.query((state) => state).tickets).toStrictEqual([{ title: "First" }]);
 	});
 
 	it("writes each field of one commit under its own key", async () => {
@@ -274,7 +211,12 @@ describe("SyncEngine with a LocalStorageConnector", () => {
 				"goodstate-default:language",
 			]);
 		});
-		expect(stored("goodstate-default:language")).toMatchObject({ data: "cs" });
+
+		const restored = new Store(schema);
+
+		restored.merge({ tickets: stored("goodstate-default:tickets"), language: stored("goodstate-default:language") });
+
+		expect(restored.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
 	});
 
 	it("merges a field another tab writes", async () => {

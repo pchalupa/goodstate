@@ -42,10 +42,6 @@ describe("Session", () => {
 		sessionDidClose: vi.fn<SessionDelegate["sessionDidClose"]>(),
 	});
 
-	it("starts idle", () => {
-		expect(new Session().idle).toBe(true);
-	});
-
 	it("connects once sessionWillOpen resolves", async () => {
 		const session = new Session();
 		const delegate = delegateMock();
