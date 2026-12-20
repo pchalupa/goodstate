@@ -115,7 +115,7 @@ export function TodoScreen({ id }: { id: string }) {
 
 	if (!exists) return <p>This todo isn't on this device yet, or it was deleted.</p>;
 
-	return <TitleField id={id} />;
+	return <TitleField key={id} id={id} />;
 }
 ```
 
@@ -135,33 +135,36 @@ import { useMutation, useQuery } from "./store";
 export function TitleField({ id }: { id: string }) {
 	const title = useQuery((data) => data.todos.find((todo) => todo.id === id)?.title ?? "");
 	const mutate = useMutation();
-	const [editing, setEditing] = useState<string>();
+	const [editing, setEditing] = useState<{ from: string; value: string }>();
 
 	const save = () => {
 		if (editing === undefined) return;
 
-		const next = editing.trim();
+		const next = editing.value.trim();
 
 		setEditing(undefined);
+
+		if (next === "" || next === editing.from) return;
+
 		mutate((draft) => {
 			const row = draft.todos.find((todo) => todo.id === id);
 
-			if (row && next !== "" && row.title !== next) row.title = next;
+			if (row) row.title = next;
 		});
 	};
 
 	return (
 		<input
-			value={editing ?? title}
-			onFocus={() => setEditing(title)}
-			onChange={(event) => setEditing(event.target.value)}
+			value={editing?.value ?? title}
+			onFocus={() => setEditing({ from: title, value: title })}
+			onChange={(event) => setEditing({ from: editing?.from ?? title, value: event.target.value })}
 			onBlur={save}
 		/>
 	);
 }
 ```
 
-- Edits from other tabs show up in every field the user isn't typing in. Assign only the fields that changed, one by one, on the row found in the draft. With a form library, pass the query result as its live values and keep dirty fields, as `useForm({ values, resetOptions: { keepDirtyValues: true } })` does in React Hook Form.
+- Edits from other tabs show up in every field the user isn't typing in. `save` writes only when the user changed the text since focus, so leaving an untouched field never overwrites another replica's newer title. Key the field by `id`, as `TodoScreen` does, so a draft never carries over to another row. Assign only the fields that changed, one by one, on the row found in the draft. With a form library, pass the query result as its live values and keep dirty fields, as `useForm({ values, resetOptions: { keepDirtyValues: true } })` does in React Hook Form.
 
 ## Step 5: Tests
 

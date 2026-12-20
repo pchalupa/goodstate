@@ -114,18 +114,24 @@ export async function run(userId: string): Promise<void> {
 
 	sync.onError((error) => console.error(error));
 	sync.connect();
-	await sync.ready({ signal: AbortSignal.timeout(5_000) });
 
-	if (!store.query((state) => state.users.some(({ id }) => id === userId))) {
-		store.mutate((draft) => {
-			draft.users.push({ id: userId, name: "Agent" });
-		});
+	try {
+		await sync.ready({ signal: AbortSignal.timeout(5_000) });
+
+		if (!store.query((state) => state.users.some(({ id }) => id === userId))) {
+			store.mutate((draft) => {
+				draft.users.push({ id: userId, name: "Agent" });
+			});
+		}
+
+		await sync.flush();
+	} finally {
+		sync.dispose();
 	}
-
-	await sync.flush();
 }
 ```
 
+- The `finally` disposes the engine on every exit, including when `ready()` times out: the timeout only stops the wait, and the engine keeps its connection until disposed.
 - `flush()` resolves once every pending root has reached the connector, so a server that acknowledges a write awaits it after merging. It rejects when a batch fails and nothing newer is queued, and right away with `SyncEngineNotConnectedError` (from `@goodstate/sync-engine/errors/sync-engine-not-connected-error`) when the engine isn't connected. It also rejects when the connection closes before delivery. `SyncEngineNotConnectedError` extends `SyncEngineError`. `ready()` rejects with a plain `Error` when the engine disconnects and with an `AbortError` when it is disposed, and with the signal's reason when `signal` aborts.
 - A server keeps one long-lived engine and awaits `ready()` per request. The Redis and Durable Object flow is in `goodstate-server`.
 
