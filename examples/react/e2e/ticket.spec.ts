@@ -1,4 +1,4 @@
-import { createBoard, expect, openBoard, type Page, test } from "./fixtures";
+import { createBoard, expect, openBoard, type Page, test, waitForPersisted } from "./fixtures";
 
 const columnCards = (page: Page, column: string) =>
 	page.getByRole("region", { name: column, includeHidden: true }).getByRole("listitem", { includeHidden: true });
@@ -84,6 +84,7 @@ test.describe("TicketModal deleting", () => {
 		await page.getByRole("link", { name: "todo" }).click();
 		await confirmDelete(page);
 		await expect(card).toHaveCount(0);
+		await waitForPersisted(page, "todo", { present: false });
 		await page.reload();
 
 		await expect(newTicket(page)).toBeVisible();

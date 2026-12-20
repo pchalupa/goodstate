@@ -6,7 +6,16 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
-import { array, asyncProperty, check, defaultReportMessage, integer, record } from "fast-check";
+import {
+	array,
+	assert,
+	asyncProperty,
+	defaultReporter,
+	integer,
+	record,
+	type RunDetails,
+	type UniversalPlugin,
+} from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { collectEnvironment } from "../harness/results/environment.ts";
@@ -304,6 +313,15 @@ const properties: PropertyDefinition[] = [
 	},
 ];
 
+/** Failure details captured from a fast-check run. */
+interface RunOutcome {
+	failed: boolean;
+	errorInstance: unknown;
+	counterexample: unknown;
+	counterexamplePath: string | null;
+	numShrinks: number;
+}
+
 describe("scenario 16: convergence", () => {
 	let directory = "";
 	let seed = 0;
@@ -380,31 +398,50 @@ describe("scenario 16: convergence", () => {
 			const results = writer;
 
 			const counter = { applicableRuns: 0 };
-			const result = await check(
-				asyncProperty(scenarioArbitrary, async ({ offsets, plan }) => {
-					const replicas: Replica[] = [];
-
-					for (const [index, offsetMs] of offsets.entries()) {
-						replicas.push(await createReplica({ offsetMs, server: index === 0 }));
-					}
-
-					const trace = simulate(replicas, plan, seeded, property.inspect);
-
-					if (property.check(trace, replicas)) counter.applicableRuns++;
-				}),
-				{ numRuns: runs, seed },
-			);
-			let counterexample: string | null = null;
+			const run: { outcome: RunOutcome | null } = { outcome: null };
+			const capture: UniversalPlugin = <Ts>() => ({
+				onAllRunsComplete(details: RunDetails<Ts>) {
+					run.outcome = {
+						failed: details.failed,
+						errorInstance: details.errorInstance,
+						counterexample: details.counterexample,
+						counterexamplePath: details.counterexamplePath,
+						numShrinks: details.numShrinks,
+					};
+				},
+			});
 			let report: string | null = null;
 
-			if (result.failed) {
-				report = defaultReportMessage(result) ?? "The property failed";
+			try {
+				await assert(
+					asyncProperty(scenarioArbitrary, async ({ offsets, plan }) => {
+						const replicas: Replica[] = [];
+
+						for (const [index, offsetMs] of offsets.entries()) {
+							replicas.push(await createReplica({ offsetMs, server: index === 0 }));
+						}
+
+						const trace = simulate(replicas, plan, seeded, property.inspect);
+
+						if (property.check(trace, replicas)) counter.applicableRuns++;
+					}),
+					{ numRuns: runs, seed, noDefaultPlugins: true, plugins: [capture, defaultReporter()] },
+				);
+			} catch (error) {
+				report = error instanceof Error ? error.message : "The property failed";
+			}
+
+			const result = run.outcome;
+			let counterexample: string | null = null;
+
+			if (result?.failed) {
+				report ??= "The property failed";
 				let error = String(result.errorInstance);
 
 				if (result.errorInstance instanceof Error) error = result.errorInstance.message;
 
 				counterexample = JSON.stringify({
-					input: result.counterexample?.[0] ?? null,
+					input: Array.isArray(result.counterexample) ? (result.counterexample[0] ?? null) : null,
 					error,
 					path: result.counterexamplePath,
 					shrinks: result.numShrinks,
@@ -424,7 +461,7 @@ describe("scenario 16: convergence", () => {
 				maxOperations,
 				replicas: maxReplicas,
 				minReplicas,
-				passed: !result.failed,
+				passed: result?.failed === false,
 				counterexample,
 				applicableRuns: counter.applicableRuns,
 			});
