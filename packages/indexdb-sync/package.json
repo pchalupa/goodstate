@@ -51,7 +51,7 @@
 		"@goodstate/store": "workspace:^",
 		"@goodstate/time": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
-		"fake-indexeddb": "^6.2.8",
+		"fake-indexeddb": "^6.2.9",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"

@@ -15,17 +15,17 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@hono/node-server": "^2.1.9",
+		"@hono/node-server": "^2.1.13",
 		"@hono/vercel": "^1.0.1",
-		"@upstash/redis": "^1.41.0",
-		"hono": "^4.13.19",
+		"@upstash/redis": "^1.41.1",
+		"hono": "^5.0.3",
 		"pino": "^10.4.0",
 		"pino-pretty": "^13.2.0"
 	},
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",
-		"@types/node": "^26.6.6",
-		"tsx": "^4.23.15",
+		"@types/node": "catalog:",
+		"tsx": "^4.23.16",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},

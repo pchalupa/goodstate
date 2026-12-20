@@ -18,10 +18,10 @@
 	},
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",
-		"@hono/node-server": "^2.1.9",
-		"@playwright/test": "^1.65.1",
+		"@hono/node-server": "^2.1.13",
+		"@playwright/test": "^1.66.0",
 		"@types/node": "catalog:",
-		"astro": "^7.4.13",
+		"astro": "^7.5.2",
 		"example-server": "workspace:^",
 		"typescript": "catalog:",
 		"vitest": "catalog:"

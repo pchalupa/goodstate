@@ -49,7 +49,7 @@
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
-		"jsdom": "^31.0.1",
+		"jsdom": "^31.3.0",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
