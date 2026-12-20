@@ -67,7 +67,14 @@ class WebSocketConnector implements Connector {
 				if (opened) this.delegate?.connectorDidClose();
 				else reject(new Error("The socket closed before the first state arrived"));
 			};
-			signal.addEventListener("abort", () => socket.close(), { once: true });
+			signal.addEventListener(
+				"abort",
+				() => {
+					socket.close();
+					reject(signal.reason);
+				},
+				{ once: true },
+			);
 		});
 	}
 
