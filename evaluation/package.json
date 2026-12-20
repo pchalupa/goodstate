@@ -17,7 +17,7 @@
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/time": "workspace:^",
-		"@hono/node-server": "^2.1.9",
+		"@hono/node-server": "catalog:",
 		"example-react": "workspace:^",
 		"example-schema": "workspace:^",
 		"example-server": "workspace:^",

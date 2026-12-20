@@ -19,7 +19,7 @@
 		"@goodstate/sync-engine": "workspace:^"
 	},
 	"devDependencies": {
-		"@astrojs/starlight": "^0.43.1",
+		"@astrojs/starlight": "^0.43.3",
 		"@playwright/test": "catalog:",
 		"astro": "catalog:",
 		"starlight-llms-txt": "^0.12.0",

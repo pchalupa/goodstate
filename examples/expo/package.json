@@ -20,7 +20,7 @@
 		"react-native-sse": "^1.2.1"
 	},
 	"devDependencies": {
-		"@babel/plugin-transform-typescript": "^7.29.18",
+		"@babel/plugin-transform-typescript": "^8.1.8",
 		"@types/react": "catalog:",
 		"babel-preset-expo": "catalog:expo",
 		"typescript": "catalog:"
