@@ -1,4 +1,4 @@
-import { createBoard, expect, test } from "./fixtures";
+import { createBoard, expect, test, waitForPersisted } from "./fixtures";
 
 test.describe("Column", () => {
 	test("should keep a created ticket after a reload", async ({ page }) => {
@@ -13,7 +13,7 @@ test.describe("Column", () => {
 		await dialog.getByRole("textbox", { name: "Title" }).fill("Persisted");
 		await dialog.getByRole("button", { name: "Create ticket" }).click();
 		await expect(column.getByRole("listitem")).toHaveCount(1);
-
+		await waitForPersisted(page, "Persisted");
 		await page.reload();
 
 		await expect(column.getByRole("listitem")).toHaveCount(1);

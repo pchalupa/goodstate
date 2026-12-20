@@ -235,3 +235,46 @@ export async function choose(combobox: Locator, option: string) {
 	await combobox.click();
 	await combobox.page().getByRole("option", { name: option, exact: true }).click();
 }
+
+/** Waits until the app's IndexedDB database has written (or, with `present: false`, dropped) the text. */
+export async function waitForPersisted(page: Page, text: string, { present = true } = {}) {
+	await expect
+		.poll(() =>
+			page.evaluate(
+				(needle) =>
+					new Promise<boolean>((resolve, reject) => {
+						const request = indexedDB.open("example-react");
+
+						request.onerror = () => reject(request.error);
+						request.onsuccess = () => {
+							const database = request.result;
+							const names = [...database.objectStoreNames];
+
+							if (names.length === 0) {
+								database.close();
+								resolve(false);
+
+								return;
+							}
+
+							const all = database.transaction(names, "readonly");
+							const values: unknown[] = [];
+
+							for (const name of names) {
+								all.objectStore(name).getAll().onsuccess = (event) => {
+									if (event.target instanceof IDBRequest) values.push(event.target.result);
+								};
+							}
+
+							all.oncomplete = () => {
+								database.close();
+								resolve(JSON.stringify(values).includes(needle));
+							};
+							all.onerror = () => reject(all.error);
+						};
+					}),
+				text,
+			),
+		)
+		.toBe(present);
+}
