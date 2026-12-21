@@ -28,4 +28,4 @@ The `goodstate-website` Worker serves `dist` as [static assets](https://develope
 
 ## Analytics
 
-[`src/components/posthog.astro`](src/components/posthog.astro) adds PostHog's snippet from its docs to every page of a production build, so `pnpm dev` and the end-to-end tests report nothing. It runs in cookieless mode, so the site sets no cookies and needs no consent banner. Cookieless server hash mode must stay on in the PostHog project settings, or PostHog drops the events. [`_headers`](public/_headers) allows PostHog's EU hosts in the Content Security Policy.
+[`src/components/posthog.astro`](src/components/posthog.astro) adds [PostHog](https://posthog.com) in cookieless mode when the `POSTHOG_KEY` build variable is set.
