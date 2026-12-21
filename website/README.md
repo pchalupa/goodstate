@@ -25,3 +25,7 @@ Pages live in [`src/content/docs`](src/content/docs) as Markdown or MDX, and the
 ## Deployment
 
 The `goodstate-website` Worker serves `dist` as [static assets](https://developers.cloudflare.com/workers/static-assets/) on the https://goodstate.dev [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/), with Starlight's `404.html` for unknown paths. It is deployed by [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with the root directory set to `website` and the build command `pnpm build`.
+
+## Analytics
+
+[`src/components/posthog.astro`](src/components/posthog.astro) adds PostHog's snippet from its docs to every page of a production build, so `pnpm dev` and the end-to-end tests report nothing. It runs in cookieless mode, so the site sets no cookies and needs no consent banner. Cookieless server hash mode must stay on in the PostHog project settings, or PostHog drops the events. [`_headers`](public/_headers) allows PostHog's EU hosts in the Content Security Policy.

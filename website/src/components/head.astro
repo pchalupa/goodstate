@@ -1,6 +1,8 @@
 ---
 import Default from "@astrojs/starlight/components/Head.astro";
 import { Font } from "astro:assets";
+
+import PostHog from "./posthog.astro";
 ---
 
 <Default>
@@ -10,3 +12,4 @@ import { Font } from "astro:assets";
 <Font cssVariable="--gs-font-display-face" preload />
 <Font cssVariable="--gs-font-mono-face" />
 <Font cssVariable="--gs-font-status-face" />
+<PostHog />
