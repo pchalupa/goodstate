@@ -1,6 +1,9 @@
 ---
 import Default from "@astrojs/starlight/components/Head.astro";
 import { Font } from "astro:assets";
+import { POSTHOG_KEY } from "astro:env/server";
+
+import PostHog from "./posthog.astro";
 ---
 
 <Default>
@@ -10,3 +13,4 @@ import { Font } from "astro:assets";
 <Font cssVariable="--gs-font-display-face" preload />
 <Font cssVariable="--gs-font-mono-face" />
 <Font cssVariable="--gs-font-status-face" />
+{POSTHOG_KEY && <PostHog apiKey={POSTHOG_KEY} />}
