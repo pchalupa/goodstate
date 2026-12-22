@@ -1,0 +1,10 @@
+{
+	"mcpServers": {
+		"goodstate-kanban": {
+			"type": "stdio",
+			"command": "pnpm",
+			"args": ["--silent", "--dir", "/Users/petr.chalupa/Code/goodstate-cli", "--filter", "example-mcp", "start"],
+			"tools": ["*"]
+		}
+	}
+}

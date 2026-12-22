@@ -111,4 +111,5 @@ The store carries all state on board, like a spacecraft that keeps flying withou
 - [`examples/astro`](examples/astro) lists the boards on an Astro page without a UI framework.
 - [`examples/node`](examples/node) watches this repository for `TODO` comments and adds them to the board as tickets over server-sent events.
 - [`examples/agent`](examples/agent) is an AI agent that reviews the descriptions of tickets assigned to it.
+- [`examples/mcp`](examples/mcp) is an MCP server that lets AI agents query and change the kanban board.
 - [`examples/schema`](examples/schema) holds the schema all the examples share.
