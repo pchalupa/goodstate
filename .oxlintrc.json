@@ -1,7 +1,11 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
 	"plugins": ["typescript", "unicorn", "oxc", "import", "react", "promise", "vitest", "jsdoc"],
-	"jsPlugins": ["@stylistic/eslint-plugin", { "name": "eslint-js", "specifier": "oxlint-plugin-eslint" }],
+	"jsPlugins": [
+		"@stylistic/eslint-plugin",
+		"eslint-plugin-perfectionist",
+		{ "name": "eslint-js", "specifier": "oxlint-plugin-eslint" }
+	],
 	"categories": {
 		"correctness": "error",
 		"suspicious": "error",
@@ -117,6 +121,16 @@
 		"@stylistic/lines-between-class-members": [
 			"error",
 			{ "enforce": [{ "blankLine": "always", "prev": "*", "next": "method" }] }
+		],
+
+		"perfectionist/sort-classes": [
+			"error",
+			{
+				"type": "unsorted",
+				"groups": ["property", "private-property", "unknown"],
+				"newlinesBetween": 1,
+				"newlinesInside": "ignore"
+			}
 		]
 	},
 	"overrides": [
