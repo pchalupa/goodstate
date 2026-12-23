@@ -16,6 +16,7 @@ export class GlobalTime {
 	protected static counter = 0;
 	/** Identity of the replica this process stamps onto every time it mints, generated on first use */
 	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
+
 	static #cachedISOString = new InvalidatableCache<string>();
 
 	/**

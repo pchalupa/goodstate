@@ -16,6 +16,7 @@ export interface RedisDelegate {
 /** Promise-based wrapper around one Redis hash and the pub/sub channel of the same name. */
 export class Redis implements Delegatable<RedisDelegate> {
 	public delegate?: RedisDelegate;
+
 	readonly #client: RedisClient;
 	readonly #key: string;
 	#subscription?: RedisSubscription;

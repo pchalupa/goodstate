@@ -10,9 +10,10 @@ export interface IndexDbDelegate {
 
 /** Promise-based wrapper around one IndexedDB database. */
 export class IndexDb implements Delegatable<IndexDbDelegate> {
+	public delegate?: IndexDbDelegate;
+
 	#name: string;
 	#indexDbDatabase?: IDBDatabase;
-	public delegate?: IndexDbDelegate;
 
 	constructor(name = "goodstate-default") {
 		this.#name = name;

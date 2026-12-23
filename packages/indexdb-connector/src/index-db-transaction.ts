@@ -1,6 +1,7 @@
 /** One IndexedDB transaction whose outcome settles a single shared promise. */
 export class IndexDbTransaction {
 	public readonly completion: Promise<void>;
+
 	readonly #transaction: IDBTransaction;
 
 	constructor(database: IDBDatabase, storeNames: readonly string[], mode: IDBTransactionMode) {

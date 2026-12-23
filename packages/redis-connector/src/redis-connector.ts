@@ -17,6 +17,7 @@ export type { RedisClient, RedisSubscription, RedisSubscriptionEvents } from "./
  */
 export class RedisConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	readonly #redis: Redis;
 
 	constructor(client: RedisClient, key: string) {

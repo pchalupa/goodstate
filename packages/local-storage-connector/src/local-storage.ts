@@ -7,8 +7,9 @@ export interface LocalStorageDelegate {
 
 /** JSON entries stored under one name in `localStorage`. */
 export class LocalStorage implements Delegatable<LocalStorageDelegate> {
-	readonly #prefix: string;
 	public delegate?: LocalStorageDelegate;
+
+	readonly #prefix: string;
 
 	constructor(name = "goodstate-default") {
 		this.#prefix = `${name}:`;

@@ -10,6 +10,7 @@ import { LocalStorage } from "./local-storage";
  */
 export class LocalStorageConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	readonly #storage: LocalStorage;
 
 	constructor(name = "goodstate-default") {

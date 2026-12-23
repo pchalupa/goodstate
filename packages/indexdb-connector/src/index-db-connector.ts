@@ -10,6 +10,7 @@ import { IndexDb } from "./index-db";
  */
 export class IndexDbConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	readonly #indexDb: IndexDb;
 	#roots: readonly string[] = [];
 	#signal?: AbortSignal;

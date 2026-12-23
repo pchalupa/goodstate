@@ -7,10 +7,11 @@ export interface EventStreamDelegate {
 
 /** Forwards the listed named events of an `EventSource` and its final close. */
 export class EventStream implements Delegatable<EventStreamDelegate> {
+	public delegate?: EventStreamDelegate;
+
 	readonly #url: URL;
 	readonly #events: readonly string[];
 	#eventSource?: EventSource;
-	public delegate?: EventStreamDelegate;
 
 	constructor(url: URL, events: readonly string[]) {
 		this.#url = url;

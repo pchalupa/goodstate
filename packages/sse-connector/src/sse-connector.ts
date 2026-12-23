@@ -18,6 +18,7 @@ import { SseCodec, type SseFailure } from "./sse-codec";
  */
 export class SseConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	readonly #url: URL;
 	readonly #sessionUrl: URL;
 	readonly #codec = new SseCodec();
