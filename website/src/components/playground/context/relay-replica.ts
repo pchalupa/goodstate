@@ -8,9 +8,9 @@ import seed from "./seed.json?raw";
 
 /** The store replicas sync through, saved to `localStorage`. */
 export class RelayReplica {
-	private readonly storageName = "goodstate-playground";
+	readonly #storageName = "goodstate-playground";
 	public readonly store = new Store(schema);
-	public readonly storage = new SyncEngine(this.store, new LocalStorageConnector(this.storageName));
+	public readonly storage = new SyncEngine(this.store, new LocalStorageConnector(this.#storageName));
 
 	constructor() {
 		Backup.import(this.store, seed);
@@ -18,6 +18,6 @@ export class RelayReplica {
 
 	/** Removes what the relay saved to `localStorage`. */
 	public clearStorage(): void {
-		for (const name of Object.keys(schema.properties)) localStorage.removeItem(`${this.storageName}:${name}`);
+		for (const name of Object.keys(schema.properties)) localStorage.removeItem(`${this.#storageName}:${name}`);
 	}
 }

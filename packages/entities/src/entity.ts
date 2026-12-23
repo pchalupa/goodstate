@@ -29,19 +29,19 @@ export interface EntityDelegate {
  * JSON.stringify(local); // '{"title":"…"}'
  */
 export abstract class Entity<Value = unknown> implements Delegatable<EntityDelegate>, Encodable {
-	private id: string;
+	#key: string;
 	// TODO: This should not be concert on entities. Consider moving it to state.
-	private changes = 0;
+	#revision = 0;
 	public readonly kind: string;
 	public delegate?: EntityDelegate;
 
 	constructor(kind: string, key: string = ID.create()) {
 		this.kind = kind;
-		this.id = key;
+		this.#key = key;
 	}
 
 	public get key(): string {
-		return this.id;
+		return this.#key;
 	}
 
 	public abstract get current(): Value;
@@ -57,11 +57,11 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 
 	// TBD: this leans more towards Store/State concern.
 	public get revision(): number {
-		return this.changes;
+		return this.#revision;
 	}
 
 	protected didChange(child?: Entity): void {
-		this.changes++;
+		this.#revision++;
 		this.delegate?.entityDidChange(this, child);
 	}
 

@@ -14,11 +14,17 @@ import { JSON_SCHEMA_DIALECT, type JSONSchemaDocument, type JSONSchemaNode } fro
 export class ExportConverter {
 	/** Exports root properties as a JSON Schema 2020-12 document. */
 	public static export(properties: Record<string, Shape>): JSONSchemaDocument {
-		return { $schema: JSON_SCHEMA_DIALECT, type: "object", ...ExportConverter.exportProperties(properties) };
+		const document: JSONSchemaDocument = {
+			$schema: JSON_SCHEMA_DIALECT,
+			type: "object",
+			...ExportConverter.#exportProperties(properties),
+		};
+
+		return document;
 	}
 
 	/** Exports properties, all of them required. */
-	private static exportProperties(properties: Record<string, Shape>): {
+	static #exportProperties(properties: Record<string, Shape>): {
 		properties: Record<string, JSONSchemaNode>;
 		required: string[];
 	} {
@@ -27,7 +33,7 @@ export class ExportConverter {
 
 		for (const key in properties) {
 			const shape = properties[key];
-			const property = ExportConverter.exportShape(shape);
+			const property = ExportConverter.#exportShape(shape);
 
 			required.push(key);
 			nodes.set(key, property);
@@ -37,7 +43,7 @@ export class ExportConverter {
 	}
 
 	/** Writes a shape's node with its annotations. */
-	private static exportShape(shape: Shape): JSONSchemaNode {
+	static #exportShape(shape: Shape): JSONSchemaNode {
 		const annotations: Pick<Shape, "title" | "description"> = {};
 
 		if (isString(shape.title)) annotations.title = shape.title;
@@ -53,10 +59,12 @@ export class ExportConverter {
 		if (EnumerationShape.is(shape)) return { type: "string", ...annotations, enum: [...shape.literals] };
 
 		if (ObjectShape.is(shape)) {
-			return { type: "object", ...annotations, ...ExportConverter.exportProperties(shape.properties) };
+			return { type: "object", ...annotations, ...ExportConverter.#exportProperties(shape.properties) };
 		}
 
-		if (ArrayShape.is(shape)) return { type: "array", ...annotations, items: ExportConverter.exportShape(shape.items) };
+		if (ArrayShape.is(shape)) {
+			return { type: "array", ...annotations, items: ExportConverter.#exportShape(shape.items) };
+		}
 
 		throw new ShapeUnsupportedError(shape.type);
 	}
