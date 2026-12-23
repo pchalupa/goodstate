@@ -10,17 +10,17 @@ import { type EntriesMessage, isEntriesMessage } from "./entries-message";
  */
 export class BroadcastConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	private readonly name: string;
-	private channel?: BroadcastChannel;
+	readonly #name: string;
+	#channel?: BroadcastChannel;
 
 	constructor(name = "goodstate-default") {
-		this.name = name;
+		this.#name = name;
 	}
 
 	/** Joins the channel and delivers each entries message posted on it; there is no initial state. */
 	public async open(): Promise<void> {
-		this.channel = new BroadcastChannel(this.name);
-		this.channel.onmessage = (event: MessageEvent<unknown>) => {
+		this.#channel = new BroadcastChannel(this.#name);
+		this.#channel.onmessage = (event: MessageEvent<unknown>) => {
 			if (isEntriesMessage(event.data)) this.delegate?.connectorDidReceive(event.data.entries);
 		};
 	}
@@ -29,11 +29,11 @@ export class BroadcastConnector implements Connector {
 	public async send(entries: Entries): Promise<void> {
 		const message: EntriesMessage = { type: "entries", entries };
 
-		this.channel?.postMessage(message);
+		this.#channel?.postMessage(message);
 	}
 
 	public close(): void {
-		this.channel?.close();
-		this.channel = undefined;
+		this.#channel?.close();
+		this.#channel = undefined;
 	}
 }

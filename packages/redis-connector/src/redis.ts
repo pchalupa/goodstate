@@ -16,32 +16,32 @@ export interface RedisDelegate {
 /** Promise-based wrapper around one Redis hash and the pub/sub channel of the same name. */
 export class Redis implements Delegatable<RedisDelegate> {
 	public delegate?: RedisDelegate;
-	private readonly client: RedisClient;
-	private readonly key: string;
-	private subscription?: RedisSubscription;
+	readonly #client: RedisClient;
+	readonly #key: string;
+	#subscription?: RedisSubscription;
 
 	constructor(client: RedisClient, key: string) {
-		this.client = client;
-		this.key = key;
+		this.#client = client;
+		this.#key = key;
 	}
 
 	/** Resolves once Redis confirms the subscription, and reports a failure after that as a disconnect. */
 	public subscribe(signal: AbortSignal): Promise<void> {
 		return new Promise((resolve, reject) => {
-			const subscription = this.client.subscribe(this.key);
+			const subscription = this.#client.subscribe(this.#key);
 			let subscribed = false;
 
-			this.subscription = subscription;
+			this.#subscription = subscription;
 
 			subscription.on("subscribe", () => {
 				subscribed = true;
 				resolve();
 			});
 			subscription.on("message", ({ message }) => {
-				if (this.subscription === subscription) this.receive(message);
+				if (this.#subscription === subscription) this.#receive(message);
 			});
 			subscription.on("error", (error) => {
-				if (this.subscription !== subscription) return;
+				if (this.#subscription !== subscription) return;
 
 				if (subscribed) this.delegate?.redisDidDisconnect(error);
 				else reject(error);
@@ -52,18 +52,18 @@ export class Redis implements Delegatable<RedisDelegate> {
 
 	/** Reads the entry stored under each root from the flat `[field, value, ...]` reply of one `HGETALL`, leaving out roots with nothing stored. */
 	public async get(roots: readonly string[]): Promise<Record<string, unknown>> {
-		const reply = await this.client.hgetall(this.key);
+		const reply = await this.#client.hgetall(this.#key);
 		const entries: Record<string, unknown> = {};
 
 		if (reply === null) return entries;
 
-		if (!isArray(reply)) throw new RedisReplyError(this.key);
+		if (!isArray(reply)) throw new RedisReplyError(this.#key);
 
 		for (let index = 0; index < reply.length; index += 2) {
 			const field = reply[index];
 			const value = reply[index + 1];
 
-			if (typeof field !== "string" || typeof value !== "string") throw new RedisReplyError(this.key);
+			if (typeof field !== "string" || typeof value !== "string") throw new RedisReplyError(this.#key);
 
 			if (roots.includes(field)) entries[field] = JSON.parse(value);
 		}
@@ -77,25 +77,25 @@ export class Redis implements Delegatable<RedisDelegate> {
 
 		for (const [root, entry] of Object.entries(entries)) fields[root] = JSON.stringify(entry);
 
-		if (Object.keys(fields).length) await this.client.hset(this.key, fields);
+		if (Object.keys(fields).length) await this.#client.hset(this.#key, fields);
 	}
 
 	/** Publishes the entries as one JSON message on the channel. */
 	public async publish(entries: Entries): Promise<void> {
-		await this.client.publish(this.key, JSON.stringify(entries));
+		await this.#client.publish(this.#key, JSON.stringify(entries));
 	}
 
 	/** Unsubscribes and ignores whatever the subscription reports after that. */
 	public async close(): Promise<void> {
-		const subscription = this.subscription;
+		const subscription = this.#subscription;
 
-		this.subscription = undefined;
+		this.#subscription = undefined;
 
 		await subscription?.unsubscribe();
 	}
 
 	/** Reads a message that arrives as JSON, or already parsed when the client deserializes it. */
-	private receive(message: unknown): void {
+	#receive(message: unknown): void {
 		let entries = message;
 
 		if (typeof message === "string") {
@@ -109,6 +109,6 @@ export class Redis implements Delegatable<RedisDelegate> {
 		}
 
 		if (isPlainObject(entries)) this.delegate?.redisDidReceive(entries);
-		else this.delegate?.redisDidFailToRead(new RedisMessageError(this.key));
+		else this.delegate?.redisDidFailToRead(new RedisMessageError(this.#key));
 	}
 }

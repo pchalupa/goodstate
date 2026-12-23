@@ -17,12 +17,12 @@ export type { RedisClient, RedisSubscription, RedisSubscriptionEvents } from "./
  */
 export class RedisConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	private readonly redis: Redis;
+	readonly #redis: Redis;
 
 	constructor(client: RedisClient, key: string) {
-		this.redis = new Redis(client, key);
-		this.redis.delegate = {
-			redisDidReceive: (entries) => this.receive(entries),
+		this.#redis = new Redis(client, key);
+		this.#redis.delegate = {
+			redisDidReceive: (entries) => this.#receive(entries),
 			redisDidFailToRead: (error) => this.delegate?.connectorDidFail(error),
 			redisDidDisconnect: (error) => {
 				this.delegate?.connectorDidFail(error);
@@ -33,9 +33,9 @@ export class RedisConnector implements Connector {
 
 	/** Subscribes before it reads, so no write published while the stored state loads is missed. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
-		await this.redis.subscribe(signal);
+		await this.#redis.subscribe(signal);
 
-		const entries = await this.redis.get(roots);
+		const entries = await this.#redis.get(roots);
 
 		if (!signal.aborted) this.delegate?.connectorDidReceive(entries);
 	}
@@ -43,17 +43,17 @@ export class RedisConnector implements Connector {
 	/** Writes the provided roots in one `HSET` and publishes them to the other instances. */
 	public async send(entries: Entries): Promise<void> {
 		if (Object.keys(entries).length) {
-			await this.redis.set(entries);
-			await this.redis.publish(entries);
+			await this.#redis.set(entries);
+			await this.#redis.publish(entries);
 		}
 	}
 
 	public close(): void {
-		void this.redis.close().catch((error: unknown) => this.delegate?.connectorDidFail(error));
+		void this.#redis.close().catch((error: unknown) => this.delegate?.connectorDidFail(error));
 	}
 
 	/** Forwards published entries to the engine. */
-	private receive(entries: Record<string, unknown>): void {
+	#receive(entries: Record<string, unknown>): void {
 		this.delegate?.connectorDidReceive(entries);
 	}
 }

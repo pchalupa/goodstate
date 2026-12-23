@@ -16,22 +16,22 @@ export type { DurableObjectStorage } from "./durable-object-storage";
  */
 export class DurableObjectConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	private storage: DurableObjectStorage;
+	#storage: DurableObjectStorage;
 
 	constructor(storage: DurableObjectStorage) {
-		this.storage = storage;
+		this.#storage = storage;
 	}
 
 	/** Reads every stored root and hands them to the engine in one batch. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
-		const stored = await this.storage.get([...roots]);
+		const stored = await this.#storage.get([...roots]);
 
 		if (!signal.aborted) this.delegate?.connectorDidReceive(Object.fromEntries(stored));
 	}
 
 	/** Writes the provided roots in one `put`, each under its own key. */
 	public async send(entries: Entries): Promise<void> {
-		if (Object.keys(entries).length) await this.storage.put({ ...entries });
+		if (Object.keys(entries).length) await this.#storage.put({ ...entries });
 	}
 
 	public close(): void {}

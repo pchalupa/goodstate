@@ -13,18 +13,18 @@ export type Unsubscribe = () => void;
  * unsubscribe();
  */
 export class Observable<Arguments extends unknown[] = []> {
-	private observers = new Set<Observer<Arguments>>();
+	#observers = new Set<Observer<Arguments>>();
 
 	/** Every call adds a separate subscription, and aborting `signal` unsubscribes it */
 	public subscribe(observer: Observer<Arguments>, { signal }: { signal?: AbortSignal } = {}): Unsubscribe {
 		const subscription: Observer<Arguments> = (...args) => observer(...args);
 		const unsubscribe = () => {
 			signal?.removeEventListener("abort", unsubscribe);
-			this.observers.delete(subscription);
+			this.#observers.delete(subscription);
 		};
 
 		if (!signal?.aborted) {
-			this.observers.add(subscription);
+			this.#observers.add(subscription);
 			signal?.addEventListener("abort", unsubscribe, { once: true });
 		}
 
@@ -45,7 +45,7 @@ export class Observable<Arguments extends unknown[] = []> {
 	public notify(...args: Arguments): void {
 		const errors: unknown[] = [];
 
-		for (const observer of this.observers) {
+		for (const observer of this.#observers) {
 			try {
 				observer(...args);
 			} catch (error) {
