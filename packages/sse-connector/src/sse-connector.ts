@@ -2,6 +2,7 @@ import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engi
 
 import { SsePushError } from "./errors/sse-push-error";
 import { SseStreamError } from "./errors/sse-stream-error";
+import { SseSubscribeError } from "./errors/sse-subscribe-error";
 import { EventStream } from "./event-stream";
 import { SseCodec, type SseFailure } from "./sse-codec";
 
@@ -17,25 +18,25 @@ import { SseCodec, type SseFailure } from "./sse-codec";
  */
 export class SseConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	private readonly url: URL;
-	private readonly sessionUrl: URL;
-	private readonly codec = new SseCodec();
-	private stream?: EventStream;
-	private signal?: AbortSignal;
+	readonly #url: URL;
+	readonly #sessionUrl: URL;
+	readonly #codec = new SseCodec();
+	#stream?: EventStream;
+	#signal?: AbortSignal;
 
 	constructor(url: URL) {
-		this.url = url;
-		this.sessionUrl = new URL(url);
+		this.#url = url;
+		this.#sessionUrl = new URL(url);
 
-		this.sessionUrl.searchParams.set(SseCodec.queryParams.client, crypto.randomUUID());
+		this.#sessionUrl.searchParams.set(SseCodec.queryParams.client, crypto.randomUUID());
 	}
 
 	/** Opens the stream, resolves after the first `snapshot` and keeps `signal` for pushes, so closing aborts them. */
 	public async open(signal: AbortSignal): Promise<void> {
-		const stream = new EventStream(this.sessionUrl, ["snapshot", "entries", "failure"]);
+		const stream = new EventStream(this.#sessionUrl, ["snapshot", "entries", "failure"]);
 
-		this.signal = signal;
-		this.stream = stream;
+		this.#signal = signal;
+		this.#stream = stream;
 
 		await new Promise<void>((resolve, reject) => {
 			signal.addEventListener("abort", () => reject(signal.reason), { once: true });
@@ -43,10 +44,10 @@ export class SseConnector implements Connector {
 			stream.delegate = {
 				eventStreamDidReceive: (event, data) => {
 					try {
-						const message = this.codec.decode(event, data);
+						const message = this.#codec.decode(event, data);
 
 						if (message.kind === "failure") {
-							const failure = this.streamErrorOf(message.failure);
+							const failure = this.#streamErrorOf(message.failure);
 
 							if (failure.fatal) {
 								stream.close();
@@ -64,10 +65,10 @@ export class SseConnector implements Connector {
 							stream.delegate = {
 								eventStreamDidReceive: (nextEvent, nextData) => {
 									try {
-										const next = this.codec.decode(nextEvent, nextData);
+										const next = this.#codec.decode(nextEvent, nextData);
 
 										if (next.kind === "failure") {
-											const nextFailure = this.streamErrorOf(next.failure);
+											const nextFailure = this.#streamErrorOf(next.failure);
 
 											if (nextFailure.fatal) stream.close();
 
@@ -94,19 +95,19 @@ export class SseConnector implements Connector {
 						else this.delegate?.connectorDidFail(error);
 					}
 				},
-				eventStreamDidClose: () => reject(new Error(`Failed to subscribe to ${this.url}`)),
+				eventStreamDidClose: () => reject(new SseSubscribeError(this.#url)),
 			};
 			stream.open();
 		});
 	}
 
 	public close(): void {
-		this.stream?.close();
+		this.#stream?.close();
 	}
 
 	public async send(entries: Entries): Promise<void> {
-		const signal = this.signal;
-		const json = this.codec.encode({ kind: "entries", entries }).data;
+		const signal = this.#signal;
+		const json = this.#codec.encode({ kind: "entries", entries }).data;
 		const headers = new Headers({ "Content-Type": "application/json", Accept: "application/json" });
 		let body: ArrayBuffer | string = json;
 
@@ -115,22 +116,22 @@ export class SseConnector implements Connector {
 			headers.append("Content-Encoding", "gzip");
 		}
 
-		const response = await fetch(this.sessionUrl, { method: "POST", headers, body, signal });
+		const response = await fetch(this.#sessionUrl, { method: "POST", headers, body, signal });
 
 		if (!response.ok) {
 			let code: string | undefined;
 
 			try {
-				code = this.codec.decode("failure", await response.text()).failure.code;
+				code = this.#codec.decode("failure", await response.text()).failure.code;
 			} catch {
 				code = undefined;
 			}
 
-			throw new SsePushError(this.url, response.status, code);
+			throw new SsePushError(this.#url, response.status, code);
 		}
 	}
 
-	private streamErrorOf({ code, message, fatal }: SseFailure): SseStreamError {
-		return new SseStreamError(this.url, code, message, fatal);
+	#streamErrorOf({ code, message, fatal }: SseFailure): SseStreamError {
+		return new SseStreamError(this.#url, code, message, fatal);
 	}
 }
