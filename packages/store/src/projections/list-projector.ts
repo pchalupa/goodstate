@@ -9,28 +9,28 @@ import type { Trackers } from "./tracker/trackers";
 
 /** Projects array schemas from `RGA` entities */
 export class ListProjector implements Projector {
-	private item: Projector;
-	private cache: ProjectionCache;
+	#item: Projector;
+	#cache: ProjectionCache;
 
 	constructor(item: Projector, cache: ProjectionCache) {
-		this.item = item;
-		this.cache = cache;
+		this.#item = item;
+		this.#cache = cache;
 	}
 
 	public read(entity: Entity): unknown {
 		RGA.assert(entity);
 
-		return this.cache.ensure(entity, () => entity.current.map((row) => this.item.read(row)));
+		return this.#cache.ensure(entity, () => entity.current.map((row) => this.#item.read(row)));
 	}
 
 	public identify(value: object): Entity | undefined {
-		return this.cache.identify(value);
+		return this.#cache.identify(value);
 	}
 
 	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {
 		RGA.assert(entity);
 
-		return trackers.ensure(entity, () => new ListTracker(entity, parent, trackers, this.item));
+		return trackers.ensure(entity, () => new ListTracker(entity, parent, trackers, this.#item));
 	}
 
 	public defer(entity: Entity, trackers: Trackers): unknown {

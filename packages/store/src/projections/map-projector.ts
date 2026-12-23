@@ -9,21 +9,21 @@ import type { Trackers } from "./tracker/trackers";
 
 /** Projects object schemas from `GMap` entities, showing only the declared fields */
 export class MapProjector implements Projector {
-	private fields: ReadonlyMap<string, Projector>;
-	private cache: ProjectionCache;
+	#fields: ReadonlyMap<string, Projector>;
+	#cache: ProjectionCache;
 
 	constructor(fields: ReadonlyMap<string, Projector>, cache: ProjectionCache) {
-		this.fields = fields;
-		this.cache = cache;
+		this.#fields = fields;
+		this.#cache = cache;
 	}
 
 	public read(entity: Entity): unknown {
 		GMap.assert(entity);
 
-		return this.cache.ensure(entity, () => {
+		return this.#cache.ensure(entity, () => {
 			const value: Record<string, unknown> = {};
 
-			for (const [name, projector] of this.fields) {
+			for (const [name, projector] of this.#fields) {
 				const field = entity.get(name);
 
 				if (field) {
@@ -45,13 +45,13 @@ export class MapProjector implements Projector {
 	}
 
 	public identify(value: object): Entity | undefined {
-		return this.cache.identify(value);
+		return this.#cache.identify(value);
 	}
 
 	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {
 		GMap.assert(entity);
 
-		return trackers.ensure(entity, () => new MapTracker(entity, parent, trackers, this.fields));
+		return trackers.ensure(entity, () => new MapTracker(entity, parent, trackers, this.#fields));
 	}
 
 	public defer(entity: Entity, trackers: Trackers): unknown {

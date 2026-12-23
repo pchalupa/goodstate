@@ -10,17 +10,17 @@ import { IndexDb } from "./index-db";
  */
 export class IndexDbConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	private readonly indexDb: IndexDb;
-	private roots: readonly string[] = [];
-	private signal?: AbortSignal;
-	private reopening?: Promise<void>;
+	readonly #indexDb: IndexDb;
+	#roots: readonly string[] = [];
+	#signal?: AbortSignal;
+	#reopening?: Promise<void>;
 
 	constructor(name = "goodstate-default") {
-		this.indexDb = new IndexDb(name);
-		this.indexDb.delegate = {
+		this.#indexDb = new IndexDb(name);
+		this.#indexDb.delegate = {
 			indexDbDidChangeVersion: () => {
-				this.reopening = this.reopen().finally(() => {
-					this.reopening = undefined;
+				this.#reopening = this.#reopen().finally(() => {
+					this.#reopening = undefined;
 				});
 			},
 			indexDbDidDelete: () => this.delegate?.connectorDidClose(),
@@ -29,44 +29,44 @@ export class IndexDbConnector implements Connector {
 
 	/** Creates a store for every missing root, then hands every stored entry to `connectorDidReceive` in one batch. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
-		this.roots = roots;
-		this.signal = signal;
+		this.#roots = roots;
+		this.#signal = signal;
 
-		const entries = await this.load();
+		const entries = await this.#load();
 
-		if (signal.aborted) this.indexDb.close();
+		if (signal.aborted) this.#indexDb.close();
 		else this.delegate?.connectorDidReceive(entries);
 	}
 
 	/** Writes the batch in one transaction, after a reopen in progress. */
 	public async send(entries: Entries): Promise<void> {
-		if (this.reopening) await this.reopening;
+		if (this.#reopening) await this.#reopening;
 
-		await this.indexDb.set(entries);
+		await this.#indexDb.set(entries);
 	}
 
 	public close(): void {
-		this.indexDb.close();
+		this.#indexDb.close();
 	}
 
 	/** Opens the database at its current version and reads every root. */
-	private async load(): Promise<Record<string, unknown>> {
-		await this.indexDb.init(this.roots);
+	async #load(): Promise<Record<string, unknown>> {
+		await this.#indexDb.init(this.#roots);
 
-		return this.indexDb.get(this.roots);
+		return this.#indexDb.get(this.#roots);
 	}
 
 	/** Reloads after another connection changed the database version, or gives up when that fails. */
-	private async reopen(): Promise<void> {
-		const signal = this.signal;
+	async #reopen(): Promise<void> {
+		const signal = this.#signal;
 
 		if (!signal || signal.aborted) return;
 
 		try {
-			const entries = await this.load();
+			const entries = await this.#load();
 
 			if (signal.aborted) {
-				this.indexDb.close();
+				this.#indexDb.close();
 			} else {
 				this.delegate?.connectorDidReceive(entries);
 				this.delegate?.connectorDidReconnect();

@@ -18,8 +18,8 @@ export interface BackupStore {
 
 /** Exports a store to self-describing JSON and imports such JSON back by merging it. */
 export class Backup {
-	private static formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
-	private static producer = { name: packageJson.name, version: packageJson.version };
+	static #formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
+	static #producer = { name: packageJson.name, version: packageJson.version };
 
 	/** Returns the store as backup JSON. */
 	public static export(store: Pick<BackupStore, "schema" | "encode">): string {
@@ -27,8 +27,8 @@ export class Backup {
 		const schema = store.schema.toJSONSchema();
 		const content = store.encode().data;
 		const file = {
-			$schema: Backup.formatUrl,
-			producer: Backup.producer,
+			$schema: Backup.#formatUrl,
+			producer: Backup.#producer,
 			produced,
 			schema,
 			content,
@@ -42,13 +42,13 @@ export class Backup {
 		try {
 			const file: unknown = JSON.parse(json);
 
-			if (!isPlainObject(file) || file.$schema !== Backup.formatUrl || !isPlainObject(file.content)) {
+			if (!isPlainObject(file) || file.$schema !== Backup.#formatUrl || !isPlainObject(file.content)) {
 				throw new BackupMalformedError();
 			}
 
 			const remote = Schema.fromJSONSchema(file.schema);
 
-			Backup.assertCompatible(store.schema, remote);
+			Backup.#assertCompatible(store.schema, remote);
 
 			store.merge(file.content);
 		} catch (error) {
@@ -59,7 +59,7 @@ export class Backup {
 	}
 
 	/** Throws when the local schema can't hold every value of the remote schema. */
-	private static assertCompatible(local: Pick<Schema, "properties">, remote: Pick<Schema, "properties">): void {
+	static #assertCompatible(local: Pick<Schema, "properties">, remote: Pick<Schema, "properties">): void {
 		for (const key in remote.properties) {
 			if (!Object.hasOwn(local.properties, key)) throw new BackupSchemaMismatchError();
 
@@ -72,7 +72,7 @@ export class Backup {
 			}
 
 			if (ObjectShape.is(localShape) && ObjectShape.is(remoteShape)) {
-				Backup.assertCompatible(localShape, remoteShape);
+				Backup.#assertCompatible(localShape, remoteShape);
 			} else if (EnumerationShape.is(localShape) && EnumerationShape.is(remoteShape)) {
 				const localLiterals = localShape.literals;
 

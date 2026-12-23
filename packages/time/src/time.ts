@@ -10,29 +10,29 @@ const TIMESTAMP_PATTERN =
 /** Represents time using a Hybrid Logical Clock (HLC) model */
 export class Time extends GlobalTime {
 	/** Physical time in milliseconds */
-	private readonly time: number;
+	readonly #time: number;
 	/** Logical time */
-	private readonly counter: number;
+	readonly #counter: number;
 	/** Identity of the replica that minted this time */
-	private readonly replicaId: string;
-	private readonly cachedTimeString = new InvalidatableCache<string>();
+	readonly #replicaId: string;
+	readonly #cachedTimeString = new InvalidatableCache<string>();
 
 	constructor(time: number, counter: number, replicaId: string = GlobalTime.replicaId.ensure()) {
 		super();
 
-		this.time = time;
-		this.counter = counter;
-		this.replicaId = replicaId;
+		this.#time = time;
+		this.#counter = counter;
+		this.#replicaId = replicaId;
 	}
 
 	/** Returns the physical time in milliseconds */
 	public getTime(): number {
-		return this.time;
+		return this.#time;
 	}
 
 	/** Returns the logical time */
 	public getCounter(): number {
-		return this.counter;
+		return this.#counter;
 	}
 
 	/**
@@ -40,11 +40,11 @@ export class Time extends GlobalTime {
 	 * @example '2024-11-10T12:39:10.776Z+00002+9f1d0b07-7a3c-4d1e-9f52-6c2a4e8b1d30'
 	 */
 	public override toString(): string {
-		return this.cachedTimeString.ensure(() => {
-			const time = GlobalTime.toISOString(this.time);
-			const counter = this.counter.toString(16).padStart(COUNTER_DIGITS, "0");
+		return this.#cachedTimeString.ensure(() => {
+			const time = GlobalTime.toISOString(this.#time);
+			const counter = this.#counter.toString(16).padStart(COUNTER_DIGITS, "0");
 
-			return `${time}${TIMESTAMP_DELIMITER}${counter}${TIMESTAMP_DELIMITER}${this.replicaId}`;
+			return `${time}${TIMESTAMP_DELIMITER}${counter}${TIMESTAMP_DELIMITER}${this.#replicaId}`;
 		});
 	}
 
@@ -55,13 +55,13 @@ export class Time extends GlobalTime {
 	 * events.sort((left, right) => left.time.compare(right.time));
 	 */
 	public compare(other: Time): number {
-		if (this.time !== other.time) return this.time - other.time;
+		if (this.#time !== other.#time) return this.#time - other.#time;
 
-		if (this.counter !== other.counter) return this.counter - other.counter;
+		if (this.#counter !== other.#counter) return this.#counter - other.#counter;
 
-		if (this.replicaId === other.replicaId) return 0;
+		if (this.#replicaId === other.#replicaId) return 0;
 
-		return this.replicaId < other.replicaId ? -1 : 1;
+		return this.#replicaId < other.#replicaId ? -1 : 1;
 	}
 
 	/** Returns true if this time is after another time */
@@ -110,7 +110,7 @@ export class Time extends GlobalTime {
 
 		const parsed = new Time(time, counter, replicaId);
 
-		parsed.cachedTimeString.ensure(() => timestamp);
+		parsed.#cachedTimeString.ensure(() => timestamp);
 
 		return parsed;
 	}

@@ -30,18 +30,18 @@ type ReadonlyData<Value> = {
  * store.query((state) => state.tags.length); // 1
  */
 export class Store<StateSchema extends Schema = Schema> {
-	private codec = new Codec();
-	private changes = new Observable<[Readonly<Record<string, Encoded>>]>();
-	private reconciler: MapReconciler;
-	private projector: MapProjector;
-	private root: GMap<Record<string, Entity>>;
+	#codec = new Codec();
+	#changes = new Observable<[Readonly<Record<string, Encoded>>]>();
+	#reconciler: MapReconciler;
+	#projector: MapProjector;
+	#root: GMap<Record<string, Entity>>;
 	public readonly schema: StateSchema;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;
-		this.reconciler = createReconciler(schema);
-		this.projector = createProjector(schema);
-		this.root = this.reconciler.create(undefined, "state", Time.epoch());
+		this.#reconciler = createReconciler(schema);
+		this.#projector = createProjector(schema);
+		this.#root = this.#reconciler.create(undefined, "state", Time.epoch());
 	}
 
 	/**
@@ -54,7 +54,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	public query<Result>(selector: (state: ReadonlyData<Infer<StateSchema>>) => Result): Result {
 		// TODO: Avoid type cast
 		// oxlint-disable-next-line typescript/consistent-type-assertions
-		const state = this.projector.read(this.root) as ReadonlyData<Infer<StateSchema>>;
+		const state = this.#projector.read(this.#root) as ReadonlyData<Infer<StateSchema>>;
 
 		return selector(state);
 	}
@@ -68,13 +68,13 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * });
 	 */
 	public mutate(recipe: (draft: Infer<StateSchema>) => void): void {
-		const draft = new Draft(this.root, this.projector);
+		const draft = new Draft(this.#root, this.#projector);
 
 		// oxlint-disable-next-line typescript/consistent-type-assertions todo: fix this type casting
 		recipe(draft.value as Infer<StateSchema>);
 
-		this.commit(() =>
-			this.reconciler.reconcile(this.root, draft.value, {
+		this.#commit(() =>
+			this.#reconciler.reconcile(this.#root, draft.value, {
 				inspect: (value) => draft.inspect(value),
 				fill: (entity) => draft.fill(entity),
 				identify: (value) => draft.identify(value),
@@ -90,7 +90,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * for (const [name, entry] of Object.entries(store.encode().data)) localStorage.setItem(name, JSON.stringify(entry));
 	 */
 	public encode(): Encoded<Record<string, Encoded>> {
-		return this.root.encode();
+		return this.#root.encode();
 	}
 
 	/**
@@ -107,13 +107,13 @@ export class Store<StateSchema extends Schema = Schema> {
 		const remotes = new Map<string, Entity>();
 
 		for (const [name, value] of Object.entries(entries)) {
-			if (this.reconciler.get(name)) remotes.set(name, this.codec.decode(value));
+			if (this.#reconciler.get(name)) remotes.set(name, this.#codec.decode(value));
 		}
 
-		this.commit(() => {
+		this.#commit(() => {
 			for (const [name, remote] of remotes) {
-				const entity = this.root.get(name);
-				const conformed = this.reconciler.get(name)?.conform(remote);
+				const entity = this.#root.get(name);
+				const conformed = this.#reconciler.get(name)?.conform(remote);
 
 				if (entity && conformed && remote.key === entity.key) {
 					entity.merge(conformed);
@@ -132,13 +132,13 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * });
 	 */
 	public onChange(listener: (changes: Readonly<Record<string, Encoded>>) => void): Unsubscribe {
-		return this.changes.subscribe(listener);
+		return this.#changes.subscribe(listener);
 	}
 
-	private commit(work: () => void): void {
+	#commit(work: () => void): void {
 		const changed = new Set<Entity>();
 
-		this.root.delegate = {
+		this.#root.delegate = {
 			entityDidChange: (_entity, child) => {
 				if (child) changed.add(child);
 			},
@@ -147,7 +147,7 @@ export class Store<StateSchema extends Schema = Schema> {
 		try {
 			work();
 		} finally {
-			this.root.delegate = undefined;
+			this.#root.delegate = undefined;
 
 			if (changed.size > 0) {
 				const changes: Record<string, Encoded> = {};
@@ -158,11 +158,11 @@ export class Store<StateSchema extends Schema = Schema> {
 
 					Object.defineProperty(changes, entity.key, {
 						enumerable: true,
-						get: () => (encoded ??= this.codec.encode(entity)),
+						get: () => (encoded ??= this.#codec.encode(entity)),
 					});
 				}
 
-				this.changes.notify(changes);
+				this.#changes.notify(changes);
 			}
 		}
 	}

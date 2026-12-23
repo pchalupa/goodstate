@@ -17,7 +17,7 @@ export interface Env {
 
 /** Durable Object that holds the store in memory, persists it in its storage and serves it at `/sync`. */
 export class StoreObject extends DurableObject<Env> {
-	private readonly server: Hono;
+	readonly #server: Hono;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -27,7 +27,7 @@ export class StoreObject extends DurableObject<Env> {
 
 		sync.onError((error) => console.error("Durable Object storage failed", error));
 
-		this.server = createServer(store, {
+		this.#server = createServer(store, {
 			flush: () => sync.flush(),
 			ready: () => {
 				sync.connect();
@@ -39,7 +39,7 @@ export class StoreObject extends DurableObject<Env> {
 	}
 
 	public override async fetch(request: Request): Promise<Response> {
-		return this.server.fetch(request);
+		return this.#server.fetch(request);
 	}
 }
 
