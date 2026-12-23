@@ -6,14 +6,14 @@ import type { Reconciler } from "./reconciler";
 
 /** Reconciles scalar schemas into `LWWRegister` entities */
 export class RegisterReconciler implements Reconciler {
-	private defaultValue: unknown;
+	#defaultValue: unknown;
 
 	constructor(defaultValue: unknown) {
-		this.defaultValue = defaultValue;
+		this.#defaultValue = defaultValue;
 	}
 
 	public create(value: unknown, key: string, timestamp?: Time): LWWRegister<unknown> {
-		return new LWWRegister(value ?? this.defaultValue, key, timestamp);
+		return new LWWRegister(value ?? this.#defaultValue, key, timestamp);
 	}
 
 	/** Writes only when the value differs by `Object.is`, so unchanged values keep their timestamp */

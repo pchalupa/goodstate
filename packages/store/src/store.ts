@@ -30,12 +30,13 @@ type ReadonlyData<Value> = {
  * store.query((state) => state.tags.length); // 1
  */
 export class Store<StateSchema extends Schema = Schema> {
+	public readonly schema: StateSchema;
+
 	#codec = new Codec();
 	#changes = new Observable<[Readonly<Record<string, Encoded>>]>();
 	#reconciler: MapReconciler;
 	#projector: MapProjector;
 	#root: GMap<Record<string, Entity>>;
-	public readonly schema: StateSchema;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;
