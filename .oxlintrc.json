@@ -1,7 +1,7 @@
 {
 	"$schema": "./node_modules/oxlint/configuration_schema.json",
 	"plugins": ["typescript", "unicorn", "oxc", "import", "react", "promise", "vitest", "jsdoc"],
-	"jsPlugins": ["@stylistic/eslint-plugin"],
+	"jsPlugins": ["@stylistic/eslint-plugin", { "name": "eslint-js", "specifier": "oxlint-plugin-eslint" }],
 	"categories": {
 		"correctness": "error",
 		"suspicious": "error",
@@ -39,6 +39,17 @@
 		"typescript/explicit-member-accessibility": [
 			"error",
 			{ "accessibility": "explicit", "overrides": { "constructors": "no-public" } }
+		],
+		"eslint-js/no-restricted-syntax": [
+			"error",
+			{
+				"selector": "[accessibility='private']:not(MethodDefinition[kind='constructor'])",
+				"message": "Use a `#private` member instead of the `private` modifier."
+			},
+			{
+				"selector": "MethodDefinition[static=true] MemberExpression[object.type='ThisExpression'][property.type='PrivateIdentifier']",
+				"message": "Reach static `#private` members through the class name, because `this.#member` throws when a subclass calls the method."
+			}
 		],
 
 		"react/react-in-jsx-scope": "off",
