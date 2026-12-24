@@ -6,12 +6,13 @@
 	"license": "MIT",
 	"type": "module",
 	"exports": {
-		".": "./src/oxlint-config.json",
-		"./jsdoc": "./src/jsdoc.json",
-		"./react": "./src/react.json",
-		"./style": "./src/style.json",
-		"./typescript": "./src/typescript.json",
-		"./vitest": "./src/vitest.json"
+		".": "./src/index.ts",
+		"./jsdoc": "./src/jsdoc.ts",
+		"./plugin": "./src/plugin/plugin.ts",
+		"./react": "./src/react.ts",
+		"./style": "./src/style.ts",
+		"./typescript": "./src/typescript.ts",
+		"./vitest": "./src/vitest.ts"
 	},
 	"scripts": {
 		"ts:check": "tsc --noEmit",
