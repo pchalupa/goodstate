@@ -10,6 +10,7 @@ import { type EntriesMessage, isEntriesMessage } from "./entries-message";
  */
 export class BroadcastConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	readonly #name: string;
 	#channel?: BroadcastChannel;
 

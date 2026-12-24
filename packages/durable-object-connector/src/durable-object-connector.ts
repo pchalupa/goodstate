@@ -16,6 +16,7 @@ export type { DurableObjectStorage } from "./durable-object-storage";
  */
 export class DurableObjectConnector implements Connector {
 	public delegate?: ConnectorDelegate;
+
 	#storage: DurableObjectStorage;
 
 	constructor(storage: DurableObjectStorage) {

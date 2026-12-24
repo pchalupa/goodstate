@@ -29,11 +29,12 @@ export interface EntityDelegate {
  * JSON.stringify(local); // '{"title":"…"}'
  */
 export abstract class Entity<Value = unknown> implements Delegatable<EntityDelegate>, Encodable {
+	public readonly kind: string;
+	public delegate?: EntityDelegate;
+
 	#key: string;
 	// TODO: This should not be concert on entities. Consider moving it to state.
 	#revision = 0;
-	public readonly kind: string;
-	public delegate?: EntityDelegate;
 
 	constructor(kind: string, key: string = ID.create()) {
 		this.kind = kind;

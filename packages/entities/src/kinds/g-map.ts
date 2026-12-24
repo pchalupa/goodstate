@@ -15,7 +15,7 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * user.get("name")?.set(() => "Ada Lovelace");
  */
 export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
-	private fields: Fields;
+	#fields: Fields;
 
 	constructor(fields: Fields, key?: string) {
 		super("GMap", key);
@@ -23,7 +23,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 		const copy = { ...fields };
 
 		Object.freeze(copy);
-		this.fields = copy;
+		this.#fields = copy;
 
 		for (const name in copy) {
 			copy[name].delegate = this;
@@ -40,7 +40,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 	/** Fields by name, as a frozen object. */
 	public get current(): Fields {
-		return this.fields;
+		return this.#fields;
 	}
 
 	public set current(fields: Fields) {
@@ -52,27 +52,27 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 			fields[key].delegate = this;
 		}
 
-		const next = { ...this.fields, ...fields };
+		const next = { ...this.#fields, ...fields };
 
 		Object.freeze(next);
-		this.fields = next;
+		this.#fields = next;
 		this.didChange();
 	}
 
 	public get(name: string): Entity | undefined {
-		if (Object.hasOwn(this.fields, name)) return this.fields[name];
+		if (Object.hasOwn(this.#fields, name)) return this.#fields[name];
 	}
 
 	/** Merges fields by name and adopts the fields only `remote` has. */
 	public merge(remote: GMap<Fields>): this {
 		let next: Fields | undefined;
 
-		for (const name in remote.fields) {
-			const remoteField = remote.fields[name];
+		for (const name in remote.#fields) {
+			const remoteField = remote.#fields[name];
 			const localField = this.get(name);
 
 			if (!localField) {
-				if (!next) next = { ...this.fields };
+				if (!next) next = { ...this.#fields };
 
 				remoteField.delegate = this;
 
@@ -89,7 +89,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 		if (next) {
 			Object.freeze(next);
-			this.fields = next;
+			this.#fields = next;
 			this.didChange();
 		}
 
@@ -100,8 +100,8 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	public derive(transform: (field: Entity, name: string) => Entity | undefined): GMap<Record<string, Entity>> {
 		const fields: Record<string, Entity> = {};
 
-		for (const name in this.fields) {
-			const field = transform(this.fields[name], name);
+		for (const name in this.#fields) {
+			const field = transform(this.#fields[name], name);
 
 			if (field) {
 				Object.defineProperty(fields, name, { value: field, enumerable: true, writable: true, configurable: true });
@@ -114,9 +114,9 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
 		const data: Record<string, Encoded> = {};
 
-		for (const key in this.fields) {
+		for (const key in this.#fields) {
 			Object.defineProperty(data, key, {
-				value: this.fields[key].encode(),
+				value: this.#fields[key].encode(),
 				enumerable: true,
 				writable: true,
 				configurable: true,
@@ -127,7 +127,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	}
 
 	public static decode(encoded: Encoded, decoder: Decoder): GMap<Record<string, Entity>> {
-		GMap.assertEncoded(encoded);
+		GMap.#assertEncoded(encoded);
 
 		const fields: Record<string, Entity> = {};
 
@@ -153,7 +153,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 		if (!GMap.is(entity)) throw new EntityMismatchError("GMap");
 	}
 
-	private static assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
+	static #assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
 		const { data } = encoded;
 
 		if (!isObject(data) || isArray(data)) {
