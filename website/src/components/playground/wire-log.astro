@@ -22,29 +22,29 @@
 
 	/** Shows what happens on the links, newest line first. */
 	class WireLog extends ContextElement {
-		private readonly capacity = 60;
+		static readonly #capacity = 60;
 
 		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
 			const subscriptions = [
 				context.relayReplica.storage.onStateChange((state) =>
-					this.write(stateGlyphs[state], `Relay storage ${state}`, state),
+					this.#write(stateGlyphs[state], `Relay storage ${state}`, state),
 				),
 				context.relayReplica.storage.onError((error) =>
-					this.write("×", `Relay storage: ${error instanceof Error ? error.message : String(error)}`, "error"),
+					this.#write("×", `Relay storage: ${error instanceof Error ? error.message : String(error)}`, "error"),
 				),
 			];
 
 			for (const replica of Object.values(context.playgroundReplicas)) {
 				subscriptions.push(
-					replica.engine.onStateChange((state) => this.write(stateGlyphs[state], `${replica.name} ${state}`, state)),
+					replica.engine.onStateChange((state) => this.#write(stateGlyphs[state], `${replica.name} ${state}`, state)),
 					replica.engine.onError((error) =>
-						this.write("×", `${replica.name}: ${error instanceof Error ? error.message : String(error)}`, "error"),
+						this.#write("×", `${replica.name}: ${error instanceof Error ? error.message : String(error)}`, "error"),
 					),
 					replica.engine.connector.traffic.subscribe((direction, entries) => {
 						if (direction === "sent") {
-							this.write("→", `${replica.name} sent ${Object.keys(entries).join(", ")}`, "traffic");
+							this.#write("→", `${replica.name} sent ${Object.keys(entries).join(", ")}`, "traffic");
 						} else {
-							this.write("←", `${replica.name} received ${Object.keys(entries).join(", ")}`, "traffic");
+							this.#write("←", `${replica.name} received ${Object.keys(entries).join(", ")}`, "traffic");
 						}
 					}),
 				);
@@ -55,7 +55,7 @@
 		}
 
 		/** Adds a line to the top of the log and drops the oldest past capacity. */
-		private write(glyph: string, text: string, tone: Tone): void {
+		#write(glyph: string, text: string, tone: Tone): void {
 			const list = queryElement(this, "[data-lines]", HTMLOListElement);
 			const line = cloneTemplate(queryElement(this, "[data-line]", HTMLTemplateElement), HTMLLIElement);
 
@@ -67,7 +67,7 @@
 			queryElement(line, ".text", HTMLSpanElement).textContent = text;
 			list.prepend(line);
 
-			while (list.children.length > this.capacity) list.lastElementChild?.remove();
+			while (list.children.length > WireLog.#capacity) list.lastElementChild?.remove();
 
 			list.scrollTop = 0;
 		}
