@@ -1,7 +1,8 @@
-{
-	"$schema": "../node_modules/oxlint/configuration_schema.json",
-	"plugins": ["jsdoc"],
-	"rules": {
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+	plugins: ["jsdoc"],
+	rules: {
 		"jsdoc/check-access": "error",
 		"jsdoc/check-property-names": "error",
 		"jsdoc/check-tag-names": "error",
@@ -10,6 +11,6 @@
 		"jsdoc/no-defaults": "error",
 		"jsdoc/require-param-description": "error",
 		"jsdoc/require-param-name": "error",
-		"jsdoc/require-returns-description": "error"
-	}
-}
+		"jsdoc/require-returns-description": "error",
+	},
+});
