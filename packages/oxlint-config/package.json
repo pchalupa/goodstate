@@ -1,0 +1,33 @@
+{
+	"name": "@goodstate/oxlint-config",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Shared Oxlint configuration for the Goodstate repository",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/oxlint-config.json",
+		"./jsdoc": "./src/jsdoc.json",
+		"./react": "./src/react.json",
+		"./style": "./src/style.json",
+		"./typescript": "./src/typescript.json",
+		"./vitest": "./src/vitest.json"
+	},
+	"scripts": {
+		"ts:check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@oxlint/plugins": "^1.98.0",
+		"@stylistic/eslint-plugin": "^6.1.0",
+		"eslint-plugin-perfectionist": "^5.14.0",
+		"oxlint": "^1.98.0"
+	},
+	"devDependencies": {
+		"@goodstate/typescript-config": "workspace:^",
+		"@types/node": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}

@@ -1,6 +1,6 @@
 # Repository Guide
 
-- `packages/*` are public `@goodstate/*` libraries, except the private `@goodstate/build-config`, `@goodstate/test-config` and `@goodstate/typescript-config`; `examples/*` are private examples.
+- `packages/*` are public `@goodstate/*` libraries, except the private `@goodstate/build-config`, `@goodstate/oxlint-config`, `@goodstate/test-config` and `@goodstate/typescript-config`; `examples/*` are private examples.
 - Library `exports` are generated: edit the entries in a package's `tsdown.config.ts`, then run `pnpm build` to rewrite `exports` and `publishConfig.exports`.
 - In the workspace, library `exports` resolve to `src/*.ts`, so everything runs on source without a build. Only `pnpm pack` and `pnpm publish` swap in `publishConfig.exports` from `dist`, so publish through pnpm (`changeset publish` uses it) and never `npm publish`.
 - Do not use TypeScript type casts (`as Type` or `<Type>value`); narrow or model the type correctly instead.

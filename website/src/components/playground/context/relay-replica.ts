@@ -8,8 +8,10 @@ import seed from "./seed.json?raw";
 
 /** The store replicas sync through, saved to `localStorage`. */
 export class RelayReplica {
-	readonly #storageName = "goodstate-playground";
 	public readonly store = new Store(schema);
+
+	readonly #storageName = "goodstate-playground";
+
 	public readonly storage = new SyncEngine(this.store, new LocalStorageConnector(this.#storageName));
 
 	constructor() {

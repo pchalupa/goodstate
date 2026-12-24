@@ -15,13 +15,15 @@ const schema = new Schema({ tickets: array(object({ title: string() })), languag
 /** Delivers its initial state on open and records every batch it sends. */
 class MemoryConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	public readonly open = vi.fn<Connector["open"]>(async () => this.deliver(this.initial));
+
+	readonly #initial: Entries;
+
+	public readonly open = vi.fn<Connector["open"]>(async () => this.deliver(this.#initial));
 	public readonly send = vi.fn<Connector["send"]>(async () => {});
 	public readonly close = vi.fn<Connector["close"]>();
-	private readonly initial: Entries;
 
 	constructor(initial: Entries = {}) {
-		this.initial = initial;
+		this.#initial = initial;
 	}
 
 	public deliver(entries: Entries): void {
