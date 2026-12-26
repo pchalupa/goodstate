@@ -14,16 +14,20 @@ export const noStaticPrivateThroughThis: Rule = defineRule({
 		return {
 			MemberExpression(node) {
 				if (node.object.type === "ThisExpression" && node.property.type === "PrivateIdentifier") {
+					let child: ESTree.Node = node;
 					let current: ESTree.Node | null = node.parent;
 
 					while (
 						current !== null &&
 						current.type !== "FunctionExpression" &&
 						current.type !== "FunctionDeclaration" &&
-						current.type !== "PropertyDefinition" &&
-						current.type !== "AccessorProperty" &&
-						current.type !== "StaticBlock"
+						current.type !== "StaticBlock" &&
+						!(
+							(current.type === "PropertyDefinition" || current.type === "AccessorProperty") &&
+							!(current.computed && current.key === child)
+						)
 					) {
+						child = current;
 						current = current.parent;
 					}
 

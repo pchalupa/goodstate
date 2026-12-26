@@ -1,18 +1,18 @@
 ---
-"@goodstate/backup": patch
-"@goodstate/broadcast-connector": patch
-"@goodstate/cache": patch
-"@goodstate/durable-object-connector": patch
-"@goodstate/entities": patch
-"@goodstate/indexdb-connector": patch
-"@goodstate/local-storage-connector": patch
-"@goodstate/observable": patch
-"@goodstate/redis-connector": patch
-"@goodstate/schema": patch
-"@goodstate/sse-connector": patch
-"@goodstate/store": patch
-"@goodstate/sync-engine": patch
-"@goodstate/time": patch
+"@goodstate/backup": major
+"@goodstate/broadcast-connector": major
+"@goodstate/cache": major
+"@goodstate/durable-object-connector": major
+"@goodstate/entities": major
+"@goodstate/indexdb-connector": major
+"@goodstate/local-storage-connector": major
+"@goodstate/observable": major
+"@goodstate/redis-connector": major
+"@goodstate/schema": major
+"@goodstate/sse-connector": major
+"@goodstate/store": major
+"@goodstate/sync-engine": major
+"@goodstate/time": major
 ---
 
 Private class members are now JavaScript `#private` fields, so internal state is no longer reachable through bracket access such as `store["root"]`, and it no longer shows up in `Object.keys` or spreads of class instances.

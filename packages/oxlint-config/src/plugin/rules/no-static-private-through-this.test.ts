@@ -7,6 +7,7 @@ ruleTester.run("no-static-private-through-this", noStaticPrivateThroughThis, {
 		"class Registry { #items = []; add(item) { this.#items.push(item); } }",
 		"class Registry { static #items = []; static #copy = this.#items; }",
 		"class Registry { static #items = []; static { this.#items.push(1); } }",
+		'class Registry { static #key = "item"; static make() { return class { [Registry.#key] = 1; }; } }',
 		"class Registry { static #items = []; static add() { return function () { return this.#items; }; } }",
 	],
 	invalid: [
@@ -16,6 +17,14 @@ ruleTester.run("no-static-private-through-this", noStaticPrivateThroughThis, {
 		},
 		{
 			code: "class Registry { static #items = []; static get size() { return this.#items.length; } }",
+			errors: [{ messageId: "noStaticPrivateThroughThis" }],
+		},
+		{
+			code: 'class Registry { static #key = "item"; static make() { return class { [this.#key] = 1; }; } }',
+			errors: [{ messageId: "noStaticPrivateThroughThis" }],
+		},
+		{
+			code: 'class Registry { static #key = "item"; static make() { return class { accessor [this.#key] = 1; }; } }',
 			errors: [{ messageId: "noStaticPrivateThroughThis" }],
 		},
 		{

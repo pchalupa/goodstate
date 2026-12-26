@@ -247,7 +247,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		});
 		const items = [];
 
-		for (const item in data) items.push(decoder.decode(item));
+		for (const item of data) items.push(decoder.decode(item));
 
 		const list = new RGA<Entity>([], encoded.key);
 

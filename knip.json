@@ -6,6 +6,9 @@
 		},
 		"packages/build-config": {
 			"ignoreDependencies": ["babel-plugin-react-compiler"]
+		},
+		"packages/oxlint-config": {
+			"ignoreDependencies": ["@stylistic/eslint-plugin", "eslint-plugin-perfectionist"]
 		}
 	}
 }
