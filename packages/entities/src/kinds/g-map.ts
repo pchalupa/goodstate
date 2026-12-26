@@ -127,15 +127,17 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	}
 
 	public static decode(encoded: Encoded, decoder: Decoder): GMap<Record<string, Entity>> {
-		GMap.#assertEncoded(encoded);
+		const { data } = encoded;
+
+		if (!isObject(data) || isArray(data)) {
+			throw new EncodedEntityMalformedError("GMap");
+		}
 
 		const fields: Record<string, Entity> = {};
 
-		for (const key in encoded.data) {
-			const value = encoded.data[key];
-
+		for (const key in data) {
 			Object.defineProperty(fields, key, {
-				value: decoder.decode(value),
+				value: decoder.decode(data[key]),
 				enumerable: true,
 				writable: true,
 				configurable: true,
@@ -151,13 +153,5 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 	public static override assert(entity: unknown): asserts entity is GMap<Record<string, Entity>> {
 		if (!GMap.is(entity)) throw new EntityMismatchError("GMap");
-	}
-
-	static #assertEncoded(encoded: Encoded): asserts encoded is Encoded<Record<string, unknown>> {
-		const { data } = encoded;
-
-		if (!isObject(data) || isArray(data)) {
-			throw new EncodedEntityMalformedError("GMap");
-		}
 	}
 }
