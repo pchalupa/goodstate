@@ -245,7 +245,10 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 
 			return { id, key: position.key, after: position.after };
 		});
-		const items = data.map((item) => decoder.decode(item));
+		const items = [];
+
+		for (const item in data) items.push(decoder.decode(item));
+
 		const list = new RGA<Entity>([], encoded.key);
 
 		for (const key of metadata.tombstones) list.#tombstones.add(key);
