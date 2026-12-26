@@ -9,24 +9,25 @@ import { Trackers } from "./tracker/trackers";
  * Lazy, proxy-based copy of the state that a `Store.mutate` recipe edits. One draft per `mutate` call.
  */
 export class Draft {
-	private trackers = new Trackers();
-	private projector: Projector;
 	public readonly value: unknown;
 
+	#trackers = new Trackers();
+	#projector: Projector;
+
 	constructor(entity: Entity, projector: Projector) {
-		this.projector = projector;
-		this.value = projector.track(entity, this.trackers);
+		this.#projector = projector;
+		this.value = projector.track(entity, this.#trackers);
 	}
 
 	public inspect(value: unknown): ReadonlyTracker | undefined {
 		const tracker = Tracker.of(value);
 
-		if (tracker?.trackers === this.trackers) return tracker;
+		if (tracker?.trackers === this.#trackers) return tracker;
 	}
 
 	/** Maps draft proxies and `Store.query` results back to their entities */
 	public identify(value: object): Entity | undefined {
-		return Tracker.of(value)?.entity ?? this.projector.identify(value);
+		return Tracker.of(value)?.entity ?? this.#projector.identify(value);
 	}
 
 	public resolve(item: unknown, parent: unknown, key: string | number): unknown {
@@ -39,6 +40,6 @@ export class Draft {
 
 	/** Captures the entity's draft state before reconcile changes it */
 	public fill(entity: Entity): void {
-		this.trackers.fill(entity);
+		this.#trackers.fill(entity);
 	}
 }

@@ -9,20 +9,20 @@ describe("Entity", () => {
 	afterEach(() => vi.restoreAllMocks());
 
 	class TestEntity extends Entity<string> {
-		private value: string;
+		#value: string;
 
 		constructor(value: string, key?: string) {
 			super("test", key);
 
-			this.value = value;
+			this.#value = value;
 		}
 
 		public get current(): string {
-			return this.value;
+			return this.#value;
 		}
 
 		public set current(value: string) {
-			this.value = value;
+			this.#value = value;
 			this.didChange();
 		}
 
@@ -35,7 +35,7 @@ describe("Entity", () => {
 		}
 
 		public encode(): Encoded<string> {
-			return { key: this.key, data: this.value, metadata: { kind: this.kind } };
+			return { key: this.key, data: this.#value, metadata: { kind: this.kind } };
 		}
 	}
 

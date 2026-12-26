@@ -31,14 +31,14 @@ import ReplicaPanel from "./replica-panel.astro";
 
 	/** Runs the playground, and starts it over when the reset button is pressed. */
 	class Playground extends HTMLElement {
-		private context?: PlaygroundContext;
-		private controller = new AbortController();
+		#context?: PlaygroundContext;
+		#controller = new AbortController();
 
 		public async connectedCallback(): Promise<void> {
 			const controller = new AbortController();
 			const { signal } = controller;
 
-			this.controller = controller;
+			this.#controller = controller;
 			await Promise.all(
 				Array.from(this.querySelectorAll(":not(:defined)"), (element) => customElements.whenDefined(element.localName)),
 			);
@@ -48,7 +48,7 @@ import ReplicaPanel from "./replica-panel.astro";
 			while (!signal.aborted) {
 				const context = new PlaygroundContext();
 
-				this.context = context;
+				this.#context = context;
 
 				for (const element of this.querySelectorAll("*")) {
 					if (element instanceof ContextElement) element.bindContext(context);
@@ -62,8 +62,8 @@ import ReplicaPanel from "./replica-panel.astro";
 		}
 
 		public disconnectedCallback(): void {
-			this.controller.abort();
-			this.context?.stop();
+			this.#controller.abort();
+			this.#context?.stop();
 		}
 	}
 

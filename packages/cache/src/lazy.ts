@@ -9,16 +9,16 @@ const unloaded: unique symbol = Symbol("unloaded");
  * replicaId.ensure(); // cached
  */
 export class Lazy<Value> {
-	private load: () => Value;
-	private value: Value | typeof unloaded = unloaded;
+	#load: () => Value;
+	#value: Value | typeof unloaded = unloaded;
 
 	constructor(load: () => Value) {
-		this.load = load;
+		this.#load = load;
 	}
 
 	public ensure(): Value {
-		if (this.value === unloaded) this.value = this.load();
+		if (this.#value === unloaded) this.#value = this.#load();
 
-		return this.value;
+		return this.#value;
 	}
 }

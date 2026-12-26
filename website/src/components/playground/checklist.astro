@@ -36,7 +36,7 @@ const { replica } = Astro.props;
 
 	/** Lists a replica's items and lets them be checked, renamed and removed. */
 	class Checklist extends ContextElement {
-		private rows = new Map<string, Row>();
+		#rows = new Map<string, Row>();
 
 		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
 			const replicaId = this.dataset.replica;
@@ -91,22 +91,22 @@ const { replica } = Astro.props;
 				{ signal },
 			);
 
-			this.rows.clear();
+			this.#rows.clear();
 			list.replaceChildren();
-			unsubscribeOnAbort(signal, [replica.store.onChange(() => this.render(items()))]);
-			this.render(items());
+			unsubscribeOnAbort(signal, [replica.store.onChange(() => this.#render(items()))]);
+			this.#render(items());
 		}
 
 		/** Shows `items` in order, reusing each item's row so a focused title keeps focus. */
-		private render(items: readonly Item[]): void {
+		#render(items: readonly Item[]): void {
 			const list = queryElement(this, "[data-items]", HTMLUListElement);
 			const template = queryElement(this, "[data-row]", HTMLTemplateElement);
 			const next = new Map<string, Row>();
 
 			for (const [index, item] of items.entries()) {
-				let entry = this.rows.get(item.id);
+				let entry = this.#rows.get(item.id);
 
-				this.rows.delete(item.id);
+				this.#rows.delete(item.id);
 
 				if (!entry) {
 					const row = cloneTemplate(template, HTMLLIElement);
@@ -130,9 +130,9 @@ const { replica } = Astro.props;
 				if (current !== entry.row) list.insertBefore(entry.row, current);
 			}
 
-			for (const { row } of this.rows.values()) row.remove();
+			for (const { row } of this.#rows.values()) row.remove();
 
-			this.rows = next;
+			this.#rows = next;
 		}
 	}
 

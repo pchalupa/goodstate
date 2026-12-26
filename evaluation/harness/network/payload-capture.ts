@@ -355,16 +355,16 @@ export interface PayloadWindow {
 
 /** Records every byte through a proxy per connection so a window of traffic can be decoded afterwards. */
 export class PayloadCapture {
-	private readonly connections = new Map<number, Connection>();
-	private readonly stop: () => void;
+	readonly #connections = new Map<number, Connection>();
+	readonly #stop: () => void;
 
 	constructor(proxy: ShapingProxy) {
-		this.stop = proxy.onData((direction, chunk, id) => {
-			let connection = this.connections.get(id);
+		this.#stop = proxy.onData((direction, chunk, id) => {
+			let connection = this.#connections.get(id);
 
 			if (connection === undefined) {
 				connection = { up: [], down: [], upLength: 0, downLength: 0, upMark: 0, downMark: 0, aligned: false };
-				this.connections.set(id, connection);
+				this.#connections.set(id, connection);
 			}
 
 			if (connection.up.length === 0 && connection.down.length === 0) {
@@ -380,7 +380,7 @@ export class PayloadCapture {
 
 	/** Starts the window at the bytes seen so far; call it at a quiet moment, when every connection is between messages. */
 	public mark(): void {
-		for (const connection of this.connections.values()) {
+		for (const connection of this.#connections.values()) {
 			connection.upMark = connection.upLength;
 			connection.downMark = connection.downLength;
 		}
@@ -403,9 +403,9 @@ export class PayloadCapture {
 			parsedDownBytes: 0,
 		};
 
-		for (const connection of this.connections.values()) {
+		for (const connection of this.#connections.values()) {
 			if (connection.aligned) {
-				this.readConnection(connection, window);
+				this.#readConnection(connection, window);
 			} else if (connection.upLength > connection.upMark || connection.downLength > connection.downMark) {
 				throw new Error("A connection opened before the capture carried bytes in the window");
 			}
@@ -416,11 +416,11 @@ export class PayloadCapture {
 
 	/** Stops listening. */
 	public dispose(): void {
-		this.stop();
+		this.#stop();
 	}
 
 	/** Adds a connection's requests and responses after its marks to `window`. */
-	private readConnection(connection: Connection, window: PayloadWindow): void {
+	#readConnection(connection: Connection, window: PayloadWindow): void {
 		const requests = parseRequests(Buffer.concat(connection.up));
 		const responses = parseResponses(Buffer.concat(connection.down));
 
@@ -429,7 +429,7 @@ export class PayloadCapture {
 				window.parsedUpBytes += request.wireBytes;
 
 				if (request.head.startsWith("POST /sync")) {
-					this.readPush(request, responses[index], connection.downMark, window);
+					this.#readPush(request, responses[index], connection.downMark, window);
 				}
 			}
 		}
@@ -440,7 +440,7 @@ export class PayloadCapture {
 			const isStream = segment.headers.get("content-type")?.includes("text/event-stream") ?? false;
 
 			if (isStream) {
-				this.readStream(segment, connection.downMark, window);
+				this.#readStream(segment, connection.downMark, window);
 			} else if (segment.wireStart >= connection.downMark) {
 				window.parsedDownBytes += segment.wireBytes;
 			}
@@ -448,12 +448,7 @@ export class PayloadCapture {
 	}
 
 	/** Adds a push request and the wire bytes of its response after `mark` to `window`. */
-	private readPush(
-		request: HttpMessage,
-		response: ResponseSegment | undefined,
-		mark: number,
-		window: PayloadWindow,
-	): void {
+	#readPush(request: HttpMessage, response: ResponseSegment | undefined, mark: number, window: PayloadWindow): void {
 		const encoding = request.headers.get("content-encoding") ?? null;
 
 		window.pushBodies.push(decodeBody(request.body, encoding));
@@ -465,7 +460,7 @@ export class PayloadCapture {
 	}
 
 	/** Adds an event stream's frames, heartbeats and wire bytes after `mark` to `window`. */
-	private readStream(segment: ResponseSegment, mark: number, window: PayloadWindow): void {
+	#readStream(segment: ResponseSegment, mark: number, window: PayloadWindow): void {
 		const encoding = segment.headers?.get("content-encoding") ?? null;
 		const firstChunk = segment.chunks.findIndex((chunk) => chunk.wireStart >= mark);
 
@@ -473,11 +468,11 @@ export class PayloadCapture {
 			window.parsedDownBytes += segment.wireBytes - segment.chunks.reduce((total, chunk) => total + chunk.wireBytes, 0);
 		}
 
-		if (firstChunk >= 0) this.readFrames(decodeStream(segment, encoding, firstChunk), encoding, window);
+		if (firstChunk >= 0) this.#readFrames(decodeStream(segment, encoding, firstChunk), encoding, window);
 	}
 
 	/** Adds the frames, heartbeats and wire bytes of the decoded chunks in the window to `window`. */
-	private readFrames(decoded: DecodedStream, encoding: string | null, window: PayloadWindow): void {
+	#readFrames(decoded: DecodedStream, encoding: string | null, window: PayloadWindow): void {
 		const windowStart = decoded.chunks[0]?.start ?? decoded.body.length;
 		const frames = parseFrames(decoded.body).filter((frame) => frame.start >= windowStart);
 		const carried = new Set<Chunk>();

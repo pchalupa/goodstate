@@ -9,10 +9,10 @@ import type { ReconcileContext, Reconciler } from "./reconciler";
 
 /** Reconciles array schemas into `RGA` entities */
 export class ListReconciler implements Reconciler {
-	private items: Reconciler;
+	#items: Reconciler;
 
 	constructor(items: Reconciler) {
-		this.items = items;
+		this.#items = items;
 	}
 
 	public create(value: unknown, key: string, timestamp?: Time): RGA<Entity> {
@@ -20,7 +20,7 @@ export class ListReconciler implements Reconciler {
 			const items: Entity[] = [];
 
 			for (const item of value) {
-				items.push(this.items.create(item, ID.create(), timestamp));
+				items.push(this.#items.create(item, ID.create(), timestamp));
 			}
 
 			return new RGA(items, key);
@@ -36,7 +36,7 @@ export class ListReconciler implements Reconciler {
 
 		if (drafted && !tracker.written) {
 			for (const item of tracker.changed) {
-				this.items.reconcile(item.entity, item.proxy, context);
+				this.#items.reconcile(item.entity, item.proxy, context);
 			}
 		} else {
 			const target = drafted ? tracker.target : value;
@@ -44,7 +44,7 @@ export class ListReconciler implements Reconciler {
 			if (RGA.is(entity) && isArray(target)) {
 				context.fill(entity);
 
-				const matches = this.match(entity, target, context);
+				const matches = this.#match(entity, target, context);
 				const rows: Entity[] = [];
 
 				for (let index = 0; index < matches.length; index++) {
@@ -53,7 +53,7 @@ export class ListReconciler implements Reconciler {
 					if (match) {
 						rows.push(match);
 					} else {
-						rows.push(this.items.create(context.resolve(target[index], value, index), ID.create()));
+						rows.push(this.#items.create(context.resolve(target[index], value, index), ID.create()));
 					}
 				}
 
@@ -65,7 +65,7 @@ export class ListReconciler implements Reconciler {
 					const match = matches[index];
 					const item = target[index];
 
-					if (match && match !== item) this.items.reconcile(match, item, context);
+					if (match && match !== item) this.#items.reconcile(match, item, context);
 				}
 			}
 		}
@@ -73,17 +73,17 @@ export class ListReconciler implements Reconciler {
 
 	/** Drops items whose kind doesn't fit the item schema */
 	public conform(remote: Entity): Entity | undefined {
-		if (RGA.is(remote)) return remote.derive((item) => this.items.conform(item));
+		if (RGA.is(remote)) return remote.derive((item) => this.#items.conform(item));
 	}
 
-	private match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {
+	#match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {
 		const matches: Array<Entity | undefined> = [];
 
 		for (let index = 0; index < value.length; index++) {
 			const item = value[index];
 
 			if (isObject(item)) {
-				matches.push(this.find(list, item, context));
+				matches.push(this.#find(list, item, context));
 			} else {
 				matches.push(list.current[index]);
 			}
@@ -92,7 +92,7 @@ export class ListReconciler implements Reconciler {
 		return matches;
 	}
 
-	private find(list: RGA<Entity>, item: object, context: ReconcileContext): Entity | undefined {
+	#find(list: RGA<Entity>, item: object, context: ReconcileContext): Entity | undefined {
 		const previous = context.identify(item) ?? (Entity.is(item) ? item : undefined);
 
 		return previous !== undefined && list.get(previous.key) === previous ? previous : undefined;

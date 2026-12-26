@@ -10,9 +10,9 @@ import type { Trackers } from "./trackers";
 
 /** Tracks a map in a draft, showing only the declared fields */
 export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<string, unknown>> {
-	private fields: ReadonlyMap<string, Projector>;
+	#fields: ReadonlyMap<string, Projector>;
 	/** Primitive fields read before the tracker filled, kept so a later fill shows the same values */
-	private reads?: Map<string, unknown>;
+	#reads?: Map<string, unknown>;
 
 	constructor(
 		entity: GMap<Record<string, Entity>>,
@@ -21,18 +21,18 @@ export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<str
 		fields: ReadonlyMap<string, Projector>,
 	) {
 		super(entity, {}, parent, trackers);
-		this.fields = fields;
+		this.#fields = fields;
 	}
 
 	public override get(target: object, key: string | symbol): unknown {
-		if (!this.filled && isString(key) && this.fields.has(key)) {
-			if (this.reads?.has(key)) return this.reads.get(key);
+		if (!this.filled && isString(key) && this.#fields.has(key)) {
+			if (this.#reads?.has(key)) return this.#reads.get(key);
 
 			const field = this.entity.get(key);
 
 			if (LWWRegister.is(field) && !isObject(field.current)) {
-				this.reads ??= new Map();
-				this.reads.set(key, field.current);
+				this.#reads ??= new Map();
+				this.#reads.set(key, field.current);
 
 				return field.current;
 			}
@@ -42,14 +42,14 @@ export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<str
 	}
 
 	protected seed(): void {
-		for (const [name, projector] of this.fields) {
+		for (const [name, projector] of this.#fields) {
 			const field = this.entity.get(name);
 
 			if (field) {
 				let value: unknown;
 
-				if (this.reads?.has(name)) {
-					value = this.reads.get(name);
+				if (this.#reads?.has(name)) {
+					value = this.#reads.get(name);
 				} else {
 					value = projector.defer(field, this.trackers);
 				}
@@ -64,7 +64,7 @@ export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<str
 	}
 
 	protected child(key: string | symbol): Projector | undefined {
-		if (typeof key === "string") return this.fields.get(key);
+		if (typeof key === "string") return this.#fields.get(key);
 	}
 
 	protected deferred(_key: string | symbol, value: unknown): value is Entity {

@@ -19,101 +19,102 @@ export interface SessionDelegate {
 export class Session implements Delegatable<SessionDelegate> {
 	public readonly changes: Observable<[SessionState]> = new Observable();
 	public delegate?: SessionDelegate;
-	private queue: SessionEvent[] = [];
-	private currentState: SessionState = "idle";
-	private controller?: AbortController;
+
+	#queue: SessionEvent[] = [];
+	#state: SessionState = "idle";
+	#controller?: AbortController;
 
 	public get state(): SessionState {
-		return this.currentState;
+		return this.#state;
 	}
 
 	public get idle(): boolean {
-		return this.currentState === "idle";
+		return this.#state === "idle";
 	}
 
 	public get connecting(): boolean {
-		return this.currentState === "connecting";
+		return this.#state === "connecting";
 	}
 
 	public get connected(): boolean {
-		return this.currentState === "connected";
+		return this.#state === "connected";
 	}
 
 	public get disconnected(): boolean {
-		return this.currentState === "disconnected";
+		return this.#state === "disconnected";
 	}
 
 	public get disposed(): boolean {
-		return this.currentState === "disposed";
+		return this.#state === "disposed";
 	}
 
 	public connect(): void {
-		this.dispatch("connect");
+		this.#dispatch("connect");
 	}
 
 	public dispose(): void {
-		this.dispatch("dispose");
+		this.#dispatch("dispose");
 	}
 
 	public drop(): void {
-		this.dispatch("drop");
+		this.#dispatch("drop");
 	}
 
 	public reopen(): void {
-		this.dispatch("reopen");
+		this.#dispatch("reopen");
 	}
 
 	public retry(): void {
-		this.dispatch("retry");
+		this.#dispatch("retry");
 	}
 
-	private open(): void {
+	#open(): void {
 		const controller = new AbortController();
 
-		this.controller = controller;
+		this.#controller = controller;
 
 		Promise.resolve(this.delegate?.sessionWillOpen(controller.signal))
-			.then(() => controller.signal.aborted || this.dispatch("succeed"))
-			.catch(() => controller.signal.aborted || this.dispatch("fail"));
+			.then(() => controller.signal.aborted || this.#dispatch("succeed"))
+			.catch(() => controller.signal.aborted || this.#dispatch("fail"));
 	}
 
-	private close(): void {
-		if (this.controller) {
-			this.controller.abort();
-			this.controller = undefined;
+	#close(): void {
+		if (this.#controller) {
+			this.#controller.abort();
+			this.#controller = undefined;
 			this.delegate?.sessionDidClose();
 		}
 	}
 
-	private dispatch(event: SessionEvent): void {
-		this.queue.push(event);
+	#dispatch(event: SessionEvent): void {
+		this.#queue.push(event);
 
-		if (this.queue.length <= 1) {
+		if (this.#queue.length <= 1) {
 			try {
-				for (const next of this.queue) {
+				for (const next of this.#queue) {
 					const from = this.state;
 					const to = Session.transition(from, next);
 
 					if (to !== from) {
-						this.currentState = to;
+						this.#state = to;
 
 						switch (to) {
 							case "connecting":
-								this.close();
-								this.open();
+								this.#close();
+								this.#open();
 								break;
 							case "connected":
 								this.delegate?.sessionDidConnect();
 								break;
 							default:
-								this.close();
+								this.#close();
 						}
 
 						this.changes.notify(to);
 					}
 				}
 			} finally {
-				this.queue.length = 0;
+				this.#queue.length = 0;
 			}
 		}
 	}

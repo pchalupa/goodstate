@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SsePushError } from "./errors/sse-push-error";
 import { SseStreamError } from "./errors/sse-stream-error";
+import { SseSubscribeError } from "./errors/sse-subscribe-error";
 import { SseConnector } from "./sse-connector";
 
 const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
@@ -443,7 +444,7 @@ describe("SseConnector", () => {
 		await vi.waitFor(() => {
 			expect(sync.disconnected).toBe(true);
 		});
-		expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(Error));
+		expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SseSubscribeError));
 
 		sync.retry();
 

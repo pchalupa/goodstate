@@ -33,13 +33,13 @@ const { engine } = Astro.props;
 			}
 
 			unsubscribeOnAbort(signal, [
-				engine.onStateChange((state) => this.render(state)),
-				engine.onError(() => this.render("error")),
+				engine.onStateChange((state) => this.#render(state)),
+				engine.onError(() => this.#render("error")),
 			]);
-			this.render(engine.state);
+			this.#render(engine.state);
 		}
 
-		private render(state: SyncEngine["state"] | "error"): void {
+		#render(state: SyncEngine["state"] | "error"): void {
 			this.dataset.state = state;
 
 			if (state === "error") {

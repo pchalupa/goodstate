@@ -24,15 +24,15 @@ export interface PageHost {
 
 /** Drives and reads the Kanban board on its host's current page. */
 export class Kanban {
-	private readonly host: PageHost;
+	readonly #host: PageHost;
 
 	constructor(host: PageHost) {
-		this.host = host;
+		this.#host = host;
 	}
 
 	/** Runs `selector` on the page's `window.goodstate.query`; it is sent as source, so it cannot use outside bindings. */
 	public query<Result>(selector: (state: BoardState) => Result): Promise<Result> {
-		return this.host.page.evaluate<Result>(`(() => {
+		return this.#host.page.evaluate<Result>(`(() => {
 			if (window.goodstate === undefined) throw new Error("The page exposes no store as globalThis.goodstate");
 			return window.goodstate.query(${selector.toString()});
 		})()`);
@@ -66,7 +66,7 @@ export class Kanban {
 
 	/** Reads the ticket with `id` from the page store's encoded state, which keeps fields the build's schema doesn't declare. */
 	public async encodedTicket(id: string): Promise<EncodedTicket | null> {
-		const encoded = await this.host.page
+		const encoded = await this.#host.page
 			.evaluate<string>(
 				`(() => {
 					if (window.goodstate === undefined) throw new Error("The page exposes no store as globalThis.goodstate");
@@ -80,12 +80,12 @@ export class Kanban {
 
 	/** Returns the card named `title`. */
 	public card(title: string): Locator {
-		return this.host.page.getByRole("link", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
+		return this.#host.page.getByRole("link", { name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
 	}
 
 	/** Opens the ticket named `from` and renames it, saving on blur. */
 	public async rename(from: string, to: string): Promise<void> {
-		const { page } = this.host;
+		const { page } = this.#host;
 		const dialog = page.getByRole("dialog");
 
 		await expect(this.card(from)).toHaveCount(1);
@@ -99,7 +99,7 @@ export class Kanban {
 	/** Adds tickets with the given titles to the `Evaluation` board through the store hook, one mutation each. */
 	public async create(titles: readonly string[]): Promise<void> {
 		for (const title of titles) {
-			await this.host.page.evaluate(`(() => {
+			await this.#host.page.evaluate(`(() => {
 				window.goodstate.mutate((draft) => {
 					draft.boards.find((board) => board.name === "Evaluation").tickets.push({
 						id: crypto.randomUUID(),
@@ -119,7 +119,7 @@ export class Kanban {
 
 	/** Runs `mutation`, source that changes `ticket`, against the ticket with `id` through the store hook. */
 	public async mutateTicket(id: string, mutation: string): Promise<void> {
-		await this.host.page.evaluate(`(() => {
+		await this.#host.page.evaluate(`(() => {
 			window.goodstate.mutate((draft) => {
 				const ticket = draft.boards.flatMap((board) => board.tickets).find((candidate) => candidate.id === ${JSON.stringify(id)});
 				${mutation}
@@ -131,10 +131,10 @@ export class Kanban {
 	public collectErrors(): string[] {
 		const errors: string[] = [];
 
-		this.host.page.on("console", (message) => {
+		this.#host.page.on("console", (message) => {
 			if (message.type() === "error") errors.push(message.text());
 		});
-		this.host.page.on("pageerror", (error) => {
+		this.#host.page.on("pageerror", (error) => {
 			errors.push(error.message);
 		});
 

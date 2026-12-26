@@ -123,37 +123,38 @@ const wake = (dueAtMs: number, callback: () => void): (() => void) => {
 export class ShapingProxy {
 	/** The local port clients connect to. */
 	public readonly port: number;
-	private readonly server: Server;
-	private readonly upstreamPort: number;
-	private readonly sockets = new Set<Socket>();
-	private readonly links: Record<Direction, Link> = { up: createLink(), down: createLink() };
-	private readonly connectionListeners = new Set<(atMs: number, id: number) => void>();
-	private readonly dataListeners = new Set<(direction: Direction, chunk: Buffer, id: number) => void>();
-	private readonly requestListeners = new Set<(id: number, requestLine: string, atMs: number) => void>();
-	private readonly requests = new Map<number, Buffer | null>();
-	private nextId = 0;
-	private profile: NetworkProfile = unshaped;
-	private paused = false;
-	private cancelStall: (() => void) | null = null;
-	private stalledUntilMs = 0;
-	private stallWaiters: Array<() => void> = [];
-	private readonly errors: unknown[] = [];
+
+	readonly #server: Server;
+	readonly #upstreamPort: number;
+	readonly #sockets = new Set<Socket>();
+	readonly #links: Record<Direction, Link> = { up: createLink(), down: createLink() };
+	readonly #connectionListeners = new Set<(atMs: number, id: number) => void>();
+	readonly #dataListeners = new Set<(direction: Direction, chunk: Buffer, id: number) => void>();
+	readonly #requestListeners = new Set<(id: number, requestLine: string, atMs: number) => void>();
+	readonly #requests = new Map<number, Buffer | null>();
+	#nextId = 0;
+	#profile: NetworkProfile = unshaped;
+	#paused = false;
+	#cancelStall: (() => void) | null = null;
+	#stalledUntilMs = 0;
+	#stallWaiters: Array<() => void> = [];
+	readonly #errors: unknown[] = [];
 
 	private constructor(server: Server, port: number, upstreamPort: number) {
-		this.server = server;
+		this.#server = server;
 		this.port = port;
-		this.upstreamPort = upstreamPort;
+		this.#upstreamPort = upstreamPort;
 		server.on("connection", (client) => {
 			const atMs = performance.now();
-			const upstream = connect({ port: this.upstreamPort, host, allowHalfOpen: true });
-			const id = this.nextId++;
+			const upstream = connect({ port: this.#upstreamPort, host, allowHalfOpen: true });
+			const id = this.#nextId++;
 
-			this.requests.set(id, Buffer.alloc(0));
+			this.#requests.set(id, Buffer.alloc(0));
 
-			this.pair(id, client, upstream, "up");
-			this.pair(id, upstream, client, "down");
+			this.#pair(id, client, upstream, "up");
+			this.#pair(id, upstream, client, "down");
 
-			for (const listener of this.connectionListeners) this.notify(() => listener(atMs, id));
+			for (const listener of this.#connectionListeners) this.#notify(() => listener(atMs, id));
 		});
 	}
 
@@ -177,7 +178,7 @@ export class ShapingProxy {
 
 	/** Applies a profile to data that arrives from now on, including on open connections. */
 	public setProfile(profile: NetworkProfile): void {
-		this.profile = profile;
+		this.#profile = profile;
 	}
 
 	/** Holds forwarding in both directions for `ms` without closing sockets and resolves when forwarding resumes. */
@@ -185,14 +186,14 @@ export class ShapingProxy {
 		const untilMs = performance.now() + ms;
 
 		return new Promise((resolve) => {
-			this.stallWaiters.push(resolve);
+			this.#stallWaiters.push(resolve);
 
-			if (this.cancelStall === null || this.stalledUntilMs < untilMs) {
-				this.stalledUntilMs = untilMs;
-				this.cancelStall?.();
-				this.cancelStall = wake(untilMs, () => {
-					this.endStall();
-					this.unhold();
+			if (this.#cancelStall === null || this.#stalledUntilMs < untilMs) {
+				this.#stalledUntilMs = untilMs;
+				this.#cancelStall?.();
+				this.#cancelStall = wake(untilMs, () => {
+					this.#endStall();
+					this.#unhold();
 				});
 			}
 		});
@@ -200,40 +201,40 @@ export class ShapingProxy {
 
 	/** Holds forwarding in both directions until `resume`. */
 	public pause(): void {
-		this.paused = true;
+		this.#paused = true;
 	}
 
 	/** Releases forwarding held by `pause`. */
 	public resume(): void {
-		this.paused = false;
-		this.unhold();
+		this.#paused = false;
+		this.#unhold();
 	}
 
 	/** Destroys all client and upstream sockets and discards data in transit. */
 	public drop(): void {
-		for (const socket of this.sockets) socket.destroy();
+		for (const socket of this.#sockets) socket.destroy();
 
-		for (const direction of directions) this.clearLink(direction);
+		for (const direction of directions) this.#clearLink(direction);
 	}
 
 	/** Returns the bytes released client→server (`up`) and server→client (`down`). */
 	public bytes(): { up: number; down: number } {
-		return { up: this.links.up.bytes, down: this.links.down.bytes };
+		return { up: this.#links.up.bytes, down: this.#links.down.bytes };
 	}
 
 	/** Delivers data in transit at once, then clears the profile, stall, pause and counters. */
 	public reset(): void {
-		this.profile = unshaped;
-		this.paused = false;
-		this.endStall();
+		this.#profile = unshaped;
+		this.#paused = false;
+		this.#endStall();
 
 		for (const direction of directions) {
-			const link = this.links[direction];
+			const link = this.#links[direction];
 			const pending = [...link.flights, ...link.queue];
 
-			this.clearLink(direction);
+			this.#clearLink(direction);
 
-			for (const entry of pending) this.deliver(direction, entry.id, entry.target, entry.data);
+			for (const entry of pending) this.#deliver(direction, entry.id, entry.target, entry.data);
 
 			link.bytes = 0;
 		}
@@ -241,78 +242,78 @@ export class ShapingProxy {
 
 	/** Destroys all sockets and stops listening. */
 	public async close(): Promise<void> {
-		this.endStall();
+		this.#endStall();
 		this.drop();
 		await new Promise<void>((resolve) => {
-			this.server.close(() => resolve());
+			this.#server.close(() => resolve());
 		});
 	}
 
 	/** Returns the errors thrown by `onConnection` and `onData` listeners, oldest first. */
 	public listenerErrors(): readonly unknown[] {
-		return [...this.errors];
+		return [...this.#errors];
 	}
 
 	/** Calls `listener` with the `performance.now()` time and the id of each accepted connection. */
 	public onConnection(listener: (atMs: number, id: number) => void): () => void {
-		this.connectionListeners.add(listener);
+		this.#connectionListeners.add(listener);
 
 		return () => {
-			this.connectionListeners.delete(listener);
+			this.#connectionListeners.delete(listener);
 		};
 	}
 
 	/** Calls `listener` with the connection id, the first request line and the release time when a connection's first upstream chunk is released. */
 	public onRequest(listener: (id: number, requestLine: string, atMs: number) => void): () => void {
-		this.requestListeners.add(listener);
+		this.#requestListeners.add(listener);
 
 		return () => {
-			this.requestListeners.delete(listener);
+			this.#requestListeners.delete(listener);
 		};
 	}
 
 	/** Calls `listener` with each chunk as it is released in a direction, and the id of its connection. */
 	public onData(listener: (direction: Direction, chunk: Buffer, id: number) => void): () => void {
-		this.dataListeners.add(listener);
+		this.#dataListeners.add(listener);
 
 		return () => {
-			this.dataListeners.delete(listener);
+			this.#dataListeners.delete(listener);
 		};
 	}
 
 	/** Shapes everything `source` sends to `target` in `direction`. */
-	private pair(id: number, source: Socket, target: Socket, direction: Direction): void {
+	#pair(id: number, source: Socket, target: Socket, direction: Direction): void {
 		let readable = true;
 
-		this.sockets.add(source);
+		this.#sockets.add(source);
 		source.setNoDelay(true);
-		source.on("data", (chunk: Buffer) => this.enqueue(id, direction, target, chunk));
+		source.on("data", (chunk: Buffer) => this.#enqueue(id, direction, target, chunk));
 		source.on("end", () => {
 			readable = false;
-			this.enqueue(id, direction, target, null);
+			this.#enqueue(id, direction, target, null);
 		});
 		source.on("error", () => target.destroy());
 		source.on("close", () => {
-			this.sockets.delete(source);
+			this.#sockets.delete(source);
 
-			if (direction === "up") this.requests.delete(id);
+			if (direction === "up") this.#requests.delete(id);
 
 			if (readable) target.destroy();
 		});
 	}
 
-	private enqueue(id: number, direction: Direction, target: Socket, data: Buffer | null): void {
-		this.links[direction].queue.push({ id, target, data, arrivedAtMs: performance.now() });
-		this.transmit(direction);
+	#enqueue(id: number, direction: Direction, target: Socket, data: Buffer | null): void {
+		this.#links[direction].queue.push({ id, target, data, arrivedAtMs: performance.now() });
+		this.#transmit(direction);
 	}
 
 	/** Moves queued segments onto the link: each leaves when the link is free and arrives one delay later. */
-	private transmit(direction: Direction): void {
-		if (this.isForwarding()) {
-			const link = this.links[direction];
-			let kbps = this.profile.downKbps;
+	#transmit(direction: Direction): void {
+		if (this.#isForwarding()) {
+			const link = this.#links[direction];
+			let kbps = this.#profile.downKbps;
 
-			if (direction === "up") kbps = this.profile.upKbps;
+			if (direction === "up") kbps = this.#profile.upKbps;
 
 			for (const segment of link.queue) {
 				for (const piece of piecesOf(segment, kbps)) {
@@ -321,66 +322,66 @@ export class ShapingProxy {
 					if (typeof kbps === "number" && piece) transmissionMs = (piece.length * 8 * 1000) / (kbps * bitsPerKilobit);
 
 					link.freeAtMs = Math.max(segment.arrivedAtMs, link.freeAtMs) + transmissionMs;
-					link.lastReleaseAtMs = Math.max(link.freeAtMs + this.profile.oneWayDelayMs, link.lastReleaseAtMs);
+					link.lastReleaseAtMs = Math.max(link.freeAtMs + this.#profile.oneWayDelayMs, link.lastReleaseAtMs);
 					link.flights.push({ id: segment.id, target: segment.target, data: piece, releaseAtMs: link.lastReleaseAtMs });
 				}
 			}
 
 			link.queue = [];
-			this.release(direction);
+			this.#release(direction);
 		}
 	}
 
 	/** Delivers every flight that is due and wakes again for the next one, never before it is due. */
-	private release(direction: Direction): void {
-		const link = this.links[direction];
+	#release(direction: Direction): void {
+		const link = this.#links[direction];
 
 		link.cancelWake?.();
 		link.cancelWake = null;
 
-		if (this.isForwarding()) {
+		if (this.#isForwarding()) {
 			const now = performance.now();
 			let next = link.flights.at(0);
 
 			while (next && next.releaseAtMs <= now) {
 				link.flights.shift();
-				this.deliver(direction, next.id, next.target, next.data);
+				this.#deliver(direction, next.id, next.target, next.data);
 				next = link.flights.at(0);
 			}
 
-			if (next) link.cancelWake = wake(next.releaseAtMs, () => this.release(direction));
+			if (next) link.cancelWake = wake(next.releaseAtMs, () => this.#release(direction));
 		}
 	}
 
-	private deliver(direction: Direction, id: number, target: Socket, data: Buffer | null): void {
+	#deliver(direction: Direction, id: number, target: Socket, data: Buffer | null): void {
 		const deliverable = !target.destroyed && !target.writableEnded;
 
 		if (deliverable) {
 			if (data === null) target.end();
-			else this.forward(direction, id, target, data);
+			else this.#forward(direction, id, target, data);
 		}
 	}
 
 	/** Writes `data` to `target`, counts it and tells the data and request listeners. */
-	private forward(direction: Direction, id: number, target: Socket, data: Buffer): void {
+	#forward(direction: Direction, id: number, target: Socket, data: Buffer): void {
 		target.write(data);
-		this.links[direction].bytes += data.length;
+		this.#links[direction].bytes += data.length;
 
-		for (const listener of this.dataListeners) this.notify(() => listener(direction, data, id));
+		for (const listener of this.#dataListeners) this.#notify(() => listener(direction, data, id));
 
-		if (direction === "up") this.readRequestLine(id, data);
+		if (direction === "up") this.#readRequestLine(id, data);
 	}
 
 	/** Buffers a connection's upstream bytes until its first request line is complete, then tells the request listeners. */
-	private readRequestLine(id: number, data: Buffer): void {
-		const buffered = this.requests.get(id);
+	#readRequestLine(id: number, data: Buffer): void {
+		const buffered = this.#requests.get(id);
 
 		if (buffered) {
 			const text = Buffer.concat([buffered, data]);
 			const end = text.indexOf("\r\n");
 
 			if (end < 0 && text.length < maxRequestLineBytes) {
-				this.requests.set(id, text);
+				this.#requests.set(id, text);
 			} else {
 				let requestLine = text.toString("latin1", 0, maxRequestLineBytes);
 
@@ -388,52 +389,52 @@ export class ShapingProxy {
 
 				const atMs = performance.now();
 
-				this.requests.set(id, null);
+				this.#requests.set(id, null);
 
-				for (const listener of this.requestListeners) this.notify(() => listener(id, requestLine, atMs));
+				for (const listener of this.#requestListeners) this.#notify(() => listener(id, requestLine, atMs));
 			}
 		}
 	}
 
 	/** Runs a listener, keeping what it throws instead of letting it break forwarding. */
-	private notify(call: () => void): void {
+	#notify(call: () => void): void {
 		try {
 			call();
 		} catch (error) {
-			this.errors.push(error);
+			this.#errors.push(error);
 		}
 	}
 
-	private isForwarding(): boolean {
-		return !this.paused && this.cancelStall === null;
+	#isForwarding(): boolean {
+		return !this.#paused && this.#cancelStall === null;
 	}
 
-	private endStall(): void {
-		this.cancelStall?.();
-		this.cancelStall = null;
-		const waiters = this.stallWaiters;
+	#endStall(): void {
+		this.#cancelStall?.();
+		this.#cancelStall = null;
+		const waiters = this.#stallWaiters;
 
-		this.stallWaiters = [];
+		this.#stallWaiters = [];
 
 		for (const resolve of waiters) resolve();
 	}
 
 	/** Restarts both directions after a hold, with the link free from now. */
-	private unhold(): void {
-		if (this.isForwarding()) {
+	#unhold(): void {
+		if (this.#isForwarding()) {
 			const now = performance.now();
 
 			for (const direction of directions) {
-				const link = this.links[direction];
+				const link = this.#links[direction];
 
 				link.freeAtMs = Math.max(link.freeAtMs, now);
-				this.transmit(direction);
+				this.#transmit(direction);
 			}
 		}
 	}
 
-	private clearLink(direction: Direction): void {
-		const link = this.links[direction];
+	#clearLink(direction: Direction): void {
+		const link = this.#links[direction];
 
 		link.cancelWake?.();
 		link.cancelWake = null;

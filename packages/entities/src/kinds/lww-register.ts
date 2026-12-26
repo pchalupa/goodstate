@@ -17,13 +17,14 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * local.current; // "cs", the later write
  */
 export class LWWRegister<Value> extends Entity<Value> {
-	private value: Value;
 	public timestamp: Time;
+
+	#value: Value;
 
 	constructor(value: Value, key?: string, timestamp: Time = Time.now()) {
 		super("LWWRegister", key);
 
-		this.value = value;
+		this.#value = value;
 		this.timestamp = timestamp;
 	}
 
@@ -33,24 +34,24 @@ export class LWWRegister<Value> extends Entity<Value> {
 
 	/** Stamps the value with `Time.now()` */
 	public set current(value: Value) {
-		this.value = value;
+		this.#value = value;
 		this.timestamp = Time.now();
 		this.didChange();
 	}
 
 	public get current(): Value {
-		return this.value;
+		return this.#value;
 	}
 
 	/** Keeps the later write. When the local write wins, it's copied into `remote` too. */
 	public merge(remote: LWWRegister<Value>): LWWRegister<Value> {
 		if (this.timestamp.isAfter(remote.timestamp)) {
-			remote.value = this.value;
+			remote.#value = this.#value;
 			remote.timestamp = this.timestamp;
 
 			remote.didChange();
 		} else if (remote.timestamp.isAfter(this.timestamp)) {
-			this.value = remote.value;
+			this.#value = remote.#value;
 			this.timestamp = remote.timestamp;
 
 			this.didChange();
@@ -67,15 +68,19 @@ export class LWWRegister<Value> extends Entity<Value> {
 	public encode(): Encoded<Value, { kind: string; timestamp: string }> {
 		return {
 			key: this.key,
-			data: this.value,
+			data: this.#value,
 			metadata: { kind: this.kind, timestamp: this.timestamp.toString() },
 		};
 	}
 
 	public static decode(encoded: Encoded): LWWRegister<unknown> {
-		LWWRegister.assertEncoded(encoded);
+		const { metadata } = encoded;
 
-		const timestamp = Time.fromTimestamp(encoded.metadata.timestamp);
+		if (!("timestamp" in metadata) || !isString(metadata.timestamp)) {
+			throw new EncodedEntityMalformedError("LWWRegister");
+		}
+
+		const timestamp = Time.fromTimestamp(metadata.timestamp);
 
 		Time.receive(timestamp);
 
@@ -88,15 +93,5 @@ export class LWWRegister<Value> extends Entity<Value> {
 
 	public static override assert(entity: unknown): asserts entity is LWWRegister<unknown> {
 		if (!LWWRegister.is(entity)) throw new EntityMismatchError("LWWRegister");
-	}
-
-	private static assertEncoded(
-		encoded: Encoded,
-	): asserts encoded is Encoded<unknown, { kind: string; timestamp: string }> {
-		const { metadata } = encoded;
-
-		if (!("timestamp" in metadata) || !isString(metadata.timestamp)) {
-			throw new EncodedEntityMalformedError("LWWRegister");
-		}
 	}
 }

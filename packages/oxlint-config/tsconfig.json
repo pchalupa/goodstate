@@ -1,0 +1,7 @@
+{
+	"extends": "@goodstate/typescript-config/node.json",
+	"compilerOptions": {
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	}
+}

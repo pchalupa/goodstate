@@ -24,13 +24,13 @@ export class ImportConverter {
 			throw new JSONSchemaUnsupportedError(`Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`);
 		}
 
-		ImportConverter.assertOnlyKeywords(document, ["$schema", "type", "properties", "required"]);
+		ImportConverter.#assertOnlyKeywords(document, ["$schema", "type", "properties", "required"]);
 
-		return ImportConverter.importProperties(document);
+		return ImportConverter.#importProperties(document);
 	}
 
 	/** Imports properties, checking that `required` lists each of them once. */
-	private static importProperties({ properties, required }: Record<string, unknown>): Record<string, Shape> {
+	static #importProperties({ properties, required }: Record<string, unknown>): Record<string, Shape> {
 		if (!isPlainObject(properties)) throw new JSONSchemaUnsupportedError('Expected "properties" to be an object');
 
 		const keys = Object.keys(properties);
@@ -41,13 +41,13 @@ export class ImportConverter {
 
 		const shapes = new Map<string, Shape>();
 
-		for (const key of keys) shapes.set(key, ImportConverter.importNode(properties[key]));
+		for (const key of keys) shapes.set(key, ImportConverter.#importNode(properties[key]));
 
 		return Object.fromEntries(shapes);
 	}
 
 	/** Reads a node's shape with its annotations. */
-	private static importNode(node: unknown): Shape {
+	static #importNode(node: unknown): Shape {
 		if (!isPlainObject(node)) throw new JSONSchemaUnsupportedError("Expected a schema object");
 
 		const { title, description, ...keywords } = node;
@@ -58,7 +58,7 @@ export class ImportConverter {
 			throw new JSONSchemaUnsupportedError('Expected "description" to be a string');
 		}
 
-		const shape = ImportConverter.importShape(keywords);
+		const shape = ImportConverter.#importShape(keywords);
 
 		if (isString(title)) shape.entitle(title);
 
@@ -68,16 +68,16 @@ export class ImportConverter {
 	}
 
 	/** Builds the shape a node's `type` names. */
-	private static importShape(keywords: Record<string, unknown>): Shape {
+	static #importShape(keywords: Record<string, unknown>): Shape {
 		switch (keywords.type) {
 			case "string":
 				if (!("enum" in keywords)) {
-					ImportConverter.assertOnlyKeywords(keywords, ["type"]);
+					ImportConverter.#assertOnlyKeywords(keywords, ["type"]);
 
 					return new StringShape();
 				}
 
-				ImportConverter.assertOnlyKeywords(keywords, ["type", "enum"]);
+				ImportConverter.#assertOnlyKeywords(keywords, ["type", "enum"]);
 
 				if (isArray(keywords.enum)) {
 					const [first, ...rest] = keywords.enum;
@@ -87,28 +87,28 @@ export class ImportConverter {
 
 				throw new JSONSchemaUnsupportedError('Expected "enum" to list strings');
 			case "number":
-				ImportConverter.assertOnlyKeywords(keywords, ["type"]);
+				ImportConverter.#assertOnlyKeywords(keywords, ["type"]);
 
 				return new NumberShape();
 			case "boolean":
-				ImportConverter.assertOnlyKeywords(keywords, ["type"]);
+				ImportConverter.#assertOnlyKeywords(keywords, ["type"]);
 
 				return new BooleanShape();
 			case "object":
-				ImportConverter.assertOnlyKeywords(keywords, ["type", "properties", "required"]);
+				ImportConverter.#assertOnlyKeywords(keywords, ["type", "properties", "required"]);
 
-				return new ObjectShape(ImportConverter.importProperties(keywords));
+				return new ObjectShape(ImportConverter.#importProperties(keywords));
 			case "array":
-				ImportConverter.assertOnlyKeywords(keywords, ["type", "items"]);
+				ImportConverter.#assertOnlyKeywords(keywords, ["type", "items"]);
 
-				return new ArrayShape(ImportConverter.importNode(keywords.items));
+				return new ArrayShape(ImportConverter.#importNode(keywords.items));
 			default:
 				throw new JSONSchemaUnsupportedError(`Unsupported type ${JSON.stringify(keywords.type)}`);
 		}
 	}
 
 	/** Rejects any keyword outside `allowed`. */
-	private static assertOnlyKeywords(value: Record<string, unknown>, allowed: string[]): void {
+	static #assertOnlyKeywords(value: Record<string, unknown>, allowed: string[]): void {
 		for (const key of Object.keys(value)) {
 			if (!allowed.includes(key)) throw new JSONSchemaUnsupportedError(`Unsupported keyword "${key}"`);
 		}
