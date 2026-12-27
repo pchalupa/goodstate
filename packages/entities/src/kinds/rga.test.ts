@@ -63,6 +63,7 @@ const move = <Value extends Entity>(rga: RGA<Value>, key: string, anchorKey?: st
 	rga.current = items;
 };
 
+/** Returns a pseudo-random generator of numbers in [0, 1) that repeats its sequence for the same `seed`. */
 const seeded = (seed: number): (() => number) => {
 	let state = seed;
 
@@ -156,6 +157,18 @@ describe("RGA", () => {
 		]) {
 			expect(() => RGA.decode(malformed, new Codec())).toThrow(EncodedEntityMalformedError);
 		}
+	});
+
+	it.each([
+		{ first: new LWWRegister("1", "a"), second: new GMap({}, "a") },
+		{ first: new GMap({}, "a"), second: new LWWRegister("1", "a") },
+		{ first: new RGA([], "a"), second: new LWWRegister("1", "a") },
+	])("rejects $first.kind and $second.kind items under one key", ({ first, second }) => {
+		const encoded = new RGA<Entity>([first], "items").encode();
+
+		expect(() => RGA.decode({ ...encoded, data: [...encoded.data, second.encode()] }, new Codec())).toThrow(
+			EncodedEntityMalformedError,
+		);
 	});
 
 	it("rejects items its positions leave unplaced", () => {
@@ -423,6 +436,15 @@ describe("RGA", () => {
 
 			expect(item.delegate).toBe(local);
 			expect(callback).toHaveBeenLastCalledWith(local, item);
+		});
+
+		it("leaves an item alone when the remote item under its key has another kind", () => {
+			const title = new LWWRegister("Draft", "a");
+			const local = new RGA<Entity>([title]);
+
+			expect(() => local.merge(new RGA<Entity>([new RGA([], "a")]))).not.toThrow();
+			expect(local.get("a")).toBe(title);
+			expect(title.current).toBe("Draft");
 		});
 
 		it("keeps both replicas' edits when each changed a different field of the same item", () => {

@@ -10,7 +10,7 @@ import type { Shape } from "../shape";
 import { StringShape } from "../string-shape";
 import { JSON_SCHEMA_DIALECT, type JSONSchemaDocument, type JSONSchemaNode } from "./json-schema-document";
 
-/** Writes shapes into a JSON Schema document, every node inline. */
+/** Converter that writes shapes into a JSON Schema document, every node inline. */
 export class ExportConverter {
 	/** Exports root properties as a JSON Schema 2020-12 document. */
 	public static export(properties: Record<string, Shape>): JSONSchemaDocument {

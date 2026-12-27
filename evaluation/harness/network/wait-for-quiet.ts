@@ -1,6 +1,6 @@
 import type { ShapingProxy } from "./shaping-proxy.ts";
 
-/** Resolves once no bytes have passed through `proxy` in either direction for `quietMs`, so a `reset()` flushes nothing, and rejects after `maxWaitMs`. */
+/** Resolves once `proxy` has forwarded no bytes for `quietMs`, or rejects after `maxWaitMs`. */
 export function waitForQuiet(proxy: ShapingProxy, quietMs: number, maxWaitMs = 10_000): Promise<void> {
 	return new Promise((resolve, reject) => {
 		const timers: { quiet?: ReturnType<typeof setTimeout>; deadline?: ReturnType<typeof setTimeout> } = {};

@@ -1,4 +1,16 @@
-/** Base class of `@goodstate/schema` errors */
+/**
+ * Base class of `@goodstate/schema` errors.
+ *
+ * @example
+ * import { Schema } from "@goodstate/schema";
+ * import { SchemaError } from "@goodstate/schema/errors/schema-error";
+ *
+ * try {
+ * 	Schema.fromJSONSchema(json);
+ * } catch (error) {
+ * 	if (SchemaError.is(error)) console.error(error.message);
+ * }
+ */
 export class SchemaError extends Error {
 	public override readonly name: string = "SchemaError";
 

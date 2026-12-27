@@ -44,7 +44,7 @@ const { replica, name } = Astro.props;
 	import type { PlaygroundContext } from "./context/playground-context";
 	import { queryElement, unsubscribeOnAbort } from "./dom";
 
-	/** Edits a replica's mission, adds its items and cuts or restores its link. */
+	/** Panel that edits a replica's mission, adds its items and cuts or restores its link. */
 	class ReplicaPanel extends ContextElement {
 		protected bind(context: PlaygroundContext, signal: AbortSignal): void {
 			const id = this.dataset.replica;

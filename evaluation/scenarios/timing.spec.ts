@@ -61,7 +61,7 @@ const bytesPerTicket = 1_600;
 const baseBytes = 8_192;
 const loadVariants: readonly LoadVariant[] = ["load-warm", "load-cold", "load-online"];
 
-/** Milliseconds to send `bytes` at `kbps` (1 Kbps = 1,024 bit/s), or 0 when unlimited. */
+/** Returns the milliseconds it takes to send `bytes` at `kbps` (1 Kbps = 1,024 bit/s), or `0` when unlimited. */
 function transferMs(bytes: number, kbps: number | null): number {
 	let ms = 0;
 
@@ -70,7 +70,7 @@ function transferMs(bytes: number, kbps: number | null): number {
 	return ms;
 }
 
-/** A generous bound on how long a whole board takes to reach both devices and go quiet: a minute plus four estimated round trips with the whole root. */
+/** Returns a generous bound on a whole board reaching both devices: a minute plus four whole-root round trips. */
 function landingBoundMs(profile: NetworkProfile, size: number): number {
 	const bytes = baseBytes + bytesPerTicket * size;
 	const roundTripMs =
@@ -88,7 +88,7 @@ function loopbackProfile(): NetworkProfile {
 	return profile;
 }
 
-/** Throws with the batch name when the runner's logical clock is ahead of its wall clock. */
+/** Throws, naming `batch`, when the runner's logical clock is over 1,000 ms ahead of its wall clock. */
 function checkClockBefore(batch: string): void {
 	try {
 		checkRunnerClock();
@@ -97,7 +97,10 @@ function checkClockBefore(batch: string): void {
 	}
 }
 
-/** Builds the arrival fields of a sample from an end mark, converting page times to Node time with `offsetMs`; over the missing timeout counts as missing, and also records the late end when `landed` says the update landed within the trial's bound. */
+/**
+ * Builds a sample's arrival fields from `marks`, moved to Node time by `offsetMs`: an end past the missing timeout
+ * counts as missing, keeping its latency as `lateArrivalMs` when `landed`.
+ */
 function arrival(startMs: number, marks: TimingMarks | LoadMarks | null, offsetMs: number, landed = false): Sample {
 	const missing: Sample = {
 		endMs: null,
@@ -132,7 +135,7 @@ function arrival(startMs: number, marks: TimingMarks | LoadMarks | null, offsetM
 	return sample;
 }
 
-/** Reads a page's marks again after landing when the end was not marked before, so an end that arrived after the sentinel timeout is kept; the end observer stays armed until it fires. */
+/** Rereads the page's marks when `marks` has no end, since the end observer stays armed past the sentinel timeout. */
 async function rereadLate(page: Page, marks: TimingMarks): Promise<TimingMarks> {
 	let reread = marks;
 

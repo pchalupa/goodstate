@@ -5,25 +5,23 @@ import { ID } from "@goodstate/id";
 import { CounterOverflowError } from "./errors/counter-overflow-error";
 import type { Time } from "./time";
 
+/** Hex digits of the logical counter in a timestamp, which caps the counter at `0xfffff`. */
 export const COUNTER_DIGITS = 5;
 
 const MAX_COUNTER = 16 ** COUNTER_DIGITS - 1;
 
+/** Process-wide hybrid logical clock that keeps every new {@link Time} after the times minted or received before. */
 export class GlobalTime {
-	/** Physical time in milliseconds */
+	/** Physical time of the latest time minted or received, in milliseconds since the Unix epoch. */
 	protected static time = 0;
-	/** Logical time */
+	/** Logical counter of the latest time minted or received. */
 	protected static counter = 0;
-	/** Identity of the replica this process stamps onto every time it mints, generated on first use */
+	/** Identity of the replica this process stamps onto every time it mints, generated on first use. */
 	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
 
 	static #cachedISOString = new InvalidatableCache<string>();
 
-	/**
-	 * Moves the shared clock to the present, keeping the logical time inside the timestamp field.
-	 *
-	 * @throws {CounterOverflowError} When the logical time has nowhere left to grow.
-	 */
+	/** Catches up with the wall clock, or bumps the counter while it lags, throwing once the counter is full. */
 	protected static tick(): void {
 		const currentTime = Date.now();
 
@@ -39,7 +37,7 @@ export class GlobalTime {
 	}
 
 	/**
-	 * Advances the clock to a newer remote time.
+	 * Advances the clock to `remote` when it's newer, so every time minted afterwards orders after it.
 	 *
 	 * @example
 	 * Time.receive(Time.fromTimestamp(message.timestamp));
@@ -56,7 +54,7 @@ export class GlobalTime {
 		}
 	}
 
-	/** Formats `time` as an ISO date, reusing the clock's own formatting when `time` is the clock's current physical time. */
+	/** Formats `time` as an ISO date, cached while `time` is the clock's current physical time. */
 	protected static toISOString(time: number): string {
 		if (time === GlobalTime.time) {
 			return GlobalTime.#cachedISOString.ensure(() => new Date(time).toISOString());

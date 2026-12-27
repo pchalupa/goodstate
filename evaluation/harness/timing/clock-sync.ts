@@ -2,13 +2,15 @@ import { performance } from "node:perf_hooks";
 
 import type { Page } from "@playwright/test";
 
-/** Offset of a page's clock to the Node runner's: Node time is page `performance.now()` minus `offsetMs`, within `errorMs`. */
+/** Offset of a page's clock to the Node runner's. */
 export interface ClockOffset {
+	/** Amount to subtract from the page's `performance.now()` to get the runner's. */
 	offsetMs: number;
+	/** Bound on the error of `offsetMs`, half the round trip of its exchange. */
 	errorMs: number;
 }
 
-/** Estimates a page's clock offset NTP-style, keeping the exchange with the smallest round trip and half of it as the error bound; valid for the current document only, so estimate again after a navigation, reload or restart. */
+/** Estimates the clock offset of a page's current document NTP-style, from the fastest of `exchanges` round trips. */
 export async function estimateOffset(page: Page, exchanges = 20): Promise<ClockOffset> {
 	if (exchanges < 1) throw new Error("estimateOffset needs at least one exchange");
 

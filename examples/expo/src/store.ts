@@ -3,6 +3,7 @@ import { SseConnector } from "@goodstate/sse-connector";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
+/** Store and hooks of the example schema, synced with example-server over server-sent events. */
 const { store, useQuery, useMutation } = createStore(schema);
 
 const sync = new SyncEngine(

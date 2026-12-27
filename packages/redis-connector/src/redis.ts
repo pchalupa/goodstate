@@ -7,9 +7,13 @@ import { RedisMessageError } from "./errors/redis-message-error";
 import { RedisReplyError } from "./errors/redis-reply-error";
 import type { RedisClient, RedisSubscription } from "./redis-client";
 
+/** Receiver of what a {@link Redis} channel subscription delivers. */
 export interface RedisDelegate {
+	/** Reports the entries of a message published on the channel, this instance's own included. */
 	redisDidReceive(entries: Record<string, unknown>): void;
+	/** Reports a published message that isn't a JSON object of entries. */
 	redisDidFailToRead(error: unknown): void;
+	/** Reports that the subscription failed after Redis confirmed it. */
 	redisDidDisconnect(error: Error): void;
 }
 
@@ -51,7 +55,7 @@ export class Redis implements Delegatable<RedisDelegate> {
 		});
 	}
 
-	/** Reads the entry stored under each root from the flat `[field, value, ...]` reply of one `HGETALL`, leaving out roots with nothing stored. */
+	/** Reads each root's entry with one `HGETALL`, leaving out roots with nothing stored. */
 	public async get(roots: readonly string[]): Promise<Record<string, unknown>> {
 		const reply = await this.#client.hgetall(this.#key);
 		const entries: Record<string, unknown> = {};

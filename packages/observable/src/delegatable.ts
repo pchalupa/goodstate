@@ -2,6 +2,8 @@
  * Object that reports its events to a single delegate, unlike an `Observable`.
  *
  * @example
+ * import type { Delegatable } from "@goodstate/observable";
+ *
  * interface UploadDelegate {
  * 	uploadDidFinish(url: string): void;
  * }
@@ -15,5 +17,6 @@
  * }
  */
 export interface Delegatable<Delegate> {
+	/** Receiver of this object's events, which are dropped while it's unset. */
 	delegate?: Delegate;
 }

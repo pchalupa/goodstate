@@ -1,7 +1,10 @@
 import type { Delegatable } from "@goodstate/observable";
 
+/** Receiver of what other tabs write under a {@link LocalStorage}'s name. */
 export interface LocalStorageDelegate {
+	/** Reports an entry another tab wrote, with `name` stripped of the prefix. */
 	localStorageDidChange(name: string, entry: unknown): void;
+	/** Reports a value another tab wrote that isn't JSON. */
 	localStorageDidFail(error: unknown): void;
 }
 
@@ -15,6 +18,7 @@ export class LocalStorage implements Delegatable<LocalStorageDelegate> {
 		this.#prefix = `${name}:`;
 	}
 
+	/** Reads the entry saved under `name`, or `undefined` when there is none, and throws when it isn't JSON. */
 	public get(name: string): unknown {
 		const value = localStorage.getItem(this.#prefix + name);
 

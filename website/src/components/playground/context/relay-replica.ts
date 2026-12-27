@@ -6,7 +6,7 @@ import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "./schema";
 import seed from "./seed.json?raw";
 
-/** The store replicas sync through, saved to `localStorage`. */
+/** The store replicas sync through, seeded from `seed.json` and saved to `localStorage`. */
 export class RelayReplica {
 	public readonly store = new Store(schema);
 

@@ -1,4 +1,14 @@
-/** Base class of `@goodstate/sse-connector` errors */
+/**
+ * Base class of `@goodstate/sse-connector` errors.
+ *
+ * @example
+ * import { SseConnectorError } from "@goodstate/sse-connector/errors/sse-connector-error";
+ *
+ * remote.onError((error) => {
+ * 	if (SseConnectorError.is(error)) console.warn("The sync server failed", error.message);
+ * 	else console.error(error);
+ * });
+ */
 export class SseConnectorError extends Error {
 	public override readonly name: string = "SseConnectorError";
 

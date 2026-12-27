@@ -1,4 +1,16 @@
-/** Base class of `@goodstate/sync-engine` errors */
+/**
+ * Base class of `@goodstate/sync-engine` errors.
+ *
+ * @example
+ * import { SyncEngineError } from "@goodstate/sync-engine/errors/sync-engine-error";
+ *
+ * try {
+ * 	await sync.flush();
+ * } catch (error) {
+ * 	if (SyncEngineError.is(error)) console.warn(error.message);
+ * 	else throw error;
+ * }
+ */
 export class SyncEngineError extends Error {
 	public override readonly name: string = "SyncEngineError";
 

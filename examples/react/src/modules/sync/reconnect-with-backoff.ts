@@ -1,14 +1,16 @@
 import type { SyncEngine } from "@goodstate/sync-engine";
 
-/** Delays of `reconnectWithBackoff` in milliseconds. */
+/** Reconnect delays of {@link reconnectWithBackoff}. */
 export interface BackoffOptions {
+	/** Delay before the first reconnect in milliseconds, which jitter shortens by up to half. */
 	initialDelay?: number;
+	/** Longest delay in milliseconds, and how long a connection must stay up without an error to reset the delay. */
 	maxDelay?: number;
 }
 
 /**
  * Reconnects an engine that disconnects or reports an error while connected, after a jittered delay that doubles with
- * each failure. The delay starts over once a connection stays up for `maxDelay` without an error.
+ * each failure, and returns a function that stops reconnecting.
  */
 export function reconnectWithBackoff(
 	engine: SyncEngine,

@@ -11,10 +11,11 @@ const unassignedSizes = {
 
 interface UnassignedAvatarProps {
 	size: AvatarSize;
+	/** Accessible name for an avatar without text beside it, which otherwise stays hidden from assistive tech. */
 	label?: string;
 }
 
-/** Renders the outlined placeholder avatar for an unassigned ticket, named by `label` when no text sits beside it. */
+/** Renders the outlined placeholder avatar for an unassigned ticket. */
 export const UnassignedAvatar = ({ size, label }: UnassignedAvatarProps) => {
 	const { box, icon, radius } = unassignedSizes[size];
 	let role: "img" | undefined;

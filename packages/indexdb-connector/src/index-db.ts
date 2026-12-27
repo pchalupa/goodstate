@@ -3,8 +3,11 @@ import type { Delegatable } from "@goodstate/observable";
 import { IndexDbUninitializedError } from "./errors/index-db-uninitialized-error";
 import { IndexDbTransaction } from "./index-db-transaction";
 
+/** Receiver of the changes other connections make to an {@link IndexDb}'s database. */
 export interface IndexDbDelegate {
+	/** Reports that another connection upgraded the database, after this one closed it. */
 	indexDbDidChangeVersion(): void;
+	/** Reports that another connection deleted the database, after this one closed it. */
 	indexDbDidDelete(): void;
 }
 
@@ -72,6 +75,7 @@ export class IndexDb implements Delegatable<IndexDbDelegate> {
 		return new IndexDbTransaction(this.#indexDbDatabase, storeNames, mode);
 	}
 
+	/** Throws {@link IndexDbUninitializedError} unless `database` is set, as it is only between `init` and `close`. */
 	static #assertIndexDB(database: unknown): asserts database is IDBDatabase {
 		if (!(database instanceof IDBDatabase)) throw new IndexDbUninitializedError();
 	}
@@ -95,6 +99,7 @@ export class IndexDb implements Delegatable<IndexDbDelegate> {
 		this.#indexDbDatabase = indexDbDatabase;
 	}
 
+	/** Opens the database at `version`, or at its current one, creating the missing stores in an upgrade. */
 	#open(typeNames: readonly string[], version?: number): Promise<IDBDatabase> {
 		const openRequest = indexedDB.open(this.#name, version);
 

@@ -41,10 +41,12 @@ const settlingBudgetMs = 30_000;
 const boardSize = 10;
 const boardName = "Stall 10";
 
-/** A connection accepted by a device's proxy, with its kind once its first request has been released. */
+/** A connection that a device's proxy accepted. */
 interface Observed {
 	session: Session;
+	/** `performance.now()` when the proxy accepted the connection. */
 	atMs: number;
+	/** `unknown` until the proxy releases the connection's first request. */
 	kind: ConnectionKind;
 }
 

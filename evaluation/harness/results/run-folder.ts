@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 
-/** The repository root, two levels above this file. */
+/** Absolute path of the repository root. */
 export const repositoryRoot = resolve(import.meta.dirname, "../../..");
 
 /** Runs git in the repository root and returns its output. */
@@ -9,7 +9,7 @@ export function git(args: string[]): string {
 	return execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-/** Names this run's folder `<results root>/<ISO start, colons as "-">-<short commit>` once, in `EVALUATION_RUN_DIR`, which workers inherit. */
+/** Names the run's folder `<results root>/<start time>-<short commit>` once, sharing it via `EVALUATION_RUN_DIR`. */
 export function reserveRunFolder(): { directory: string; startedAt: string } {
 	const reservedDirectory = process.env.EVALUATION_RUN_DIR;
 	const reservedStart = process.env.EVALUATION_STARTED_AT;
@@ -33,7 +33,7 @@ export function reserveRunFolder(): { directory: string; startedAt: string } {
 	return reserved;
 }
 
-/** Renders `words` prefixed with the `EVALUATION_*` variables in effect, except the run folder bookkeeping, as assignments. */
+/** Renders `words` after assignments of the `EVALUATION_*` variables in effect, except the run folder bookkeeping. */
 export function describeCommand(words: string[]): string {
 	const bookkeeping = new Set(["EVALUATION_RUN_DIR", "EVALUATION_STARTED_AT"]);
 	const assignments = Object.entries(process.env)

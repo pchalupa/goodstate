@@ -3,7 +3,7 @@ interface Env {
 	readonly SERVER: { fetch(request: Request): Promise<Response> };
 }
 
-/** Passes `/sync` to the `goodstate-example-server` Worker, so the board reaches it on its own origin. */
+/** Worker that passes `/sync` to the `goodstate-example-server` Worker, so the board syncs on its own origin. */
 export default {
 	fetch(request: Request, env: Env): Promise<Response> {
 		return env.SERVER.fetch(request);

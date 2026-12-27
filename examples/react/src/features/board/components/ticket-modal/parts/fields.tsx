@@ -28,6 +28,7 @@ export interface TicketDraft {
 	description: string;
 	status: TicketStatus;
 	priority: TicketPriority;
+	/** User id of the assignee, or `""` when unassigned. */
 	assignee: string;
 	labels: string[];
 }
@@ -38,7 +39,7 @@ export type TextFieldName = "title" | "description";
 /** Ticket fields that change through a control and save at once. */
 export type TicketProperties = Pick<TicketDraft, "status" | "priority" | "assignee" | "labels">;
 
-/** Writes new values of some ticket properties. */
+/** Callback that writes new values of some ticket properties. */
 export type PropertyChange = (patch: Partial<TicketProperties>) => void;
 
 const unassigned = "unassigned";
@@ -52,10 +53,11 @@ interface TicketFieldsProps {
 	onAddLink: (link: Link) => void;
 	onRemoveLink: (id: string) => void;
 	autoFocus?: boolean;
+	/** Content below the description, such as the comments. */
 	children?: ReactNode;
 }
 
-/** Renders the editable ticket in reading order (title, property controls and links, then description and extra content), beside each other from `md` up and in one column below it. */
+/** Renders the title, property controls, links and description of a ticket, in two columns from `md` up. */
 export const TicketFields = ({
 	form,
 	properties,

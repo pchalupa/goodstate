@@ -11,6 +11,7 @@ import type { RunEnvironment } from "./records";
 interface EnvironmentOptions {
 	git: (args: string[]) => string;
 	repositoryRoot: string;
+	/** Folder of the served builds, or `null` for a run that serves none. */
 	buildsRoot: string | null;
 	command: string;
 	chromium: string;

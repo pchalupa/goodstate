@@ -66,7 +66,6 @@ function canonical(value: unknown): unknown {
 	return result;
 }
 
-/** Returns the ids of tickets deleted in the run. */
 function deletedTickets(trace: Trace): Set<string> {
 	return new Set(
 		trace.events.filter((event) => event.operation.kind === "delete").map((event) => event.operation.ticket),
@@ -103,7 +102,7 @@ function parseSeed(configuredSeed: string): number {
 	return result;
 }
 
-/** Throws when a replica that shows `ticket` holds another value than `value` in `field`; tells whether any replica shows it. */
+/** Tells whether any replica shows `ticket`, throwing when one shows its `field` with a value other than `value`. */
 function lastEditShown(replicas: Replica[], ticket: string, field: Field, value: string): boolean {
 	const views = replicas.map((replica, index) => ({
 		index,
@@ -122,7 +121,9 @@ function lastEditShown(replicas: Replica[], ticket: string, field: Field, value:
 
 interface PropertyDefinition {
 	name: string;
+	/** Throws when the state after a step already breaks the property. */
 	inspect?: (state: StepState) => void;
+	/** Throws when the run broke the property, and tells whether the run exercised it. */
 	check(trace: Trace, replicas: Replica[]): boolean;
 }
 

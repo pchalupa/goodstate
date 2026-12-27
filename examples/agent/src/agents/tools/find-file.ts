@@ -2,6 +2,7 @@ import { jsonSchema, tool } from "ai";
 
 import { getRepositoryFiles } from "../../modules/repository";
 
+/** Agent tool that finds repository files by a full or trailing path, ignoring a `:line:column` suffix. */
 export const findFile = tool({
 	description:
 		"Find files in the project repository whose path equals or ends with the given path, and return their paths relative to the repository root.",

@@ -8,7 +8,7 @@
 - Prefer `if` statements over ternary operators.
 - Name delegate methods after the sender's event with `Will`, `Did` or `Should`, such as `sessionDidConnect`. When the sender asks its delegate to do work and waits for it, use `Will` and return a promise as the completion, such as `outboxWillSend`.
 - Name files and directories in kebab-case. TanStack route files under `examples/react/src/routes` are exempt because their names define the routes.
-- Document exported APIs with JSDoc: a one-line summary. Let names, signatures and types carry everything else.
+- Document public API (what a public package's `exports` reach) with JSDoc: a one-line summary, then what the signature can't carry, such as a constraint the caller must respect, `@throws` or a default, and an `@example`. An exported symbol's example starts with its import, and each member of a public interface gets its own summary.
 - Give internal code at most a one-line JSDoc summary for navigation.
 - Express intent through names and structure; reserve comments for JSDoc.
 - Add a Changeset for consumer-visible changes to public `@goodstate/*` packages. `example-react` is ignored by Changesets.

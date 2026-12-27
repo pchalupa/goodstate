@@ -29,13 +29,15 @@ const pollMs = 100;
 const renamedOnA = "Renamed on A";
 const renamedOnB = "Renamed on B";
 
-/** The title each device shows, or null for a device without exactly one ticket. */
+/** The title each device shows. */
 interface Titles {
+	/** A's title, or `null` when A doesn't show exactly one ticket. */
 	A: string | null;
+	/** B's title, or `null` when B doesn't show exactly one ticket. */
 	B: string | null;
 }
 
-/** Waits at most `ms` for `promise`, resolving to null when it doesn't settle in time. */
+/** Waits at most `ms` for `promise`, resolving to `null` when it doesn't settle in time. */
 function within<Value>(promise: Promise<Value>, ms: number): Promise<Value | null> {
 	return Promise.race([promise, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
@@ -49,7 +51,7 @@ async function dateOffsetMs(page: Page): Promise<number> {
 	return pageNow - (before + after) / 2;
 }
 
-/** Throws `runner clock ahead` with the amount when the runner's clock is more than 1,000 ms ahead of its wall clock. */
+/** Throws `runner clock ahead by <n> ms` when the runner's logical clock is over 1,000 ms ahead of its wall clock. */
 function requireRunnerClock(): void {
 	try {
 		checkRunnerClock();
@@ -58,14 +60,13 @@ function requireRunnerClock(): void {
 	}
 }
 
-/** Reads the title each device shows. */
 async function readTitles(a: Device, b: Device): Promise<Titles> {
 	const [onA, onB] = await Promise.all([readOnlyTicket(a.page), readOnlyTicket(b.page)]);
 
 	return { A: onA?.title ?? null, B: onB?.title ?? null };
 }
 
-/** Names the device whose rename a title came from, or "neither". */
+/** Names the device whose rename a title came from, or `"neither"`. */
 function titleWinner(title: string | null): Session | "neither" {
 	let winner: Session | "neither" = "neither";
 

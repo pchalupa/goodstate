@@ -1,11 +1,13 @@
 import type { Delegatable } from "@goodstate/observable";
 
+/** Receiver of an {@link EventStream}'s named events and its final close. */
 export interface EventStreamDelegate {
 	eventStreamDidReceive(event: string, data: unknown): void;
+	/** Reports that the `EventSource` gave up and closed, so it won't reconnect by itself. */
 	eventStreamDidClose(): void;
 }
 
-/** Forwards the listed named events of an `EventSource` and its final close. */
+/** Wrapper around an `EventSource` that forwards the listed named events and its final close. */
 export class EventStream implements Delegatable<EventStreamDelegate> {
 	public delegate?: EventStreamDelegate;
 

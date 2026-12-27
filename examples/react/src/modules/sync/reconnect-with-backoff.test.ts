@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reconnectWithBackoff } from "./reconnect-with-backoff";
 
-/** Fails to open while the server is down and rejects sends while they fail. */
+/** Fake connector that fails to open unless `up` is set and rejects every send while `rejecting` is set. */
 class ServerConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	public up = false;

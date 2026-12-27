@@ -1,4 +1,16 @@
-/** Base class of `@goodstate/store` errors */
+/**
+ * Base class of `@goodstate/store` errors.
+ *
+ * @example
+ * import { Store } from "@goodstate/store";
+ * import { StoreError } from "@goodstate/store/errors/store-error";
+ *
+ * try {
+ * 	new Store(schema);
+ * } catch (error) {
+ * 	if (StoreError.is(error)) console.error(error.message);
+ * }
+ */
 export class StoreError extends Error {
 	public override readonly name: string = "StoreError";
 

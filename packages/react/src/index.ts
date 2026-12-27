@@ -11,33 +11,51 @@ type ReadonlyData<Value> = {
 
 type Mutate<Data> = (recipe: (draft: Data) => void) => void;
 
+/**
+ * Store and the hooks bound to it, as {@link createStore} returns them.
+ *
+ * @example
+ * import { createStore, type ReactStore } from "@goodstate/react";
+ *
+ * export const board: ReactStore<typeof schema> = createStore(schema);
+ */
 export interface ReactStore<StoreSchema extends Schema> {
+	/** Store the hooks read and write, for sync engines and code outside React. */
 	store: Store<StoreSchema>;
 	/**
-	 * Re-renders when the selected result changes.
+	 * Returns what `selector` returns for the current state, and re-renders the component when that result changes.
+	 *
+	 * Results are compared deeply through arrays and plain objects and with `Object.is` otherwise, so a selector can
+	 * build a new array or object without causing renders. For an equal result, it returns the previous object.
 	 *
 	 * @example
 	 * const openTickets = useQuery((state) => state.tickets.filter((ticket) => ticket.status !== "done"));
 	 */
 	useQuery<Result>(selector: (data: ReadonlyData<Infer<StoreSchema>>) => Result): Result;
 	/**
-	 * Returns a stable `Store.mutate`.
+	 * Returns {@link Store.mutate} for this store, with the same identity on every render.
 	 *
 	 * @example
 	 * const mutate = useMutation();
 	 *
 	 * const handleClick = () =>
-	 * 	mutate((state) => {
-	 * 		state.language = "cs";
+	 * 	mutate((draft) => {
+	 * 		draft.language = "cs";
 	 * 	});
 	 */
 	useMutation(): Mutate<Infer<StoreSchema>>;
 }
 
 /**
- * Creates a `Store` with hooks bound to it. Call it once at module level.
+ * Creates a {@link Store} for `schema` and the hooks bound to it.
+ *
+ * Call it once at module level: each call creates a separate store that starts at the schema defaults.
  *
  * @example
+ * import { IndexDbConnector } from "@goodstate/indexdb-connector";
+ * import { createStore } from "@goodstate/react";
+ * import { SyncEngine } from "@goodstate/sync-engine";
+ *
  * export const { store, useQuery, useMutation } = createStore(schema);
  *
  * new SyncEngine(store, new IndexDbConnector("my-app")).connect();

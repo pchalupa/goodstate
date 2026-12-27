@@ -7,9 +7,10 @@ import type { AvatarSize } from "./avatar-size";
 import { initials } from "./initials";
 import { UnassignedAvatar } from "./parts/unassigned-avatar";
 
-/** Describes the person fields an avatar needs. */
+/** Person fields an avatar needs. */
 export interface Person {
 	name: string;
+	/** Registered passkeys; an agent has none and gets the robot avatar. */
 	passkeys: readonly unknown[];
 }
 
