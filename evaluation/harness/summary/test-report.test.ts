@@ -13,15 +13,21 @@ const report = JSON.stringify({
 			specs: [],
 			suites: [
 				{
-					title: "scenario 3",
-					specs: [
-						{ title: "passes", tests: [{ status: "expected", results: [{ status: "passed" }] }] },
+					title: "",
+					specs: [],
+					suites: [
 						{
-							title: "fails",
-							tests: [{ status: "unexpected", results: [{ status: "failed", error: { message: "boom\nstack" } }] }],
+							title: "scenario 3",
+							specs: [
+								{ title: "passes", tests: [{ status: "expected", results: [{ status: "passed" }] }] },
+								{
+									title: "fails",
+									tests: [{ status: "unexpected", results: [{ status: "failed", error: { message: "boom\nstack" } }] }],
+								},
+								{ title: "skips", tests: [{ status: "skipped", results: [] }] },
+								{ title: "flakes", tests: [{ status: "flaky", results: [{ status: "passed" }] }] },
+							],
 						},
-						{ title: "skips", tests: [{ status: "skipped", results: [] }] },
-						{ title: "flakes", tests: [{ status: "flaky", results: [{ status: "passed" }] }] },
 					],
 				},
 			],
@@ -30,7 +36,7 @@ const report = JSON.stringify({
 });
 
 describe("parseTestReport", () => {
-	it("counts passes and lists the tests that did not pass with their full titles", () => {
+	it("counts passes and lists the tests that did not pass with their full titles, leaving out untitled suites", () => {
 		expect(parseTestReport(report)).toStrictEqual({
 			total: 4,
 			passed: 1,

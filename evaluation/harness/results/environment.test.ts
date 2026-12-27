@@ -8,13 +8,13 @@ import { collectEnvironment, hashBuilds } from "./environment";
 
 const repositoryRoot = join(import.meta.dirname, "..", "..", "..");
 
-const createBuilds = (content = "a"): string => {
+const createBuilds = (bundle = "a"): string => {
 	const root = mkdtempSync(join(tmpdir(), "builds-"));
 
 	for (const build of ["current", "next"]) {
 		mkdirSync(join(root, build, "assets"), { recursive: true });
-		writeFileSync(join(root, build, "index.html"), `${build}${content}`);
-		writeFileSync(join(root, build, "assets", "app.js"), content);
+		writeFileSync(join(root, build, "index.html"), build);
+		writeFileSync(join(root, build, "assets", "app.js"), bundle);
 	}
 
 	return root;
@@ -36,15 +36,15 @@ const fakeGit =
 		let output: string;
 
 		if (command === "rev-parse HEAD") {
-			output = "abc123";
+			output = "abc123def456\n";
 		} else if (command === "status --porcelain -- . :(exclude)evaluation/results") {
 			output = status;
 		} else if (command === "branch --show-current") {
-			output = branch;
+			output = `${branch}\n`;
 		} else if (command === "describe --exact-match --tags") {
 			if (tag === null) throw new Error("no tag");
 
-			output = tag;
+			output = `${tag}\n`;
 		} else {
 			throw new Error(`unexpected git ${command}`);
 		}
@@ -53,10 +53,11 @@ const fakeGit =
 	};
 
 describe("collectEnvironment", () => {
-	it("reads branch, tag, clean flag and commit from git", () => {
+	it("reads branch, tag, clean flag and commit from git, and names the run after its start and short commit", () => {
 		const environment = collectEnvironment(options(fakeGit("", "v12.0.0")));
 
-		expect(environment).toMatchObject({ commit: "abc123", branch: "main", clean: true, tag: "v12.0.0" });
+		expect(environment).toMatchObject({ commit: "abc123def456", branch: "main", clean: true, tag: "v12.0.0" });
+		expect(environment.runId).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z-abc123d$/);
 	});
 
 	it("has no branch on a detached HEAD", () => {
@@ -68,26 +69,7 @@ describe("collectEnvironment", () => {
 	});
 
 	it("is dirty with uncommitted changes", () => {
-		expect(collectEnvironment(options(fakeGit(" M file", null))).clean).toBe(false);
-	});
-
-	it("lists every @goodstate package version", () => {
-		const { packages } = collectEnvironment(options(fakeGit("", null)));
-
-		expect(packages["@goodstate/store"]).toMatch(/^\d+\.\d+\.\d+/);
-	});
-
-	it("excludes the results folder from the clean check", () => {
-		const commands: string[] = [];
-
-		collectEnvironment(
-			options((args) => {
-				commands.push(args.join(" "));
-
-				return fakeGit("", null)(args);
-			}),
-		);
-		expect(commands).toContain("status --porcelain -- . :(exclude)evaluation/results");
+		expect(collectEnvironment(options(fakeGit(" M file\n", null))).clean).toBe(false);
 	});
 
 	it("records a stable hash of the served builds", () => {
@@ -105,8 +87,13 @@ describe("collectEnvironment", () => {
 		expect(hashBuilds(createBuilds("b"))).not.toBe(hashBuilds(createBuilds("a")));
 	});
 
-	it("rejects a missing build", () => {
-		expect(() => hashBuilds(mkdtempSync(join(tmpdir(), "builds-")))).toThrow(/ENOENT|holds no build/);
+	it("rejects a build folder that holds no files", () => {
+		const root = mkdtempSync(join(tmpdir(), "builds-"));
+
+		mkdirSync(join(root, "current"));
+		mkdirSync(join(root, "next"));
+
+		expect(() => hashBuilds(root)).toThrow("holds no build");
 	});
 
 	describe("with a temporary repository", () => {
@@ -115,21 +102,30 @@ describe("collectEnvironment", () => {
 
 			writeFileSync(join(root, "pnpm-lock.yaml"), "lock");
 			mkdirSync(join(root, "packages", "y"), { recursive: true });
+			writeFileSync(join(root, "packages", "notes.txt"), "");
 
 			return root;
 		};
+		const addPackage = (root: string, folder: string, manifest: string) => {
+			mkdirSync(join(root, "packages", folder));
+			writeFileSync(join(root, "packages", folder, "package.json"), manifest);
+		};
 
-		it("skips a package directory without package.json", () => {
-			expect(
-				collectEnvironment({ ...options(fakeGit("", null)), repositoryRoot: createRoot() }).packages,
-			).toStrictEqual({});
+		it("lists the version of every @goodstate package, skipping other packages, files and folders without package.json", () => {
+			const root = createRoot();
+
+			addPackage(root, "store", JSON.stringify({ name: "@goodstate/store", version: "1.2.3" }));
+			addPackage(root, "other", JSON.stringify({ name: "other", version: "4.5.6" }));
+
+			expect(collectEnvironment({ ...options(fakeGit("", null)), repositoryRoot: root }).packages).toStrictEqual({
+				"@goodstate/store": "1.2.3",
+			});
 		});
 
 		it("throws on a malformed package.json", () => {
 			const root = createRoot();
 
-			mkdirSync(join(root, "packages", "x"));
-			writeFileSync(join(root, "packages", "x", "package.json"), "{ not json");
+			addPackage(root, "x", "{ not json");
 			expect(() => collectEnvironment({ ...options(fakeGit("", null)), repositoryRoot: root })).toThrow(/JSON/);
 		});
 	});

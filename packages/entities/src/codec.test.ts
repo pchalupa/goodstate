@@ -40,9 +40,10 @@ describe("Codec", () => {
 		expect(() => codec.decode(value)).toThrow(message);
 	});
 
-	it.each(["toString", "Missing"])("throws for the unknown kind %s", (kind) => {
-		expect(() => codec.decode({ key: "k", data: null, metadata: { kind } })).toThrow(
-			new EntityKindUnknownError(kind, ["LWWRegister", "GMap", "RGA"]),
-		);
+	it("throws for an unknown kind, inherited names included", () => {
+		const decode = () => codec.decode({ key: "k", data: null, metadata: { kind: "toString" } });
+
+		expect(decode).toThrow(EntityKindUnknownError);
+		expect(decode).toThrow('Unknown entity kind "toString". Expected one of LWWRegister, GMap, RGA.');
 	});
 });

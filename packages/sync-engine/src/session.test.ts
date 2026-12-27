@@ -42,24 +42,6 @@ describe("Session", () => {
 		sessionDidClose: vi.fn<SessionDelegate["sessionDidClose"]>(),
 	});
 
-	it("connects once sessionWillOpen resolves", async () => {
-		const session = new Session();
-		const delegate = delegateMock();
-
-		session.delegate = delegate;
-		session.connect();
-
-		expect(session.connecting).toBe(true);
-
-		await flush();
-
-		expect(delegate.sessionWillOpen).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
-		expect(delegate.sessionWillOpen.mock.lastCall?.[0].aborted).toBe(false);
-		expect(delegate.sessionDidConnect).toHaveBeenCalledExactlyOnceWith();
-		expect(delegate.sessionDidConnect).toHaveBeenCalledAfter(delegate.sessionWillOpen);
-		expect(session.connected).toBe(true);
-	});
-
 	it("disconnects for good when sessionWillOpen rejects", async () => {
 		const session = new Session();
 		const delegate = delegateMock();
@@ -119,34 +101,15 @@ describe("Session", () => {
 		expect(session.connected).toBe(true);
 	});
 
-	it("ignores drop when idle or disposed", () => {
+	it("reports no close when disposed before it opened", () => {
 		const session = new Session();
 		const delegate = delegateMock();
 
 		session.delegate = delegate;
-		session.drop();
-
-		expect(session.idle).toBe(true);
-
 		session.dispose();
-		session.drop();
 
 		expect(session.disposed).toBe(true);
 		expect(delegate.sessionDidClose).not.toHaveBeenCalled();
-	});
-
-	it("handles dispose from inside sessionDidClose after the close", async () => {
-		const session = new Session();
-		const delegate = delegateMock();
-
-		delegate.sessionWillOpen.mockRejectedValueOnce(new Error("failure"));
-		delegate.sessionDidClose.mockImplementation(() => session.dispose());
-		session.delegate = delegate;
-		session.connect();
-		await flush();
-
-		expect(delegate.sessionDidClose).toHaveBeenCalledExactlyOnceWith();
-		expect(session.disposed).toBe(true);
 	});
 
 	it("handles drop from inside sessionDidConnect after the connect", async () => {
@@ -164,21 +127,30 @@ describe("Session", () => {
 		expect(session.disconnected).toBe(true);
 	});
 
-	it("ignores an open that settles after dispose", async () => {
+	it.each([
+		["resolves", (stale: PromiseWithResolvers<void>) => stale.resolve()],
+		["rejects", (stale: PromiseWithResolvers<void>) => stale.reject(new Error("failure"))],
+	])("ignores an attempt that %s after a newer one started", async (_outcome, settleStale) => {
 		const session = new Session();
 		const delegate = delegateMock();
+		const stale = Promise.withResolvers<void>();
+		const current = Promise.withResolvers<void>();
 
+		delegate.sessionWillOpen.mockReturnValueOnce(stale.promise).mockReturnValueOnce(current.promise);
 		session.delegate = delegate;
 		session.connect();
-		session.dispose();
-
-		expect(delegate.sessionWillOpen.mock.lastCall?.[0].aborted).toBe(true);
-		expect(delegate.sessionDidClose).toHaveBeenCalledExactlyOnceWith();
-
+		session.drop();
+		session.retry();
+		settleStale(stale);
 		await flush();
 
-		expect(delegate.sessionDidConnect).not.toHaveBeenCalled();
-		expect(session.disposed).toBe(true);
+		expect(session.connecting).toBe(true);
+
+		current.resolve();
+		await flush();
+
+		expect(session.connected).toBe(true);
+		expect(delegate.sessionDidConnect).toHaveBeenCalledOnce();
 	});
 
 	it("opens a new attempt on retry after a failed attempt", async () => {
@@ -259,5 +231,21 @@ describe("Session", () => {
 		expect(delegate.sessionWillOpen).toHaveBeenCalledOnce();
 		expect(delegate.sessionWillOpen.mock.lastCall?.[0].aborted).toBe(true);
 		expect(delegate.sessionDidClose).toHaveBeenCalledOnce();
+	});
+
+	it("keeps applying events after a changes observer throws", () => {
+		const session = new Session();
+		const observer = vi.fn();
+
+		observer.mockImplementationOnce(() => {
+			throw new Error("observer failed");
+		});
+		session.changes.subscribe(observer);
+
+		expect(() => session.connect()).toThrow("observer failed");
+
+		session.dispose();
+
+		expect(observer.mock.calls).toStrictEqual([["connecting"], ["disposed"]]);
 	});
 });

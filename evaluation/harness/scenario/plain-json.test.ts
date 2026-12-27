@@ -38,9 +38,16 @@ describe("readWithoutGoodstate", () => {
 	it("lists the paths that need Goodstate", () => {
 		const { needsGoodstate } = readWithoutGoodstate(file);
 
-		expect(needsGoodstate.timestamp).toContain("content.boards.data.0.data.name.metadata.timestamp");
-		expect(needsGoodstate.tombstones).toContain("content.boards.metadata.tombstones");
-		expect(needsGoodstate.positions).toContain("content.boards.data.0.data.tickets.metadata.positions");
+		expect(needsGoodstate).toStrictEqual({
+			timestamp: [
+				"content.boards.data.0.data.name.metadata.timestamp",
+				"content.boards.data.0.data.tickets.data.0.data.title.metadata.timestamp",
+				"content.boards.data.0.data.tickets.data.0.data.status.metadata.timestamp",
+				"content.boards.data.0.data.tickets.data.0.data.priority.metadata.timestamp",
+			],
+			tombstones: ["content.boards.data.0.data.tickets.metadata.tombstones", "content.boards.metadata.tombstones"],
+			positions: ["content.boards.data.0.data.tickets.metadata.positions"],
+		});
 	});
 
 	it("returns nothing for a file without content", () => {
