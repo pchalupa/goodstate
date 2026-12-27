@@ -12,13 +12,9 @@ import type { Shape } from "../shape";
 import { StringShape } from "../string-shape";
 import { JSON_SCHEMA_DIALECT } from "./json-schema-document";
 
-/** Reads shapes back from a document `ExportConverter` could have written. */
+/** Converter that reads shapes back from a document `ExportConverter` could have written. */
 export class ImportConverter {
-	/**
-	 * Imports root properties from a JSON Schema 2020-12 document.
-	 *
-	 * @throws {JSONSchemaUnsupportedError} When the document uses anything a schema can't express.
-	 */
+	/** Imports root properties from a JSON Schema 2020-12 document, rejecting anything a schema can't express. */
 	public static import(document: unknown): Record<string, Shape> {
 		if (!isPlainObject(document) || document.$schema !== JSON_SCHEMA_DIALECT || document.type !== "object") {
 			throw new JSONSchemaUnsupportedError(`Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`);

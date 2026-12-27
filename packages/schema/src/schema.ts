@@ -4,12 +4,18 @@ import type { JSONSchemaDocument } from "./json-schema/json-schema-document";
 import type { Shape } from "./shape";
 
 /**
- * Describes the root of a store's state. Each property is a root the store persists and syncs on its own.
+ * Description of a store's whole state, whose properties are roots that the store persists and syncs separately.
+ *
+ * A root is the unit of sync: any change to a root sends the whole root to other replicas, so give independent parts
+ * of the state their own roots.
  *
  * @example
+ * import { array, enumeration, object, Schema, string } from "@goodstate/schema";
+ *
  * const schema = new Schema({ language: enumeration("en", "cs"), tickets: array(object({ title: string() })) });
  */
 export class Schema<Properties extends Record<string, Shape> = Record<string, Shape>> {
+	/** Shapes of the roots, keyed by root name. */
 	public readonly properties: Properties;
 
 	constructor(properties: Properties) {
@@ -17,7 +23,7 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	}
 
 	/**
-	 * Exports a JSON Schema 2020-12 document.
+	 * Returns the schema as a JSON Schema 2020-12 document, with every property required and every node inline.
 	 *
 	 * @throws {ShapeUnsupportedError} When a shape isn't one of the built-in shapes.
 	 *
@@ -40,6 +46,12 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 		return new Schema(ImportConverter.import(document));
 	}
 
+	/**
+	 * Returns whether `value` is a {@link Schema} instance rather than an object shape or a look-alike plain object.
+	 *
+	 * @example
+	 * Schema.is(object({ title: string() })); // false
+	 */
 	public static is(value: unknown): value is Schema {
 		return value instanceof Schema;
 	}

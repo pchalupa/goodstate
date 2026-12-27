@@ -12,10 +12,11 @@ export { expect, type Page } from "@playwright/test";
 /** Options for opening another device in the same test. */
 interface OpenDeviceOptions {
 	passkeysFrom?: Page;
+	/** Whether the device signs in with the copied passkeys once it opens. */
 	signedIn?: boolean;
 }
 
-/** Opens a new browser context as another device that shares the test's sync server. */
+/** Function that opens a new browser context as another device sharing the test's sync server. */
 export type OpenDevice = (options?: OpenDeviceOptions) => Promise<Page>;
 
 /** Virtual authenticator of each device page. */
@@ -24,6 +25,7 @@ const authenticators = new WeakMap<Page, { client: CDPSession; authenticatorId: 
 /** Open sync connections of each device, cut when the device goes offline. */
 const connections = new WeakMap<BrowserContext, Set<Socket>>();
 
+/** Playwright test with a sync server of its own and a page that signs up first unless `signedIn` is false. */
 export const test = base.extend<{ signedIn: boolean; remote: { port: number }; openDevice: OpenDevice }>({
 	signedIn: [true, { option: true }],
 	remote: async ({ browserName: _browserName }, use) => {
@@ -85,7 +87,7 @@ export const test = base.extend<{ signedIn: boolean; remote: { port: number }; o
 	},
 });
 
-/** Sends a context's sync requests through its own proxy to the test's sync server and returns a function that stops the proxy. */
+/** Proxies a context's sync requests to the test's sync server, returning a function that stops the proxy. */
 async function connectToRemote(context: BrowserContext, port: number) {
 	const sockets = new Set<Socket>();
 	const proxy = createTcpServer((client) => {
@@ -280,7 +282,7 @@ export async function waitForPersisted(page: Page, text: string, { present = tru
 	await expect.poll(async () => (await readPersisted(page)).includes(text)).toBe(present);
 }
 
-/** Makes `goto` and `reload` wait for the app's IndexedDB writes first, as the browser may drop a write still in flight when the page unloads. */
+/** Makes `goto` and `reload` wait for IndexedDB to settle, as the browser may drop a write in flight on unload. */
 function settleBeforeNavigating(page: Page) {
 	const { goto, reload } = page;
 

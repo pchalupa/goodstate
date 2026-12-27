@@ -8,17 +8,16 @@ export type Field = "title" | "status" | "priority";
 /** Every field the operations edit. */
 export const fields: readonly Field[] = ["title", "status", "priority"];
 
-/** One user action on a replica's board; `move` with `status` is a move into another column, as the app's `moveTicket` does it. */
+/** One user action on a replica's board; a `move` with `status` changes column as the app's `moveTicket` does. */
 export type Operation =
 	| { kind: "create"; ticket: string; status: Status }
 	| { kind: "edit"; ticket: string; field: Field; value: string }
 	| { kind: "delete"; ticket: string }
 	| { kind: "move"; ticket: string; toIndex: number; status?: Status };
 
-/** Priority of a ticket created by an operation. */
 const createdPriority: Priority = "medium";
 
-/** Returns a new ticket with the given id and status. */
+/** Returns a ticket titled `Ticket <id>` with medium priority and empty other fields. */
 export function newTicket(id: string, ticketStatus: Status): Ticket {
 	return {
 		id,
@@ -69,7 +68,7 @@ export function applyToTickets(tickets: Ticket[], operation: Operation): void {
 	}
 }
 
-/** Returns the fields `operation` writes and their values. */
+/** Returns the fields `operation` writes with their values, none for a delete or a move without `status`. */
 export function writtenFields(operation: Operation): Partial<Record<Field, string>> {
 	let written: Partial<Record<Field, string>> = {};
 
@@ -84,7 +83,7 @@ export function writtenFields(operation: Operation): Partial<Record<Field, strin
 	return written;
 }
 
-/** Generates operations on the given ticket ids. */
+/** Generates creates, field edits, deletes and moves on `ticketIds`, with deletes the rarest. */
 export function operationArbitrary(ticketIds: string[]): Arbitrary<Operation> {
 	const ticket = constantFrom(...ticketIds);
 	const statusValue = constantFrom(...status.literals);

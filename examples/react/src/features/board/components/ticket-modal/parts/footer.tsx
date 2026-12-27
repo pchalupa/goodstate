@@ -8,7 +8,7 @@ interface TicketFooterProps {
 	onDelete?: () => void;
 }
 
-/** Renders the modal footer, two equal 48px actions below `md`: Delete and Close for a saved ticket, Cancel and Create ticket for a new one. */
+/** Renders the modal footer: Delete and Close for a saved ticket, Cancel and Create ticket for a new one. */
 export const TicketFooter = ({ onDelete }: TicketFooterProps) => {
 	const { t } = useTranslation();
 	let justify: "between" | "end" = "end";

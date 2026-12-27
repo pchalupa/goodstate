@@ -7,13 +7,15 @@ import { LinkCutError } from "./errors/link-cut-error";
 /** Direction of a batch on the link, seen from the replica. */
 export type LinkDirection = "sent" | "received";
 
-/** Connects a replica to a relay replica on the same page over a link that can be cut and restored. */
+/** Connector from a replica to a relay replica on the same page, over a link that can be cut and restored. */
 export class LinkConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	public readonly traffic = new Observable<[direction: LinkDirection, entries: Entries]>();
 	private readonly relay: Replica;
+	/** Delay before each batch crosses the link, in milliseconds. */
 	private readonly latency = 300;
 	private controller = new AbortController();
+	/** Set while a sent batch merges into the relay, so that change isn't received back. */
 	private sending = false;
 
 	constructor(relay: Replica) {
@@ -72,7 +74,7 @@ export class LinkConnector implements Connector {
 		this.controller.abort();
 	}
 
-	/** Drops the connection as if the link went down. The engine has to retry to use the link again. */
+	/** Drops the connection as if the link went down, so the engine has to retry to use the link again. */
 	public cutLink(): void {
 		this.controller.abort(new LinkCutError());
 		this.delegate?.connectorDidClose();

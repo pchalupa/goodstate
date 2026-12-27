@@ -1,10 +1,10 @@
-/** A scenario-14 case: the scenario id and A's signed clock skew in ms. */
+/** A scenario-14 case. */
 export interface ClockSkewCase {
 	scenario: "14a" | "14b" | "14c";
+	/** Skew of A's clock, negative when it runs slow. */
 	skewMs: number;
 }
 
-/** The skew sizes of scenario 14 in ms: 2 minutes, then 1 hour. */
 const skewSizesMs = [120_000, 3_600_000];
 
 /** Title of the guard test that checks Playwright's clock fakes `Date` only. */

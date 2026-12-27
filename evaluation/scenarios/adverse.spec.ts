@@ -402,7 +402,7 @@ for (const profile of profiles) {
 	});
 }
 
-/** Names the side whose rename a title came from, or null for anything else. */
+/** Names the side whose rename a title came from, or `null` for any other title. */
 function winnerOf(title: string | undefined): "A" | "B" | null {
 	let winner: "A" | "B" | null = null;
 
@@ -415,7 +415,7 @@ function winnerOf(title: string | undefined): "A" | "B" | null {
 	return winner;
 }
 
-/** Names the side whose move produced a status, or null for anything else. */
+/** Names the side whose move produced a status, or `null` for any other status. */
 function statusWinner(status: string | undefined): "A" | "B" | null {
 	let winner: "A" | "B" | null = null;
 

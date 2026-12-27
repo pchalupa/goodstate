@@ -14,10 +14,11 @@ export interface PlainReading {
 	titles: PlainValue[];
 	statuses: PlainValue[];
 	priorities: PlainValue[];
+	/** Paths of each kind of metadata, which only Goodstate can interpret. */
 	needsGoodstate: Record<"timestamp" | "tombstones" | "positions", string[]>;
 }
 
-/** Returns the property `key` of an object, or undefined for anything else. */
+/** Returns the property `key` of an object, or `undefined` for anything else. */
 function property(value: unknown, key: string): unknown {
 	let result: unknown;
 

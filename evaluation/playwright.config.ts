@@ -11,12 +11,15 @@ const run = reserveRunFolder();
 
 const clockSkewSpec = "**/clock-skew.spec.ts";
 
-/** Matches a test whose full title ends with `title`. */
+/** Returns a `grep` pattern for tests whose full title ends with `title`, taken literally. */
 function endingWith(title: string): RegExp {
 	return new RegExp(`${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 }
 
-/** Every scenario spec but scenario 14; with `EVALUATION_CLOCK_SKEW=true` scenario 14 alone: one project and so one fresh worker process per test, each case depending on the fake-clock guard. */
+/**
+ * Every spec but scenario 14, or with `EVALUATION_CLOCK_SKEW=true` scenario 14 alone with one project per test, so each
+ * test gets a fresh worker whose clock no earlier case pushed ahead.
+ */
 let specs: Pick<PlaywrightTestConfig, "testDir" | "testMatch" | "testIgnore" | "projects"> = {
 	testDir: "./scenarios",
 	testMatch: "**/*.spec.ts",
@@ -38,7 +41,7 @@ if (process.env.EVALUATION_CLOCK_SKEW === "true") {
 	};
 }
 
-/** Keeps test outcomes and the summary with the run, except when only listing tests, which must leave no run folder behind. */
+/** Reporters that save outcomes and the summary with the run, except under `--list`, which must leave no run folder. */
 let reporter: ReporterDescription[] = [
 	["list"],
 	["json", { outputFile: join(run.directory, "report.json") }],

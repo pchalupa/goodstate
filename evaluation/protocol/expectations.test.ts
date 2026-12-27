@@ -8,7 +8,7 @@ import { expectations, expected, verdictNames } from "./expectations.ts";
 
 const protocol = readFileSync(join(import.meta.dirname, "protocol.md"), "utf8");
 
-/** The protocol's scenario sections, each up to the next heading of any level, keyed by scenario id. */
+/** Returns the `### Scenario` sections of `markdown` by id, each running up to the next heading of level 1 to 4. */
 function scenarios(markdown: string): Map<string, string> {
 	const found = new Map<string, string>();
 
@@ -21,7 +21,7 @@ function scenarios(markdown: string): Map<string, string> {
 	return found;
 }
 
-/** The verdict names a scenario section lists, or null when it lists none. */
+/** Returns the verdict names a scenario section lists, or `null` when it lists none. */
 function listedVerdicts(section: string): string[] | null {
 	const line = /^- \*\*Verdicts\.\*\* (.*)$/m.exec(section)?.[1] ?? "None";
 	let names: string[] | null;

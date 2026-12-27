@@ -12,7 +12,7 @@ import { streamSSE } from "hono/streaming";
 /** Milliseconds between heartbeat comments, under Bun's 10 s idle limit. */
 const HEARTBEAT = 5_000;
 
-/** Largest decoded push the server accepts, in bytes. */
+/** Largest size a gzip push may decompress to, in bytes. */
 export const MAX_PUSH_BYTES = 32 * 1024 * 1024;
 
 /** Gzip options that flush after every event, so each one leaves at once. */
@@ -25,19 +25,19 @@ interface WorkersResponseInit extends ResponseInit {
 	encodeBody?: "automatic" | "manual";
 }
 
-/** Options for `createServer`. */
+/** Options for {@link createServer}. */
 export interface ServerOptions {
 	/** Awaited before each request is served, for example until the stored state has loaded. */
 	ready?: () => Promise<void>;
-	/** Awaited after a push merges. When it rejects, the push is answered with 503, so the client sends it again. */
+	/** Awaited after a push merges, with a rejection answered by 503 so the client sends the push again. */
 	flush?: () => Promise<void>;
-	/** Milliseconds after which a stream ends, so the client reconnects. Unlimited unless set. */
+	/** Milliseconds after which a stream ends so the client reconnects, unlimited unless set. */
 	maxStreamDuration?: number;
 }
 
 /**
- * Serves `store` at `/sync` behind CORS: `GET` streams a `snapshot` and then `entries`, skipping changes the stream's own
- * `client` pushed, and `POST` merges a pushed batch.
+ * Serves `store` at `/sync` behind CORS, where `POST` merges a pushed batch and `GET` streams a `snapshot` and then
+ * `entries`, skipping changes the stream's own `client` pushed.
  */
 export function createServer(store: Store<typeof schema>, options: ServerOptions = {}): Hono {
 	const server = new Hono();

@@ -71,14 +71,14 @@ const readText = (response: Response) => {
 /** `Accept-Encoding` headers that ask for no compression and for gzip. */
 const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding": "gzip, deflate, br" }];
 
-/** Events named `name` in a stream's text so far. */
+/** Returns the complete events named `name` in a stream's text so far. */
 const events = (text: string, name: string) =>
 	text
 		.split("\n\n")
 		.slice(0, -1)
 		.filter((event) => event.startsWith(`event: ${name}\n`));
 
-/** Data of an event, parsed as JSON. */
+/** Parses the data of an event as JSON. */
 const dataOf = (event: string | undefined) => JSON.parse(event?.split("\ndata: ")[1] ?? "null");
 
 /** Body of a push answered 400. */

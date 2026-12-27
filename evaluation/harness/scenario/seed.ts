@@ -1,7 +1,7 @@
 import type { Store } from "@goodstate/store";
 import { priority, type schema, status, type Ticket } from "example-schema";
 
-/** Options for `seedBoard`. */
+/** Options for {@link seedBoard}. */
 export interface SeedOptions {
 	name: string;
 	tickets: number;
@@ -31,7 +31,6 @@ function createId(random: () => number): string {
 	return `${hex(8)}-${hex(4)}-4${hex(3)}-${variant}${hex(3)}-${hex(12)}`;
 }
 
-/** Picks one of `options` with `random`. */
 function pick<Option>(options: readonly Option[], random: () => number): Option {
 	const option = options[Math.floor(random() * options.length)];
 

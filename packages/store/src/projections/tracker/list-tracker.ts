@@ -5,9 +5,10 @@ import type { Projector } from "../projector";
 import { Tracker } from "./tracker";
 import type { Trackers } from "./trackers";
 
-/** Tracks a list in a draft */
+/** Tracker of a list in a draft, which answers `length` and item reads before filling the whole list. */
 export class ListTracker extends Tracker<RGA<Entity>, unknown[]> {
 	private item: Projector;
+	/** Rows of the entity as this tracker first read them. */
 	private items: readonly Entity[] | undefined;
 
 	constructor(entity: RGA<Entity>, parent: Tracker | undefined, trackers: Trackers, item: Projector) {

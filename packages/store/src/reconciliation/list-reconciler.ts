@@ -7,7 +7,7 @@ import type { Time } from "@goodstate/time";
 
 import type { ReconcileContext, Reconciler } from "./reconciler";
 
-/** Reconciles array schemas into `RGA` entities */
+/** Reconciler of an array shape, which writes its items into an `RGA` entity. */
 export class ListReconciler implements Reconciler {
 	private items: Reconciler;
 
@@ -71,11 +71,12 @@ export class ListReconciler implements Reconciler {
 		}
 	}
 
-	/** Drops items whose kind doesn't fit the item schema */
+	/** Drops items whose kind doesn't fit the item schema. */
 	public conform(remote: Entity): Entity | undefined {
 		if (RGA.is(remote)) return remote.derive((item) => this.items.conform(item));
 	}
 
+	/** Pairs each value with the row it keeps: objects by identity, primitives by index. */
 	private match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {
 		const matches: Array<Entity | undefined> = [];
 
@@ -92,6 +93,7 @@ export class ListReconciler implements Reconciler {
 		return matches;
 	}
 
+	/** Returns the row of `list` that `item` stands for, or `undefined` for a new object or a removed row. */
 	private find(list: RGA<Entity>, item: object, context: ReconcileContext): Entity | undefined {
 		const previous = context.identify(item) ?? (Entity.is(item) ? item : undefined);
 

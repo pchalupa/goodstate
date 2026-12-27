@@ -31,10 +31,13 @@ export interface Remote {
 	store: Store<typeof schema>;
 }
 
-/** Options for opening a device. */
+/** Options of {@link Devices.open}. */
 export interface DeviceOptions {
+	/** Origin of the build to load, instead of the project's `baseURL`. */
 	origin?: string;
+	/** Whether the device signs in: a test's first such device signs up, later ones reuse its passkeys; on by default. */
 	signedIn?: boolean;
+	/** Whether the profile lives in a directory on disk, which {@link Device.restart} needs; off by default. */
 	persistent?: boolean;
 }
 
@@ -45,17 +48,20 @@ export interface Device {
 	readonly proxy: ShapingProxy;
 	readonly session: Session;
 	readonly app: Kanban;
+	/** Reopens a persistent device in a new context on a blank page, with its passkeys, connectivity and timing probe. */
 	restart(): Promise<void>;
+	/** Emulates going offline, cutting open sync connections at the proxy, or comes back online. */
 	setOnline(online: boolean): Promise<void>;
+	/** Cuts the device off from the sync server while the app keeps loading, or lets it sync again. */
 	setSyncing(syncing: boolean): Promise<void>;
 }
 
-/** Opens devices for a test and closes them at its end. */
+/** The devices a test opens, all closed when it ends. */
 export interface Devices {
 	open(name: Session, options?: DeviceOptions): Promise<Device>;
 }
 
-/** Appends records to the run's `records.jsonl`. */
+/** Sink that appends records to the run's `records.jsonl`. */
 export interface Writer {
 	write(record: EvaluationRecord): void;
 }
@@ -78,6 +84,7 @@ interface DeviceSetup {
 	baseURL: string;
 	browser: Browser;
 	chromium: BrowserType;
+	/** Profile directory of a persistent device, or `null` for a context that keeps nothing on disk. */
 	userDataDir: string | null;
 }
 
@@ -144,7 +151,6 @@ class EvaluationDevice implements Device {
 		return this.currentContext;
 	}
 
-	/** Closes a persistent context and relaunches it on the same profile with the same passkeys, connectivity and probe, on a blank page. */
 	public async restart(): Promise<void> {
 		if (this.setup.userDataDir === null) throw new Error(`Device ${this.session} is not persistent`);
 
@@ -173,7 +179,6 @@ class EvaluationDevice implements Device {
 		if (probed) await installTimingProbe(this.currentPage);
 	}
 
-	/** Emulates going offline, cutting open sync connections at the proxy, or comes back online. */
 	public async setOnline(online: boolean): Promise<void> {
 		this.offline = !online;
 		await this.currentContext.setOffline(this.offline);
@@ -181,7 +186,6 @@ class EvaluationDevice implements Device {
 		if (this.offline) this.proxy.drop();
 	}
 
-	/** Cuts the device off from the sync server while the app keeps loading, or lets it sync again. */
 	public async setSyncing(syncing: boolean): Promise<void> {
 		this.syncBlocked = !syncing;
 

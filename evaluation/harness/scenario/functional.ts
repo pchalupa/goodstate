@@ -9,9 +9,10 @@ import type { FunctionalRecord, Session } from "../results/records.ts";
 /** One named check of a functional scenario. */
 export type Verdict = FunctionalRecord["verdicts"][number];
 
-/** Identifies a functional scenario run; `profile` defaults to `unshaped`. */
+/** The functional scenario run a record describes. */
 export interface FunctionalScenario {
 	scenario: string;
+	/** Network profile name, `unshaped` when omitted. */
 	profile?: string;
 	boardSize?: number | null;
 	trial?: number;
@@ -22,10 +23,11 @@ export interface FunctionalScenario {
 export interface FunctionalResult {
 	observed: Partial<Record<Session, unknown>>;
 	verdicts: Verdict[];
+	/** Trace path to record, which defaults to Playwright's for a failed run. */
 	trace?: string | null;
 }
 
-/** Appends records to the run's results. */
+/** Destination of functional records, such as the run's `records.jsonl`. */
 export interface RecordSink {
 	write(record: FunctionalRecord): void;
 }
@@ -42,7 +44,7 @@ export function checkRunnerClock(aheadMs: number = runnerClockAheadMs()): void {
 	if (aheadMs > maxRunnerClockAheadMs) throw new Error("runner clock ahead");
 }
 
-/** Returns whether every field of `wanted` is present in `actual` with an equal value (an `undefined` field must be present as `undefined`); arrays must match element by element. */
+/** Returns whether `actual` deeply contains `wanted`, whose arrays must match in full and `undefined` fields exist. */
 export function matches(actual: unknown, wanted: unknown): boolean {
 	let result = false;
 
@@ -121,7 +123,7 @@ export function recordFunctional(
 	return write(writer, scenario, scenario, outcome, null);
 }
 
-/** Returns a message when `verdicts` don't carry exactly the names the protocol lists for `scenario`, else null. */
+/** Returns a message when `verdicts` don't carry exactly the names the protocol lists for `scenario`, else `null`. */
 export function verdictNameMismatch(scenario: string, verdicts: readonly Verdict[]): string | null {
 	const wanted = verdictNames[scenario];
 	let mismatch: string | null;
@@ -141,9 +143,10 @@ export function verdictNameMismatch(scenario: string, verdicts: readonly Verdict
 	return mismatch;
 }
 
+/** Default limit of a functional run, under Playwright's 30 s test timeout so its `error` record gets written. */
 const defaultTimeoutMs = 25_000;
 
-/** Checks the runner clock, runs the scenario (at most `timeoutMs`, default 25 s, below Playwright's 30 s) and records its result; an exception, a timeout or wrong verdict names is recorded as an `error` record, and the exception is rethrown. */
+/** Runs and records the scenario, or records an `error` and rethrows if it throws, times out or misnames verdicts. */
 export async function runFunctional(
 	writer: RecordSink,
 	scenario: FunctionalScenario,
@@ -180,7 +183,7 @@ export async function runFunctional(
 	return recordFunctional(writer, { ...scenario, ...result });
 }
 
-/** Fails unless `record` has verdicts and all of them passed, naming every failed verdict. */
+/** Fails unless `record` isn't an `error` and has verdicts that all passed, naming every failed verdict. */
 export function assertVerdicts(record: FunctionalRecord): void {
 	expect(record.outcome, record.error ?? "outcome").not.toBe("error");
 	expect(record.verdicts.length, "verdicts").toBeGreaterThan(0);

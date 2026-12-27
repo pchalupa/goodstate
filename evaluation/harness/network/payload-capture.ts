@@ -8,20 +8,26 @@ const headerEnd = Buffer.from("\r\n\r\n");
 const heartbeat = ": ping\n\n";
 const partialFlush = { finishFlush: constants.Z_SYNC_FLUSH };
 
-/** An HTTP message split into its head and body, with where it starts on the wire. */
+/** An HTTP message split into its head and body. */
 export interface HttpMessage {
+	/** Start line and header lines, without the blank line that ends them. */
 	head: string;
+	/** Header values keyed by lower-case name. */
 	headers: Map<string, string>;
 	body: Buffer;
+	/** Offset of the message's first byte in the parsed stream. */
 	wireStart: number;
+	/** Bytes the message took on the wire, head included. */
 	wireBytes: number;
 }
 
-/** A span of a body and the wire bytes that carried it, including its framing, with where they start on the wire. */
+/** A span of a body and the wire bytes that carried it. */
 interface Chunk {
 	start: number;
 	end: number;
+	/** Offset of the chunk's first byte in the parsed stream. */
 	wireStart: number;
+	/** Bytes the chunk took on the wire, framing included. */
 	wireBytes: number;
 }
 
@@ -42,11 +48,13 @@ function parseHeaders(head: string): Map<string, string> {
 export interface ChunkedBody {
 	body: Buffer;
 	chunks: Chunk[];
+	/** Wire bytes up to the end of the last complete chunk or of the terminating chunk. */
 	consumed: number;
+	/** Whether the zero-size terminating chunk was read. */
 	finished: boolean;
 }
 
-/** Reads the chunk size on the line from `offset` to `lineEnd`, or NaN when there is no complete line. */
+/** Reads the chunk size on the line from `offset` to `lineEnd`, or `NaN` when there is no complete line. */
 function chunkSize(wire: Buffer, offset: number, lineEnd: number): number {
 	let size = Number.NaN;
 
@@ -55,7 +63,7 @@ function chunkSize(wire: Buffer, offset: number, lineEnd: number): number {
 	return size;
 }
 
-/** Decodes HTTP chunked transfer framing and reports the wire bytes each chunk and the complete chunks used. */
+/** Decodes HTTP chunked transfer framing up to the terminating chunk or the first incomplete one. */
 export function decodeChunked(wire: Buffer, wireOffset = 0): ChunkedBody {
 	const parts: Buffer[] = [];
 	const chunks: Chunk[] = [];
@@ -91,19 +99,25 @@ export function decodeChunked(wire: Buffer, wireOffset = 0): ChunkedBody {
 	return { body: Buffer.concat(parts), chunks, consumed: offset, finished };
 }
 
-/** One response in a server-to-client stream; `headers` is null for bytes that continue a chunked body from before the capture. */
+/** A response in a server-to-client stream, or bytes that continue a chunked body from before the capture. */
 export interface ResponseSegment {
+	/** Header values keyed by lower-case name, or `null` for a continuation. */
 	headers: Map<string, string> | null;
+	/** Status code, or `null` for a continuation. */
 	status: number | null;
+	/** Body without its chunk framing, still content-encoded. */
 	body: Buffer;
 	chunks: Chunk[];
+	/** Offset of the segment's first byte in the parsed stream. */
 	wireStart: number;
+	/** Bytes the segment took on the wire, head and framing included. */
 	wireBytes: number;
 }
 
-/** A response parsed from the start of a byte stream and whether its body ends within the stream. */
+/** A response parsed from the start of a byte stream. */
 interface ParsedResponse {
 	segment: ResponseSegment;
+	/** Whether its body ends within the stream, so another response can follow. */
 	complete: boolean;
 }
 
@@ -149,7 +163,7 @@ function parseHeadedResponse(rest: Buffer, offset: number, end: number): ParsedR
 	return parsed;
 }
 
-/** Parses the response at the start of `rest`, which starts at `offset` on the wire, or returns null when its head is incomplete. */
+/** Parses the response that starts `rest`, at `offset` on the wire, or returns `null` when its head is incomplete. */
 function parseResponse(rest: Buffer, offset: number): ParsedResponse | null {
 	let parsed: ParsedResponse | null = null;
 
@@ -176,7 +190,7 @@ function parseResponse(rest: Buffer, offset: number): ParsedResponse | null {
 	return parsed;
 }
 
-/** Splits a server-to-client byte stream into responses with their bodies as sent; bytes that do not start with a response head continue a chunked body. */
+/** Splits a server-to-client byte stream into responses, up to an unfinished chunked body or an incomplete head. */
 export function parseResponses(wire: Buffer): ResponseSegment[] {
 	const segments: ResponseSegment[] = [];
 	let offset = 0;
@@ -228,15 +242,16 @@ export function parseRequests(wire: Buffer): HttpMessage[] {
 	return requests;
 }
 
-/** A server-sent event: its name, its `data:` payload and the span of the body it occupies. */
+/** A server-sent event and the span of the body it occupies. */
 export interface SseFrame {
 	event: string;
+	/** Payload of its `data:` lines, joined by newlines. */
 	data: Buffer;
 	start: number;
 	end: number;
 }
 
-/** Returns each complete event in a server-sent events body, skipping comments such as heartbeats. */
+/** Returns each complete named event in a server-sent events body, skipping comments such as heartbeats. */
 export function parseFrames(body: Buffer): SseFrame[] {
 	const frames: SseFrame[] = [];
 	let offset = 0;
@@ -261,7 +276,7 @@ export function parseFrames(body: Buffer): SseFrame[] {
 	return frames;
 }
 
-/** Decodes a message body by its `Content-Encoding`; a gzip stream that is still open is decoded as far as it was flushed. */
+/** Decodes a message body by its `Content-Encoding`, including an open gzip stream as far as it was flushed. */
 export function decodeBody(body: Buffer, encoding: string | null): Buffer {
 	let decoded: Buffer;
 
@@ -276,13 +291,14 @@ export function decodeBody(body: Buffer, encoding: string | null): Buffer {
 	return decoded;
 }
 
-/** A chunked body decoded by its encoding, with each wire chunk mapped to the span of decoded bytes it produced. */
+/** A chunked body decoded by its content encoding. */
 export interface DecodedStream {
 	body: Buffer;
+	/** Wire chunks from the first one asked for, each with the span of decoded bytes it produced. */
 	chunks: Chunk[];
 }
 
-/** Decodes a chunked body and maps the chunks from `firstChunk` on to their decoded spans; each flushed gzip chunk decodes on its own boundary. */
+/** Decodes a chunked body and maps its chunks from `firstChunk` on to the spans of decoded bytes they produced. */
 export function decodeStream(segment: ResponseSegment, encoding: string | null, firstChunk: number): DecodedStream {
 	const body = decodeBody(segment.body, encoding);
 	let chunks: Chunk[];
@@ -326,34 +342,43 @@ function decodedChunks(segment: ResponseSegment, encoding: string, firstChunk: n
 	return chunks;
 }
 
-/** The bytes of one connection per direction, with the byte offsets where the window starts. */
+/** The bytes one connection carried in each direction since the capture started. */
 interface Connection {
 	up: Buffer[];
 	down: Buffer[];
 	upLength: number;
 	downLength: number;
+	/** Offset in the `up` bytes where the window starts. */
 	upMark: number;
+	/** Offset in the `down` bytes where the window starts. */
 	downMark: number;
+	/** Whether the first bytes captured were a request line, so both directions parse from a message boundary. */
 	aligned: boolean;
 }
 
-/** What one device's proxy carried since `mark`, split into the edit's traffic and everything else; push bodies and frames are decoded. */
+/** What one device's proxy carried since the last {@link PayloadCapture.mark}. */
 export interface PayloadWindow {
+	/** Decoded body of each push. */
 	pushBodies: Buffer[];
 	pushWireBodyBytes: number[];
+	/** `Content-Encoding` of each push, or `null` for none. */
 	pushEncodings: Array<string | null>;
 	pushRequestWireBytes: number;
 	pushResponseWireBytes: number;
 	heartbeatWireBytes: number;
+	/** Decoded `data` of each `entries` event. */
 	entriesFrames: Buffer[];
+	/** Number of `snapshot` events. */
 	snapshotFrames: number;
+	/** Wire bytes of the chunks that carried an `entries` event. */
 	entriesWireBytes: number;
+	/** `Content-Encoding` of the stream that carried each `entries` event, or `null` for none. */
 	frameEncodings: Array<string | null>;
 	parsedUpBytes: number;
 	parsedDownBytes: number;
 }
 
-/** Records every byte through a proxy per connection so a window of traffic can be decoded afterwards. */
+/** Per-connection capture of every byte a proxy forwards, so a window of traffic can be decoded afterwards. */
 export class PayloadCapture {
 	private readonly connections = new Map<number, Connection>();
 	private readonly stop: () => void;
@@ -378,7 +403,7 @@ export class PayloadCapture {
 		});
 	}
 
-	/** Starts the window at the bytes seen so far; call it at a quiet moment, when every connection is between messages. */
+	/** Starts the window after the bytes seen so far, to be called when every connection is between messages. */
 	public mark(): void {
 		for (const connection of this.connections.values()) {
 			connection.upMark = connection.upLength;
@@ -386,7 +411,7 @@ export class PayloadCapture {
 		}
 	}
 
-	/** Decodes what passed since the last `mark`: the pushes and `entries` frames with their wire bytes, and the bytes parsed in total. */
+	/** Decodes the window, throwing when a connection opened before the capture carried bytes in it. */
 	public window(): PayloadWindow {
 		const window: PayloadWindow = {
 			pushBodies: [],

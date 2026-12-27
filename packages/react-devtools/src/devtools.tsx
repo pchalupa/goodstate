@@ -8,11 +8,13 @@ import type { Inspectable } from "./inspectable";
 import { css } from "./styles/css";
 import { Tree } from "./tree";
 
+/** Props of the devtools panel. */
 export interface DevtoolsProps {
-	/** Store to inspect */
+	/** Store whose live state the panel shows. */
 	store: Inspectable;
 }
 
+/** Renders the devtools button and the drawer it opens, in a shadow root portaled into `document.body`. */
 export default function Devtools({ store }: DevtoolsProps): ReactNode {
 	const [open, setOpen] = useState(false);
 

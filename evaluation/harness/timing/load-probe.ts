@@ -1,17 +1,23 @@
 import type { Page } from "@playwright/test";
 
-/** Load marks on the document's `performance.now()` clock, how many elements matched the count selector at the end mark, and the time the probe's own observer callbacks took before the end mark. */
+/** What a load probe recorded, with times on the document's `performance.now()` clock. */
 export interface LoadMarks {
+	/** When the target first showed, or `null` until it does. */
 	end: number | null;
+	/** Next animation frame after `end`, or `null` until it runs. */
 	frameEnd: number | null;
+	/** Number of elements matching the count selector at `end`, or `null` until then. */
 	counted: number | null;
+	/** Time the probe's own observer callbacks took before `end`. */
 	observerMs: number;
 }
 
-/** What a load probe waits for: an element matching `selector` whose trimmed text equals `text`, counting `countSelector` matches when it appears. */
+/** What a load probe waits for. */
 export interface LoadTarget {
 	selector: string;
+	/** Text an element matching `selector` must show exactly, ignoring surrounding whitespace. */
 	text: string;
+	/** Selector whose matches are counted when the target shows. */
 	countSelector: string;
 }
 
@@ -24,7 +30,7 @@ declare global {
 	}
 }
 
-/** Adds an init script that marks, in every later document of the page, when an element matching `selector` first shows exactly `text`, and the next animation frame, then logs `loadSentinel`. */
+/** Adds an init script that records `target`'s load marks in every later document, then logs {@link loadSentinel}. */
 export async function installLoadProbe(page: Page, target: LoadTarget): Promise<void> {
 	await page.addInitScript(
 		({ selector, text, countSelector, sentinel }: LoadTarget & { sentinel: string }) => {
@@ -55,7 +61,7 @@ export async function installLoadProbe(page: Page, target: LoadTarget): Promise<
 	);
 }
 
-/** Reads the current document's load marks, waiting one frame when the end is marked but its frame has not run yet; null before the probe has started. */
+/** Reads the current document's load marks after any pending end frame, or `null` before the probe started. */
 export async function readLoadMarks(page: Page): Promise<LoadMarks | null> {
 	return page.evaluate(async () => {
 		const marks = window.evaluationLoad;

@@ -29,7 +29,7 @@ import ReplicaPanel from "./replica-panel.astro";
 	import { PlaygroundContext } from "./context/playground-context";
 	import { queryElement } from "./dom";
 
-	/** Runs the playground, and starts it over when the reset button is pressed. */
+	/** Element that runs the playground and starts it over from the seed checklist on each reset. */
 	class Playground extends HTMLElement {
 		private context?: PlaygroundContext;
 		private controller = new AbortController();

@@ -5,12 +5,15 @@ import type { ReactNode } from "react";
 import { Text } from "../components/text";
 import { css } from "../styles/css";
 
+/** Props of a tree row with a primitive value. */
 export interface TreeLeafProps {
 	label: string;
 	value: unknown;
+	/** Depth in the tree, 1 at the top, for `aria-level` and indentation. */
 	level: number;
 }
 
+/** Renders a row with a primitive value, strings quoted and colored by type. */
 export function TreeLeaf({ label, value, level }: TreeLeafProps): ReactNode {
 	const style: Record<string, number> = { "--level": level };
 	const type = isNull(value) ? "null" : typeof value;

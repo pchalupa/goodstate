@@ -16,7 +16,7 @@ export class PlaygroundContext {
 		b: new PlaygroundReplica("Replica B", new LinkConnector(this.relayReplica.store)),
 	};
 
-	/** Connects storage, merges the seed checklist into the relay and connects the replicas. */
+	/** Connects the relay's storage, then the replicas once it has loaded or failed to load. */
 	public async start(): Promise<void> {
 		this.relayReplica.storage.connect();
 

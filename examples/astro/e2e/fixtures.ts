@@ -8,12 +8,13 @@ import { createServer } from "example-server/server";
 
 export { expect } from "@playwright/test";
 
-/** Sync server URL the page is built with, see `.env.test`. */
+/** Origin of `PUBLIC_REMOTE_URL` in `.env.test`, which the page is built with. */
 const remoteOrigin = "http://localhost:3202";
 
-/** Seeds the test's sync server with boards. */
+/** Fixture that seeds the test's sync server with boards. */
 export type SeedBoards = (boards: Board[]) => Promise<void>;
 
+/** Playwright `test` whose `seedBoards` fixture points the page's sync requests at a fresh sync server. */
 export const test = base.extend<{ seedBoards: SeedBoards }>({
 	seedBoards: async ({ context }, use) => {
 		const store = new Store(schema);

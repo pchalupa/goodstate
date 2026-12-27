@@ -9,7 +9,7 @@ type FieldProps = Pick<FlexProps, "flexGrow" | "minHeight"> & {
 	children: ReactNode;
 };
 
-/** Renders a labelled form control with an optional hint and error that describe it. */
+/** Renders a labeled form control with an optional hint and error that describe it. */
 export const Field = ({ label, hint, error, gap = "1", children, ...layout }: FieldProps) => {
 	const controlId = useId();
 	const hintId = useId();

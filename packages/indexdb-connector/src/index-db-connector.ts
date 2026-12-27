@@ -3,18 +3,27 @@ import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engi
 import { IndexDb } from "./index-db";
 
 /**
- * Persists entries in IndexedDB, one object store per root, and loads them back on open.
+ * Connector that persists entries in IndexedDB, one object store per root, and loads them back on open.
  *
  * @example
+ * import { IndexDbConnector } from "@goodstate/indexdb-connector";
+ * import { SyncEngine } from "@goodstate/sync-engine";
+ *
  * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
  */
 export class IndexDbConnector implements Connector {
+	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 	private readonly indexDb: IndexDb;
 	private roots: readonly string[] = [];
 	private signal?: AbortSignal;
 	private reopening?: Promise<void>;
 
+	/**
+	 * Creates a connector that opens the database named `name` once the engine connects.
+	 *
+	 * @param name Database name. The default, `goodstate-default`, is shared by every app on the origin.
+	 */
 	constructor(name = "goodstate-default") {
 		this.indexDb = new IndexDb(name);
 		this.indexDb.delegate = {
@@ -45,11 +54,12 @@ export class IndexDbConnector implements Connector {
 		await this.indexDb.set(entries);
 	}
 
+	/** Closes the database, so a later `send` rejects with `IndexDbUninitializedError`. */
 	public close(): void {
 		this.indexDb.close();
 	}
 
-	/** Opens the database at its current version and reads every root. */
+	/** Opens the database, adding a store for every new root, and reads every root. */
 	private async load(): Promise<Record<string, unknown>> {
 		await this.indexDb.init(this.roots);
 

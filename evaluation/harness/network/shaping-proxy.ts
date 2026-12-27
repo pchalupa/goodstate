@@ -9,7 +9,7 @@ import type { NetworkProfile } from "./profiles";
 /** A traffic direction: `up` is client→server, `down` is server→client. */
 export type Direction = "up" | "down";
 
-/** What a connection's first request line says it is for. */
+/** What a connection's first request line says it is for, or `unknown` before that line is seen. */
 export type ConnectionKind = "event-stream" | "push" | "other" | "unknown";
 
 /** Classifies a request line: `GET /sync` opens the event stream and `POST /sync` pushes. */
@@ -27,10 +27,11 @@ export function classifyRequestLine(requestLine: string): ConnectionKind {
 	return kind;
 }
 
-/** A chunk waiting for the link, or `null` data for a half close. */
+/** A chunk waiting for the shaped link. */
 interface Segment {
 	id: number;
 	target: Socket;
+	/** Bytes to forward, or `null` for a half close. */
 	data: Buffer | null;
 	arrivedAtMs: number;
 }
@@ -39,6 +40,7 @@ interface Segment {
 interface Flight {
 	id: number;
 	target: Socket;
+	/** Bytes to deliver, or `null` for a half close. */
 	data: Buffer | null;
 	releaseAtMs: number;
 }
@@ -95,7 +97,7 @@ const piecesOf = (segment: Segment, kbps: number | null): Array<Buffer | null> =
 	return pieces;
 };
 
-/** Calls `callback` asynchronously once `performance.now()` reaches `dueAtMs`, halving long waits and yielding at most one immediate below a millisecond, and returns a cancel function. */
+/** Calls `callback` asynchronously once `performance.now()` reaches `dueAtMs`, and returns a cancel function. */
 const wake = (dueAtMs: number, callback: () => void): (() => void) => {
 	let cancel = () => {};
 	const step = (canYield: boolean, waited: boolean) => {
@@ -198,12 +200,12 @@ export class ShapingProxy {
 		});
 	}
 
-	/** Holds forwarding in both directions until `resume`. */
+	/** Holds forwarding in both directions until {@link ShapingProxy.resume}. */
 	public pause(): void {
 		this.paused = true;
 	}
 
-	/** Releases forwarding held by `pause`. */
+	/** Releases forwarding held by {@link ShapingProxy.pause}. */
 	public resume(): void {
 		this.paused = false;
 		this.unhold();
@@ -248,7 +250,7 @@ export class ShapingProxy {
 		});
 	}
 
-	/** Returns the errors thrown by `onConnection` and `onData` listeners, oldest first. */
+	/** Returns the errors that connection, request and data listeners threw, oldest first. */
 	public listenerErrors(): readonly unknown[] {
 		return [...this.errors];
 	}
@@ -262,7 +264,7 @@ export class ShapingProxy {
 		};
 	}
 
-	/** Calls `listener` with the connection id, the first request line and the release time when a connection's first upstream chunk is released. */
+	/** Calls `listener` with the `performance.now()` time once a connection's first request line is released upstream. */
 	public onRequest(listener: (id: number, requestLine: string, atMs: number) => void): () => void {
 		this.requestListeners.add(listener);
 
@@ -371,7 +373,7 @@ export class ShapingProxy {
 		if (direction === "up") this.readRequestLine(id, data);
 	}
 
-	/** Buffers a connection's upstream bytes until its first request line is complete, then tells the request listeners. */
+	/** Buffers a connection's upstream bytes until its first line ends or reaches 8 KiB, then tells request listeners. */
 	private readRequestLine(id: number, data: Buffer): void {
 		const buffered = this.requests.get(id);
 

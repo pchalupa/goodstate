@@ -4,10 +4,12 @@ import { type Status, status } from "example-schema";
 /** Ticket ids of each board column, in board order. */
 export type BoardColumns = Record<Status, string[]>;
 
-/** Where a dropped ticket lands: its column and the visible tickets around it. */
+/** Where a dropped ticket lands on the board. */
 export interface DropTarget {
 	status: Status;
+	/** Id of the visible ticket it lands before, or `undefined` when it lands last in its column. */
 	before: string | undefined;
+	/** Id of the visible ticket it lands after, or `undefined` when it lands first in its column. */
 	after: string | undefined;
 }
 
@@ -31,7 +33,7 @@ export function columnOf(columns: BoardColumns, id: string): Status | undefined 
 	return status.literals.find((candidate) => columns[candidate].includes(id));
 }
 
-/** Moves the active ticket to where the dragged-over ticket or column is, returning the same columns when nothing moves. */
+/** Moves the active ticket to the dragged-over ticket or column, returning the same columns when nothing moves. */
 export function moveInPreview(columns: BoardColumns, activeId: string, overId: string, below: boolean): BoardColumns {
 	const from = columnOf(columns, activeId);
 	const to = columnOf(columns, overId);

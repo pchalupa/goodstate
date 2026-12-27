@@ -20,7 +20,7 @@
 	/** Tone of a log line, which picks its color. */
 	type Tone = SyncEngine["state"] | "error" | "traffic";
 
-	/** Shows what happens on the links, newest line first. */
+	/** Log of the engines' state changes, errors and link traffic, newest line first. */
 	class WireLog extends ContextElement {
 		private readonly capacity = 60;
 

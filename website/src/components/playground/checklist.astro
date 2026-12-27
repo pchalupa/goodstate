@@ -34,7 +34,7 @@ const { replica } = Astro.props;
 		title: HTMLInputElement;
 	}
 
-	/** Lists a replica's items and lets them be checked, renamed and removed. */
+	/** Element that lists a replica's items and lets them be checked, renamed and removed. */
 	class Checklist extends ContextElement {
 		private rows = new Map<string, Row>();
 

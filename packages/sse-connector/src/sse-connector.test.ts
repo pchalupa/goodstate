@@ -47,7 +47,7 @@ class FakeEventSource extends EventTarget {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-/** Pushes with their path, `Content-Encoding` and body, gunzipped when it is gzip. */
+/** Collects every push with its path, method, `Content-Encoding` and body, gunzipped when it is gzip. */
 const pushes = () =>
 	Promise.all(
 		fetchMock.mock.calls.map(

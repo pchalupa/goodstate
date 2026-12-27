@@ -3,15 +3,24 @@ import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engi
 import { LocalStorage } from "./local-storage";
 
 /**
- * Persists entries in `localStorage`, one key per root, and delivers what other tabs write there.
+ * Connector that persists entries in `localStorage`, one key per root, and delivers what other tabs write there.
  *
  * @example
+ * import { LocalStorageConnector } from "@goodstate/local-storage-connector";
+ * import { SyncEngine } from "@goodstate/sync-engine";
+ *
  * new SyncEngine(store, new LocalStorageConnector("my-app")).connect();
  */
 export class LocalStorageConnector implements Connector {
+	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 	private readonly storage: LocalStorage;
 
+	/**
+	 * Creates a connector that keeps each root under the key `<name>:<root>`.
+	 *
+	 * @param name Key prefix. The default, `goodstate-default`, is shared by every app on the origin.
+	 */
 	constructor(name = "goodstate-default") {
 		this.storage = new LocalStorage(name);
 		this.storage.delegate = {
@@ -44,5 +53,6 @@ export class LocalStorageConnector implements Connector {
 		}
 	}
 
+	/** Does nothing, because aborting the `open` signal already stops listening to other tabs. */
 	public close(): void {}
 }

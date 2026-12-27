@@ -2,13 +2,15 @@ import type { Delegatable } from "@goodstate/observable";
 
 import type { Entries } from "./connector";
 
+/** Receiver of an {@link Outbox}'s batches, which delivers them. */
 export interface OutboxDelegate {
-	/** Called with each batch before it's delivered; the returned promise settles with its delivery. */
+	/** Delivers one batch, and the outbox sends nothing else until the returned promise settles. */
 	outboxWillSend(entries: Entries): Promise<void>;
+	/** Reports a failed batch, whose roots stay pending for the next push or flush. */
 	outboxDidFail(error: unknown): void;
 }
 
-/** Holds undelivered roots and sends them one batch at a time. */
+/** Queue of undelivered roots, sent one batch at a time. */
 export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 	private pending: Map<string, unknown> = new Map();

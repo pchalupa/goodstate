@@ -4,6 +4,7 @@ import { isStepCount, ToolLoopAgent } from "ai";
 import { findFile } from "./tools/find-file";
 import { readFile } from "./tools/read-file";
 
+/** Agent that lists what a ticket description lacks, reading any repository file the description mentions. */
 export const descriptionReviewer = new ToolLoopAgent({
 	model: createOpenRouter({ apiKey: process.env.OPEN_ROUTER_API_KEY })("nvidia/nemotron-3.5-lightning:free"),
 	instructions: [

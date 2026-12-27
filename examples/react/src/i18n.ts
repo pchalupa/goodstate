@@ -1,11 +1,13 @@
 import type { Language, Priority, Status } from "example-schema";
 import { createInstance } from "i18next";
 
+/** Name of each interface language, written in that language. */
 export const languageNames: Record<Language, string> = {
 	en: "English",
 	cs: "Čeština",
 };
 
+/** Translation key of each ticket status. */
 export const statusLabels: Record<Status, string> = {
 	backlog: "backlog",
 	todo: "todo",
@@ -13,6 +15,7 @@ export const statusLabels: Record<Status, string> = {
 	done: "done",
 };
 
+/** Translation key of each ticket priority. */
 export const priorityLabels: Record<Priority, string> = {
 	low: "low",
 	medium: "medium",
@@ -259,6 +262,7 @@ const resources = {
 	},
 };
 
+/** Shared i18next instance with the English and Czech translations, starting in English. */
 export const i18n = createInstance();
 
 i18n.init({

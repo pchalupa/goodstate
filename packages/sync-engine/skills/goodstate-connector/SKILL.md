@@ -37,7 +37,7 @@ import { join } from "node:path";
 
 import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
 
-/** Base class of `file-connector` errors */
+/** Base class of `file-connector` errors. */
 export class FileConnectorError extends Error {
 	public override readonly name: string = "FileConnectorError";
 }
@@ -45,6 +45,7 @@ export class FileConnectorError extends Error {
 /** Raised when the file of a root can't be read or written. */
 export class FileAccessError extends FileConnectorError {
 	public override readonly name = "FileAccessError";
+	/** Schema root whose file couldn't be read or written. */
 	public readonly root: string;
 
 	constructor(root: string, action: "read" | "write", cause: unknown) {
@@ -59,6 +60,7 @@ export class FileConnector implements Connector {
 	private readonly directory: string;
 	private signal?: AbortSignal;
 
+	/** Creates a connector that keeps each root in `<directory>/<root>.json`. */
 	constructor(directory: string) {
 		this.directory = directory;
 	}
@@ -101,6 +103,7 @@ export class FileConnector implements Connector {
 		}
 	}
 
+	/** Does nothing, because aborting the `open` signal already stops the watcher and any write in flight. */
 	public close(): void {}
 
 	/** Delivers each root another process writes, and gives up when the watcher fails. */

@@ -3,7 +3,7 @@ import { status } from "example-schema";
 
 import type { BoardColumns } from "@/features/board/board-columns";
 
-/** Finds the column under the pointer, or under the dragged card when there is no pointer, then the closest card in it. */
+/** Finds the column under the pointer, else the one the dragged card overlaps, then the closest card in it. */
 export function columnCollisions(columns: BoardColumns): CollisionDetection {
 	return (args) => {
 		const columnContainers = args.droppableContainers.filter((container) =>

@@ -2,15 +2,16 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 
-/** A ticket as an encoded state holds it, including the `estimate` field only the next schema declares. */
+/** A ticket as an encoded state holds it. */
 export interface EncodedTicket {
 	id: string;
 	title: string;
 	status: string;
+	/** Estimate, a field only the next schema declares, or `null` when the ticket has none. */
 	estimate: number | null;
 }
 
-/** Returns the value as a plain object, or null. */
+/** Returns the value as a plain object, or `null`. */
 export function recordOf(value: unknown): Record<string, unknown> | null {
 	let record: Record<string, unknown> | null = null;
 
@@ -54,7 +55,7 @@ export function encodedTicketsIn(value: unknown, found: EncodedTicket[] = []): E
 	return found;
 }
 
-/** Returns the ticket with `id` in an encoded state, or null. */
+/** Returns the ticket with `id` in an encoded state, or `null`. */
 export function encodedTicket(encoded: unknown, id: string): EncodedTicket | null {
 	return encodedTicketsIn(encoded).find((ticket) => ticket.id === id) ?? null;
 }

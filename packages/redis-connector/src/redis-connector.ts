@@ -6,19 +6,30 @@ import type { RedisClient } from "./redis-client";
 export type { RedisClient, RedisSubscription, RedisSubscriptionEvents } from "./redis-client";
 
 /**
- * Persists a replica in one Redis hash and shares every write with the other instances over a channel of the same name.
+ * Connector that persists a replica in one Redis hash and shares every write with the other instances over a channel
+ * of the same name.
  *
  * @example
- * const redis = new SyncEngine(store, new RedisConnector(client, "board"));
+ * import { RedisConnector } from "@goodstate/redis-connector";
+ * import { SyncEngine } from "@goodstate/sync-engine";
  *
- * redis.onError((error) => console.error(error));
- * redis.connect();
- * await redis.ready();
+ * const sync = new SyncEngine(store, new RedisConnector(client, "board"));
+ *
+ * sync.onError((error) => console.error(error));
+ * sync.connect();
+ * await sync.ready();
  */
 export class RedisConnector implements Connector {
+	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 	private readonly redis: Redis;
 
+	/**
+	 * Creates a connector for the hash and the channel named `key`.
+	 *
+	 * @param client Client in the shape of `@upstash/redis`, which needs `automaticDeserialization: false`.
+	 * @param key Name of the hash and the channel, shared by every instance that syncs the same store.
+	 */
 	constructor(client: RedisClient, key: string) {
 		this.redis = new Redis(client, key);
 		this.redis.delegate = {
@@ -48,6 +59,7 @@ export class RedisConnector implements Connector {
 		}
 	}
 
+	/** Unsubscribes, and reports a failed unsubscribe to `connectorDidFail`. */
 	public close(): void {
 		void this.redis.close().catch((error: unknown) => this.delegate?.connectorDidFail(error));
 	}

@@ -6,23 +6,33 @@ import { EventStream } from "./event-stream";
 import { SseCodec, type SseFailure } from "./sse-codec";
 
 /**
- * Moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST` per batch up,
- * both at one URL tagged with this connector's `client` id.
+ * Connector that moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST`
+ * per batch up, both at one URL tagged with this connector's `client` id.
  *
  * @example
+ * import { SseConnector } from "@goodstate/sse-connector";
+ * import { SyncEngine } from "@goodstate/sync-engine";
+ *
  * const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
  *
  * remote.onError((error) => console.error(error));
  * remote.connect();
  */
 export class SseConnector implements Connector {
+	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 	private readonly url: URL;
+	/** `url` with this connector's random `client` id, which every stream and push uses. */
 	private readonly sessionUrl: URL;
 	private readonly codec = new SseCodec();
 	private stream?: EventStream;
 	private signal?: AbortSignal;
 
+	/**
+	 * Creates a connector with a random `client` id that every connection it opens keeps.
+	 *
+	 * @param url Sync endpoint, which streams on `GET` and takes pushes on `POST`. Its own query parameters are kept.
+	 */
 	constructor(url: URL) {
 		this.url = url;
 		this.sessionUrl = new URL(url);
@@ -100,10 +110,17 @@ export class SseConnector implements Connector {
 		});
 	}
 
+	/** Closes the stream, while the aborted `open` signal cancels a push in flight. */
 	public close(): void {
 		this.stream?.close();
 	}
 
+	/**
+	 * Posts the batch as JSON, gzipped where `CompressionStream` exists.
+	 *
+	 * @throws {SsePushError} When the server answers with a status outside `2xx`.
+	 * @throws {TypeError} When the request fails on the network.
+	 */
 	public async send(entries: Entries): Promise<void> {
 		const signal = this.signal;
 		const json = this.codec.encode({ kind: "entries", entries }).data;
@@ -130,6 +147,7 @@ export class SseConnector implements Connector {
 		}
 	}
 
+	/** Wraps a `failure` the server sent in an {@link SseStreamError} that names `url`. */
 	private streamErrorOf({ code, message, fatal }: SseFailure): SseStreamError {
 		return new SseStreamError(this.url, code, message, fatal);
 	}

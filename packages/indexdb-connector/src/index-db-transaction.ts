@@ -1,5 +1,6 @@
 /** One IndexedDB transaction whose outcome settles a single shared promise. */
 export class IndexDbTransaction {
+	/** Promise that resolves when the transaction commits and rejects with its error when it aborts. */
 	public readonly completion: Promise<void>;
 	private readonly transaction: IDBTransaction;
 
@@ -22,6 +23,7 @@ export class IndexDbTransaction {
 		}
 	}
 
+	/** Reads the value stored under `key`, resolving once the whole transaction completes. */
 	public async get(storeName: string, key: string): Promise<unknown> {
 		const request = this.transaction.objectStore(storeName).get(key);
 

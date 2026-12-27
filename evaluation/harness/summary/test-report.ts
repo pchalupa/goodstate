@@ -7,8 +7,10 @@ import { isString } from "@goodstate/guards/is-string";
 
 /** One test of Playwright's JSON report that did not simply pass. */
 interface ReportedTest {
+	/** Full title, such as `sync.spec.ts > scenario 3 > fails`. */
 	title: string;
 	status: "failed" | "skipped" | "flaky";
+	/** First line of the last result's error message, or `null` without one. */
 	error: string | null;
 }
 
@@ -19,7 +21,7 @@ export interface TestReport {
 	notPassed: ReportedTest[];
 }
 
-/** Returns the value as a plain object, or null. */
+/** Returns the value as a plain object, or `null`. */
 function objectOf(value: unknown): Record<string, unknown> | null {
 	let object: Record<string, unknown> | null = null;
 
@@ -37,7 +39,7 @@ function arrayOf(value: unknown): readonly unknown[] {
 	return array;
 }
 
-/** Returns the first line of the error message of a test's last result, or null. */
+/** Returns the first line of the error message of a test's last result, or `null`. */
 function errorOf(test: Record<string, unknown>): string | null {
 	const result = objectOf(arrayOf(test.results).at(-1));
 	const message = objectOf(result?.error)?.message;
@@ -113,7 +115,7 @@ export function parseTestReport(text: string): TestReport {
 	return report;
 }
 
-/** Loads the test report a run's command should have written: undefined for a run without one, null when it is missing or unreadable. */
+/** Loads a run's `report.json`, or `undefined` for a non-Playwright command and `null` when it can't be read. */
 export function loadTestReport(directory: string, command: string): TestReport | null | undefined {
 	let report: TestReport | null | undefined = undefined;
 

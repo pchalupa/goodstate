@@ -6,7 +6,7 @@ import type { Reporter } from "@playwright/test/reporter";
 
 import { writeSummary } from "../harness/summary/write-summary.ts";
 
-/** Writes `summary.md` once the JSON reporter has written `report.json`, which happens after global teardown. */
+/** Reporter that writes `summary.md` after global teardown, once the JSON reporter has written `report.json`. */
 export default class SummaryReporter implements Reporter {
 	public onEnd(): void {
 		const directory = process.env.EVALUATION_RUN_DIR;
