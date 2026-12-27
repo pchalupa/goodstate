@@ -4,124 +4,124 @@ import { Observable } from "./observable";
 
 describe("Observable", () => {
 	it("passes the notified arguments to every observer", () => {
-		const subject = new Observable<[string, number]>();
+		const observable = new Observable<[string, number]>();
 		const first = vi.fn();
 		const second = vi.fn();
 
-		subject.subscribe(first);
-		subject.subscribe(second);
-		subject.notify("changed", 2);
+		observable.subscribe(first);
+		observable.subscribe(second);
+		observable.notify("changed", 2);
 
 		expect(first).toHaveBeenCalledExactlyOnceWith("changed", 2);
 		expect(second).toHaveBeenCalledExactlyOnceWith("changed", 2);
 	});
 
 	it("notifies an observer once per subscription", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const observer = vi.fn();
-		const unsubscribe = subject.subscribe(observer);
+		const unsubscribe = observable.subscribe(observer);
 
-		subject.subscribe(observer);
-		subject.notify();
+		observable.subscribe(observer);
+		observable.notify();
 		unsubscribe();
-		subject.notify();
+		observable.notify();
 
 		expect(observer).toHaveBeenCalledTimes(3);
 	});
 
 	it("stops notifying an observer once its signal aborts", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const observer = vi.fn();
 		const controller = new AbortController();
 
-		subject.subscribe(observer, { signal: controller.signal });
-		subject.notify();
+		observable.subscribe(observer, { signal: controller.signal });
+		observable.notify();
 		controller.abort();
-		subject.notify();
+		observable.notify();
 
 		expect(observer).toHaveBeenCalledOnce();
 	});
 
 	it("never notifies an observer subscribed with an aborted signal", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const observer = vi.fn();
 
-		subject.subscribe(observer, { signal: AbortSignal.abort() });
-		subject.notify();
+		observable.subscribe(observer, { signal: AbortSignal.abort() });
+		observable.notify();
 
 		expect(observer).not.toHaveBeenCalled();
 	});
 
 	it("keeps a later subscription of the observer when a stale unsubscribe runs again", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const observer = vi.fn();
-		const unsubscribe = subject.subscribe(observer);
+		const unsubscribe = observable.subscribe(observer);
 
 		unsubscribe();
-		subject.subscribe(observer);
+		observable.subscribe(observer);
 		unsubscribe();
-		subject.notify();
+		observable.notify();
 
 		expect(observer).toHaveBeenCalledOnce();
 	});
 
 	it("passes only the first notification to a one-shot observer", () => {
-		const subject = new Observable<[string, number]>();
+		const observable = new Observable<[string, number]>();
 		const received: Array<[string, number]> = [];
 
-		subject.once((value, count) => received.push([value, count]));
-		subject.notify("first", 1);
-		subject.notify("second", 2);
+		observable.once((value, count) => received.push([value, count]));
+		observable.notify("first", 1);
+		observable.notify("second", 2);
 
 		expect(received).toStrictEqual([["first", 1]]);
 	});
 
 	it("can cancel a one-shot subscription before notification", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		let calls = 0;
-		const unsubscribe = subject.once(() => calls++);
+		const unsubscribe = observable.once(() => calls++);
 
 		unsubscribe();
-		subject.notify();
+		observable.notify();
 
 		expect(calls).toBe(0);
 	});
 
 	it("does not call a one-shot observer during a nested notification", () => {
-		const subject = new Observable<[string]>();
+		const observable = new Observable<[string]>();
 		const received: string[] = [];
 
-		subject.once((value) => {
+		observable.once((value) => {
 			received.push(value);
 
-			if (value === "first") subject.notify("nested");
+			if (value === "first") observable.notify("nested");
 		});
-		subject.notify("first");
+		observable.notify("first");
 
 		expect(received).toStrictEqual(["first"]);
 	});
 
 	it("notifies every observer when one unsubscribes during notification", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const second = vi.fn();
-		const unsubscribe = subject.subscribe(() => unsubscribe());
+		const unsubscribe = observable.subscribe(() => unsubscribe());
 
-		subject.subscribe(second);
-		subject.notify();
+		observable.subscribe(second);
+		observable.notify();
 
 		expect(second).toHaveBeenCalledOnce();
 	});
 
 	it("notifies every observer when one throws, then rethrows the first error", () => {
-		const subject = new Observable();
+		const observable = new Observable();
 		const second = vi.fn();
 
-		subject.subscribe(() => {
+		observable.subscribe(() => {
 			throw new Error("first");
 		});
-		subject.subscribe(second);
+		observable.subscribe(second);
 
-		expect(() => subject.notify()).toThrow("first");
+		expect(() => observable.notify()).toThrow("first");
 		expect(second).toHaveBeenCalledOnce();
 	});
 });

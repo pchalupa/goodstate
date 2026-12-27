@@ -40,7 +40,7 @@
 					replica.engine.onError((error) =>
 						this.#write("×", `${replica.name}: ${error instanceof Error ? error.message : String(error)}`, "error"),
 					),
-					replica.engine.connector.traffic.subscribe((direction, entries) => {
+					replica.engine.connector.trafficObservable.subscribe((direction, entries) => {
 						if (direction === "sent") {
 							this.#write("→", `${replica.name} sent ${Object.keys(entries).join(", ")}`, "traffic");
 						} else {

@@ -31,7 +31,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 
 	#outbox: Outbox = new Outbox();
 	#session: Session = new Session();
-	#errors: Observable<[unknown]> = new Observable();
+	#errorObservable: Observable<[unknown]> = new Observable();
 	#replica: Replica;
 
 	/**
@@ -48,7 +48,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.#outbox.delegate = {
 			outboxWillSend: (entries) => this.connector.send(entries),
 			outboxDidFail: (error) => {
-				if (this.connected) this.#errors.notify(error);
+				if (this.connected) this.#errorObservable.notify(error);
 			},
 		};
 
@@ -59,7 +59,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 					await this.connector.open(signal, Object.keys(this.#replica.schema.properties));
 				} catch (error) {
 					if (!signal.aborted) {
-						this.#errors.notify(error);
+						this.#errorObservable.notify(error);
 						this.#session.drop();
 					}
 				}
@@ -82,14 +82,14 @@ export class SyncEngine<Wire extends Connector = Connector> {
 					try {
 						this.#merge(entries);
 					} catch (error) {
-						this.#errors.notify(error);
+						this.#errorObservable.notify(error);
 					}
 				}
 			},
 			connectorDidReconnect: () => {
 				if (this.connected) this.#outbox.push(this.#replica.encode().data);
 			},
-			connectorDidFail: (error) => this.#errors.notify(error),
+			connectorDidFail: (error) => this.#errorObservable.notify(error),
 			connectorDidClose: () => this.#session.drop(),
 		};
 	}
@@ -220,7 +220,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 			};
 
 			abortSignal.addEventListener("abort", () => reject(abortSignal.reason), { once: true });
-			this.#session.changes.subscribe(settle, { signal: abortSignal });
+			this.#session.stateChangeObservable.subscribe(settle, { signal: abortSignal });
 			settle(this.#session.state);
 		});
 	}
@@ -254,7 +254,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * });
 	 */
 	public onStateChange(listener: (state: SessionState) => void): Unsubscribe {
-		return this.#session.changes.subscribe(listener);
+		return this.#session.stateChangeObservable.subscribe(listener);
 	}
 
 	/**
@@ -263,7 +263,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * Errors are dropped while no listener is subscribed, so subscribe before `connect()`.
 	 */
 	public onError(listener: (error: unknown) => void): Unsubscribe {
-		return this.#errors.subscribe(listener);
+		return this.#errorObservable.subscribe(listener);
 	}
 
 	/** Merges the received entries the schema declares in one change. */
