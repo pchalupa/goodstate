@@ -60,11 +60,11 @@ describe("MapReconciler", () => {
 
 		it("ignores a non-object value", () => {
 			const entity = reconciler.create({ title: "A" }, "item");
-			const revision = entity.revision;
+			const before = entity.encode();
 
 			reconciler.reconcile(entity, "oops", context);
 
-			expect(entity.revision).toBe(revision);
+			expect(entity.encode()).toStrictEqual(before);
 		});
 
 		it("ignores an entity that is not a map", () => {

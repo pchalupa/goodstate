@@ -1,7 +1,7 @@
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { Time } from "@goodstate/time";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { RegisterReconciler } from "./register-reconciler";
 
@@ -24,23 +24,25 @@ describe("RegisterReconciler", () => {
 	describe("reconcile", () => {
 		it("writes the register only when the value changes", () => {
 			const entity = reconciler.create("en", "language");
-			const revision = entity.revision;
+			const delegate = { entityDidChange: vi.fn() };
+
+			entity.delegate = delegate;
 
 			reconciler.reconcile(entity, "en");
-			expect(entity.revision).toBe(revision);
+			expect(delegate.entityDidChange).not.toHaveBeenCalled();
 
 			reconciler.reconcile(entity, "cs");
 			expect(entity.current).toBe("cs");
-			expect(entity.revision).toBeGreaterThan(revision);
+			expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(entity);
 		});
 
 		it("ignores an entity that is not a register", () => {
-			const entity = new GMap({}, "item");
-			const revision = entity.revision;
+			const entity = new GMap({ title: new LWWRegister("A", "title") }, "item");
+			const before = entity.encode();
 
-			reconciler.reconcile(entity, "A");
+			reconciler.reconcile(entity, "B");
 
-			expect(entity.revision).toBe(revision);
+			expect(entity.encode()).toStrictEqual(before);
 		});
 	});
 

@@ -193,11 +193,11 @@ describe("ListReconciler", () => {
 
 		it("ignores a non-array value", () => {
 			const list = tags.create(["x"], "tags");
-			const revision = list.revision;
+			const before = list.encode();
 
 			tags.reconcile(list, "oops", context);
 
-			expect(list.revision).toBe(revision);
+			expect(list.encode()).toStrictEqual(before);
 		});
 	});
 
