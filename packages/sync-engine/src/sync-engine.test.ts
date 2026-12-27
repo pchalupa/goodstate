@@ -62,15 +62,15 @@ const encodedLanguage = (language: string): Entries => ({
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 const replicaMock = (data: Record<string, unknown> = {}) => {
-	const changes = new Observable<[Entries]>();
+	const changeObservable = new Observable<[Entries]>();
 	const replica: Replica = {
 		schema: { properties: { count: {}, enabled: {}, label: {} } },
 		encode: () => ({ data }),
 		merge: vi.fn<(entries: Entries) => void>(),
-		onChange: (listener) => changes.subscribe(listener),
+		onChange: (listener) => changeObservable.subscribe(listener),
 	};
 
-	return { replica, change: (entries: Entries) => changes.notify(entries) };
+	return { replica, change: (entries: Entries) => changeObservable.notify(entries) };
 };
 
 const deferred = <T>() => {

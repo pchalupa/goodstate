@@ -41,7 +41,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	public readonly schema: StateSchema;
 
 	#codec = new Codec();
-	#changes = new Observable<[Readonly<Record<string, Encoded>>]>();
+	#changeObservable = new Observable<[Readonly<Record<string, Encoded>>]>();
 	#reconciler: MapReconciler;
 	#projector: MapProjector;
 	/** Map entity whose fields are the roots. */
@@ -162,7 +162,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * });
 	 */
 	public onChange(listener: (changes: Readonly<Record<string, Encoded>>) => void): Unsubscribe {
-		return this.#changes.subscribe(listener);
+		return this.#changeObservable.subscribe(listener);
 	}
 
 	/** Runs `work` and notifies listeners of the roots it changed, even if it throws, encoding each on first read. */
@@ -193,7 +193,7 @@ export class Store<StateSchema extends Schema = Schema> {
 					});
 				}
 
-				this.#changes.notify(changes);
+				this.#changeObservable.notify(changes);
 			}
 		}
 	}

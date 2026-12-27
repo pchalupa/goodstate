@@ -170,13 +170,13 @@ describe("Session", () => {
 		expect(delegate.sessionDidClose).toHaveBeenCalledOnce();
 	});
 
-	it("notifies changes after each transition's effects", async () => {
+	it("notifies state changes after each transition's effects", async () => {
 		const session = new Session();
 		const delegate = delegateMock();
 		const records: Array<[SessionState, SessionState, number]> = [];
 
 		session.delegate = delegate;
-		session.changes.subscribe((state) => {
+		session.stateChangeObservable.subscribe((state) => {
 			records.push([state, session.state, delegate.sessionDidConnect.mock.calls.length]);
 		});
 		session.connect();
@@ -200,7 +200,7 @@ describe("Session", () => {
 		const session = new Session();
 		const observer = vi.fn();
 
-		session.changes.subscribe(observer);
+		session.stateChangeObservable.subscribe(observer);
 		session.drop();
 		session.retry();
 		session.reopen();
@@ -208,7 +208,7 @@ describe("Session", () => {
 		expect(observer).not.toHaveBeenCalled();
 	});
 
-	it("queues an event sent from a changes observer", () => {
+	it("queues an event sent from a state change observer", () => {
 		const session = new Session();
 		const delegate = delegateMock();
 		const statesAfterDispose: SessionState[] = [];
@@ -221,8 +221,8 @@ describe("Session", () => {
 		const laterObserver = vi.fn();
 
 		session.delegate = delegate;
-		session.changes.subscribe(observer);
-		session.changes.subscribe(laterObserver);
+		session.stateChangeObservable.subscribe(observer);
+		session.stateChangeObservable.subscribe(laterObserver);
 		session.connect();
 
 		expect(statesAfterDispose).toStrictEqual(["connecting"]);
@@ -233,14 +233,14 @@ describe("Session", () => {
 		expect(delegate.sessionDidClose).toHaveBeenCalledOnce();
 	});
 
-	it("keeps applying events after a changes observer throws", () => {
+	it("keeps applying events after a state change observer throws", () => {
 		const session = new Session();
 		const observer = vi.fn();
 
 		observer.mockImplementationOnce(() => {
 			throw new Error("observer failed");
 		});
-		session.changes.subscribe(observer);
+		session.stateChangeObservable.subscribe(observer);
 
 		expect(() => session.connect()).toThrow("observer failed");
 
