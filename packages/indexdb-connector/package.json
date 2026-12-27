@@ -51,10 +51,8 @@
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",
-		"@goodstate/entities": "workspace:^",
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/store": "workspace:^",
-		"@goodstate/time": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
 		"fake-indexeddb": "catalog:",
 		"tsdown": "catalog:",

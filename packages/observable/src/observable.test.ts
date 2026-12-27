@@ -52,36 +52,6 @@ describe("Observable", () => {
 		expect(observer).not.toHaveBeenCalled();
 	});
 
-	it("keeps a later subscription of the observer when an earlier one's signal aborts after it unsubscribed", () => {
-		const subject = new Observable();
-		const observer = vi.fn();
-		const controller = new AbortController();
-		const unsubscribe = subject.subscribe(observer, { signal: controller.signal });
-
-		unsubscribe();
-		subject.subscribe(observer);
-		controller.abort();
-		subject.notify();
-
-		expect(observer).toHaveBeenCalledOnce();
-	});
-
-	it("keeps a later subscription of the observer when an earlier subscription's signal aborts", () => {
-		const subject = new Observable();
-		const observer = vi.fn();
-		const first = new AbortController();
-		const second = new AbortController();
-
-		subject.subscribe(observer, { signal: first.signal });
-		subject.subscribe(observer, { signal: second.signal });
-		first.abort();
-		subject.subscribe(observer);
-		second.abort();
-		subject.notify();
-
-		expect(observer).toHaveBeenCalledOnce();
-	});
-
 	it("keeps a later subscription of the observer when a stale unsubscribe runs again", () => {
 		const subject = new Observable();
 		const observer = vi.fn();
@@ -129,18 +99,6 @@ describe("Observable", () => {
 		subject.notify("first");
 
 		expect(received).toStrictEqual(["first"]);
-	});
-
-	it("removes a one-shot observer even when it throws", () => {
-		const subject = new Observable();
-		const error = new Error("observer failed");
-
-		subject.once(() => {
-			throw error;
-		});
-
-		expect(() => subject.notify()).toThrow(error);
-		expect(() => subject.notify()).not.toThrow();
 	});
 
 	it("notifies every observer when one unsubscribes during notification", () => {

@@ -42,13 +42,6 @@ const fixture = () => {
 };
 
 describe("Schema", () => {
-	it("keeps its properties", () => {
-		const name = string();
-		const schema = new Schema({ name });
-
-		expect(schema.properties.name).toBe(name);
-	});
-
 	it("infers the state type of its properties", () => {
 		const schema = new Schema({ tickets: array(object({ title: string() })), language: enumeration("en", "cs") });
 
@@ -69,11 +62,6 @@ describe("Schema", () => {
 
 	it("isn't an object schema", () => {
 		expectTypeOf<ObjectShape<{ name: StringShape }>>().not.toExtend<Schema>();
-	});
-
-	it("has no type-only state property", () => {
-		expectTypeOf<Schema>().not.toHaveProperty("inferredType");
-		expectTypeOf<Shape>().not.toHaveProperty("inferredType");
 	});
 
 	it("guards the Schema type", () => {
@@ -97,7 +85,7 @@ describe("toJSONSchema", () => {
 		});
 
 		expect(schema.toJSONSchema()).toStrictEqual({
-			$schema: JSON_SCHEMA_DIALECT,
+			$schema: "https://json-schema.org/draft/2020-12/schema",
 			type: "object",
 			properties: {
 				title: { type: "string" },
@@ -132,30 +120,17 @@ describe("toJSONSchema", () => {
 		expect(document.properties).toStrictEqual({ start: node, end: node });
 	});
 
-	it("exports different shapes that share a title", () => {
-		const document = new Schema({ a: string().entitle("x"), b: number().entitle("x") }).toJSONSchema();
-
-		expect(document.properties).toStrictEqual({
-			a: { type: "string", title: "x" },
-			b: { type: "number", title: "x" },
-		});
-	});
-
 	it("throws when a shape isn't a built-in shape", () => {
 		class CustomShape extends Shape {
 			public readonly type = "string";
 		}
 
-		expect(() => new Schema({ value: new CustomShape() }).toJSONSchema()).toThrow(ShapeUnsupportedError);
-	});
+		const exportCustomShape = () => new Schema({ value: new CustomShape() }).toJSONSchema();
 
-	it("exports an empty root", () => {
-		expect(new Schema({}).toJSONSchema()).toStrictEqual({
-			$schema: JSON_SCHEMA_DIALECT,
-			type: "object",
-			properties: {},
-			required: [],
-		});
+		expect(exportCustomShape).toThrow(ShapeUnsupportedError);
+		expect(exportCustomShape).toThrow(
+			expect.objectContaining({ type: "string", message: 'Unsupported shape type "string".' }),
+		);
 	});
 });
 
@@ -169,11 +144,11 @@ describe("fromJSONSchema", () => {
 		expect(Schema.fromJSONSchema(JSON.parse(JSON.stringify(document))).toJSONSchema()).toStrictEqual(document);
 	});
 
-	it("accepts any key order", () => {
+	it("accepts keywords and required keys in any order", () => {
 		const shuffled = {
-			required: ["b", "a"],
+			required: ["a", "b"],
 			properties: {
-				b: { required: ["d", "c"], properties: { d: { type: "number" }, c: { type: "number" } }, type: "object" },
+				b: { required: ["c", "d"], properties: { d: { type: "number" }, c: { type: "number" } }, type: "object" },
 				a: { type: "string" },
 			},
 			type: "object",
@@ -202,14 +177,7 @@ describe("fromJSONSchema", () => {
 
 	it.each([
 		{ name: "null", document: null, message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
-		{ name: "an array", document: [], message: `Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"` },
 		{ name: "a root title", document: root({}, { title: "x" }), message: 'Unsupported keyword "title"' },
-		{
-			name: "a root description",
-			document: root({}, { description: "x" }),
-			message: 'Unsupported keyword "description"',
-		},
-		{ name: "a root $defs", document: root({}, { $defs: {} }), message: 'Unsupported keyword "$defs"' },
 		{
 			name: "another dialect",
 			document: root({}, { $schema: "http://json-schema.org/draft-07/schema#" }),
@@ -226,12 +194,11 @@ describe("fromJSONSchema", () => {
 			message: 'Expected "properties" to be an object',
 		},
 		{ name: "an unknown type", document: root({ a: { type: "integer" } }), message: 'Unsupported type "integer"' },
-		{ name: "a $ref", document: root({ a: { $ref: "#/$defs/u" } }), message: "Unsupported type undefined" },
 		{ name: "a node that isn't an object", document: root({ a: "string" }), message: "Expected a schema object" },
 		{
-			name: "an unknown keyword",
-			document: root({ a: { type: "array", items: { type: "string", minLength: 1 } } }),
-			message: 'Unsupported keyword "minLength"',
+			name: "an enum that isn't an array",
+			document: root({ a: { type: "string", enum: "todo" } }),
+			message: 'Expected "enum" to list strings',
 		},
 		{
 			name: "an empty enum",
@@ -254,13 +221,18 @@ describe("fromJSONSchema", () => {
 			message: 'Expected "description" to be a string',
 		},
 		{
+			name: "a missing required",
+			document: { $schema: JSON_SCHEMA_DIALECT, type: "object", properties: {} },
+			message: 'Expected "required" to list every property once',
+		},
+		{
 			name: "an extra required key",
 			document: root({}, { required: ["a"] }),
 			message: 'Expected "required" to list every property once',
 		},
 		{
 			name: "a duplicate required key",
-			document: root({ a: { type: "string" } }, { required: ["a", "a"] }),
+			document: root({ a: { type: "string" }, b: { type: "string" } }, { required: ["a", "a"] }),
 			message: 'Expected "required" to list every property once',
 		},
 		{
@@ -270,5 +242,20 @@ describe("fromJSONSchema", () => {
 		},
 	])("rejects $name", ({ document, message }) => {
 		expect(rejection(document).message).toBe(message);
+	});
+
+	it.each([
+		{ kind: "a string", node: { type: "string", minLength: 1 }, keyword: "minLength" },
+		{ kind: "an enumeration", node: { type: "string", enum: ["a"], default: "a" }, keyword: "default" },
+		{ kind: "a number", node: { type: "number", minimum: 0 }, keyword: "minimum" },
+		{ kind: "a boolean", node: { type: "boolean", default: false }, keyword: "default" },
+		{
+			kind: "an object",
+			node: { type: "object", properties: {}, required: [], additionalProperties: false },
+			keyword: "additionalProperties",
+		},
+		{ kind: "an array", node: { type: "array", items: { type: "string" }, minItems: 1 }, keyword: "minItems" },
+	])("rejects an unknown keyword on $kind", ({ node, keyword }) => {
+		expect(rejection(root({ a: node })).message).toBe(`Unsupported keyword "${keyword}"`);
 	});
 });

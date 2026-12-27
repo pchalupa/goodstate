@@ -40,13 +40,7 @@ function listedVerdicts(section: string): string[] | null {
 const sections = scenarios(protocol);
 
 describe("protocol", () => {
-	it("every scenario in protocol.md has expectations", () => {
-		expect(sections.size).toBeGreaterThan(0);
-
-		for (const id of sections.keys()) expect(() => expected(id), `scenario ${id}`).not.toThrow();
-	});
-
-	it("every expectation has a scenario in protocol.md", () => {
+	it("has expectations for exactly the scenarios in protocol.md", () => {
 		expect(Object.keys(expectations).toSorted()).toStrictEqual([...sections.keys()].toSorted());
 	});
 

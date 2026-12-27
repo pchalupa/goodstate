@@ -1,10 +1,12 @@
 import { Store } from "@goodstate/store";
-import { schema } from "example-schema";
+import { priority, schema, status } from "example-schema";
 import { describe, expect, it } from "vitest";
 
 import { seedBoard } from "./seed";
 
 const boardsOf = (store: Store<typeof schema>) => store.query((state) => state.boards);
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 describe("seedBoard", () => {
 	it("adds a board with the requested number of tickets and returns its id", () => {
@@ -12,9 +14,43 @@ describe("seedBoard", () => {
 		const id = seedBoard(store, { name: "Seeded", tickets: 25, seed: 1 });
 		const [board] = boardsOf(store);
 
+		expect(id).toMatch(uuid);
 		expect(board?.id).toBe(id);
 		expect(board?.name).toBe("Seeded");
 		expect(board?.tickets).toHaveLength(25);
+	});
+
+	it("gives every ticket a version 4 UUID, a numbered title and no other content", () => {
+		const store = new Store(schema);
+
+		seedBoard(store, { name: "Seeded", tickets: 25, seed: 1 });
+
+		const [board] = boardsOf(store);
+
+		expect(board?.tickets.at(0)).toStrictEqual({
+			id: expect.stringMatching(uuid),
+			title: "Ticket 1",
+			description: "",
+			status: expect.any(String),
+			priority: expect.any(String),
+			assignee: "",
+			labels: [],
+			comments: [],
+			links: [],
+		});
+		expect(board?.tickets.at(-1)?.title).toBe("Ticket 25");
+		expect(board?.tickets.every((ticket) => uuid.test(ticket.id))).toBe(true);
+	});
+
+	it("spreads the tickets over every status and priority", () => {
+		const store = new Store(schema);
+
+		seedBoard(store, { name: "Seeded", tickets: 100, seed: 1 });
+
+		const tickets = boardsOf(store).flatMap((board) => board.tickets);
+
+		expect(new Set(tickets.map((ticket) => ticket.status))).toStrictEqual(new Set(status.literals));
+		expect(new Set(tickets.map((ticket) => ticket.priority))).toStrictEqual(new Set(priority.literals));
 	});
 
 	it("produces the same board for the same seed", () => {
@@ -37,17 +73,7 @@ describe("seedBoard", () => {
 		expect(boardsOf(first)).not.toStrictEqual(boardsOf(second));
 	});
 
-	it("gives every ticket a unique id", () => {
-		const store = new Store(schema);
-
-		seedBoard(store, { name: "Seeded", tickets: 1000, seed: 3 });
-
-		const ids = store.query((state) => state.boards.flatMap((board) => board.tickets.map((ticket) => ticket.id)));
-
-		expect(new Set(ids).size).toBe(1000);
-	});
-
-	it("gives boards with the same seed but different names distinct ids", () => {
+	it("gives boards with the same seed but different names distinct board and ticket ids", () => {
 		const store = new Store(schema);
 		const first = seedBoard(store, { name: "First", tickets: 100, seed: 1 });
 		const second = seedBoard(store, { name: "Second", tickets: 100, seed: 1 });

@@ -15,6 +15,13 @@ describe("Devtools", () => {
 		expect(document.querySelector("[data-goodstate-devtools]")).toBeNull();
 	});
 
+	it("renders nothing where there is no navigator", () => {
+		vi.stubGlobal("navigator", undefined);
+		render(<Devtools store={new Store(schema)} />);
+
+		expect(document.querySelector("[data-goodstate-devtools]")).toBeNull();
+	});
+
 	it("renders the devtools in development", async () => {
 		vi.stubEnv("NODE_ENV", "development");
 		render(<Devtools store={new Store(schema)} />);
