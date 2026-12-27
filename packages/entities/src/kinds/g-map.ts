@@ -2,7 +2,7 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 
 import type { Decoder, Encoded } from "../codable";
-import { Entity, type EntityDelegate } from "../entity";
+import { Entity } from "../entity";
 import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
@@ -14,7 +14,7 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  *
  * user.get("name")?.set(() => "Ada Lovelace");
  */
-export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
+export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> {
 	#fields: Fields;
 
 	constructor(fields: Fields, key?: string) {
@@ -24,14 +24,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 		Object.freeze(copy);
 		this.#fields = copy;
-
-		for (const name in copy) {
-			copy[name].delegate = this;
-		}
-	}
-
-	public entityDidChange(child: Entity): void {
-		this.didChange(child);
 	}
 
 	public get [Symbol.toStringTag](): string {
@@ -44,14 +36,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	}
 
 	public set current(fields: Fields) {
-		for (const key in fields) {
-			const previous = this.get(key);
-
-			if (previous) previous.delegate = undefined;
-
-			fields[key].delegate = this;
-		}
-
 		const next = { ...this.#fields, ...fields };
 
 		Object.freeze(next);
@@ -73,8 +57,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 			if (!localField) {
 				if (!next) next = { ...this.#fields };
-
-				remoteField.delegate = this;
 
 				Object.defineProperty(next, name, {
 					value: remoteField,

@@ -12,8 +12,8 @@ export type InferValueType<Value> =
 		: Value;
 
 export interface EntityDelegate {
-	/** @param child Direct child the change bubbled up from, or `undefined` when `entity` itself changed. */
-	entityDidChange(entity: Entity, child?: Entity): void;
+	/** Called after `entity` itself changed. Its children report their own changes to their own delegates. */
+	entityDidChange(entity: Entity): void;
 }
 
 /**
@@ -21,10 +21,11 @@ export interface EntityDelegate {
  * them converge.
  *
  * @example
- * const local: Entity = new GMap({ title: new LWWRegister("Draft") }, "ticket");
+ * const title = new LWWRegister("Draft", "title");
+ * const local: Entity = new GMap({ title }, "ticket");
  * const remote = new Codec().decode(JSON.parse(message));
  *
- * local.delegate = { entityDidChange: (_entity, child) => console.log("changed", child?.key) };
+ * title.delegate = { entityDidChange: (entity) => console.log("changed", entity.key) };
  * local.merge(remote);
  * JSON.stringify(local); // '{"title":"…"}'
  */
@@ -33,8 +34,6 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	public delegate?: EntityDelegate;
 
 	#key: string;
-	// TODO: This should not be concert on entities. Consider moving it to state.
-	#revision = 0;
 
 	constructor(kind: string, key: string = ID.create()) {
 		this.kind = kind;
@@ -56,14 +55,8 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 
 	public abstract encode(): Encoded;
 
-	// TBD: this leans more towards Store/State concern.
-	public get revision(): number {
-		return this.#revision;
-	}
-
-	protected didChange(child?: Entity): void {
-		this.#revision++;
-		this.delegate?.entityDidChange(this, child);
+	protected didChange(): void {
+		this.delegate?.entityDidChange(this);
 	}
 
 	public set(updater: (current: Value) => Value): void {

@@ -59,7 +59,7 @@ describe("LWWRegister", () => {
 
 			expect(register.current).toBe("saved");
 			expect(register.timestamp).toBe(remote.timestamp);
-			expect(listener).toHaveBeenCalledExactlyOnceWith(register, undefined);
+			expect(listener).toHaveBeenCalledExactlyOnceWith(register);
 		});
 
 		it("keeps a timestamped value when merging a default", () => {

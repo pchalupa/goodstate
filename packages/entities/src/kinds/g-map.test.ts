@@ -37,7 +37,6 @@ describe("GMap", () => {
 
 		expect(derived.key).toBe("item");
 		expect(derived.current).toStrictEqual({ title });
-		expect(title.delegate).toBe(derived);
 	});
 
 	it("rejects mutating its fields in place", () => {
@@ -63,23 +62,40 @@ describe("GMap", () => {
 		expect(Object.isFrozen(fields)).toBe(false);
 	});
 
-	it("replaces a field by assigning current, returns new fields and detaches the previous field", () => {
-		const previous = new LWWRegister("Ticket");
+	it("replaces a field by assigning current, returns new fields and reports the change", () => {
 		const next = new LWWRegister("Task");
-		const map = new GMap({ title: previous, done: new LWWRegister(false) });
+		const map = new GMap({ title: new LWWRegister("Ticket"), done: new LWWRegister(false) });
 		const fields = map.current;
 		const delegate = { entityDidChange: vi.fn() };
 
-		map.current = { ...map.current, title: next };
 		map.delegate = delegate;
-		previous.current = "Ignored";
-		next.current = "Seen";
+		map.current = { ...map.current, title: next };
 
 		expect(map.current).not.toBe(fields);
 		expect(Object.isFrozen(map.current)).toBe(true);
 		expect(map.get("title")).toBe(next);
-		expect(previous.delegate).toBeUndefined();
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(map, next);
+		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(map);
+	});
+
+	it("leaves the delegates of its fields alone", () => {
+		const delegate = { entityDidChange: vi.fn() };
+		const title = new LWWRegister("Ticket");
+		const replaced = new LWWRegister(false);
+		const replacement = new LWWRegister(true);
+		const adopted = new LWWRegister("Ada");
+
+		for (const field of [title, replaced, replacement, adopted]) field.delegate = delegate;
+
+		const map = new GMap<Record<string, Entity>>({ title, done: replaced });
+
+		map.current = { ...map.current, done: replacement };
+		map.merge(new GMap({ owner: adopted }));
+
+		expect(map.get("owner")).toBe(adopted);
+		expect(title.delegate).toBe(delegate);
+		expect(replaced.delegate).toBe(delegate);
+		expect(replacement.delegate).toBe(delegate);
+		expect(adopted.delegate).toBe(delegate);
 	});
 
 	it("round-trips a __proto__ field as an own field", () => {
@@ -100,7 +116,6 @@ describe("GMap", () => {
 
 		expect(Object.getPrototypeOf(derived.current)).toBe(Object.prototype);
 		expect(derived.get("__proto__")).toBe(field);
-		expect(field.delegate).toBe(derived);
 	});
 
 	it("serializes map", () => {
@@ -116,17 +131,16 @@ describe("GMap", () => {
 		expect(map.encode()).toStrictEqual({ key: "person", data: { name: name.encode() }, metadata: { kind: "GMap" } });
 	});
 
-	it("adopts remote-only fields and reports their later changes", () => {
+	it("adopts remote-only fields and reports the adoption", () => {
 		const owner = new LWWRegister("Ada", "owner");
 		const local = new GMap<Record<string, Entity>>({});
 		const delegate = { entityDidChange: vi.fn() };
 
-		local.merge(new GMap({ owner }));
 		local.delegate = delegate;
-		owner.current = "Bob";
+		local.merge(new GMap({ owner }));
 
 		expect(local.get("owner")).toBe(owner);
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(local, owner);
+		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(local);
 	});
 
 	it("converges whichever replica merges first", () => {
@@ -197,7 +211,7 @@ describe("GMap", () => {
 		expect(local.get("__proto__")?.current).toBe("value");
 	});
 
-	it("reports a field change with the field as child", () => {
+	it("leaves a field change to the field's own delegate", () => {
 		const name = new LWWRegister("John");
 		const map = new GMap({ name });
 		const delegate = { entityDidChange: vi.fn() };
@@ -205,18 +219,22 @@ describe("GMap", () => {
 		map.delegate = delegate;
 		name.current = "Jane";
 
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(map, name);
+		expect(name.delegate).toBeUndefined();
+		expect(delegate.entityDidChange).not.toHaveBeenCalled();
 	});
 
-	it("forwards a field merge that the remote wins", () => {
+	it("leaves a field merge that the remote wins to the field's own delegate", () => {
 		const local = new LWWRegister("old", "name", Time.epoch());
 		const map = new GMap({ name: local });
-		const delegate = { entityDidChange: vi.fn() };
+		const mapDelegate = { entityDidChange: vi.fn() };
+		const fieldDelegate = { entityDidChange: vi.fn() };
 
-		map.delegate = delegate;
+		map.delegate = mapDelegate;
+		local.delegate = fieldDelegate;
 		map.merge(new GMap({ name: new LWWRegister("new", "name") }));
 
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(map, local);
+		expect(fieldDelegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(local);
+		expect(mapDelegate.entityDidChange).not.toHaveBeenCalled();
 	});
 
 	it("returns a field entity by name", () => {

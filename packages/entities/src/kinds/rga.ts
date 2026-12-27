@@ -5,7 +5,7 @@ import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
 
 import type { Decoder, Encoded } from "../codable";
-import { Entity, type EntityDelegate } from "../entity";
+import { Entity } from "../entity";
 import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
@@ -26,7 +26,7 @@ interface Position {
  *
  * tags.current = [backend, new LWWRegister("api"), urgent];
  */
-export class RGA<Value extends Entity> extends Entity<Value[]> implements EntityDelegate {
+export class RGA<Value extends Entity> extends Entity<Value[]> {
 	#items = new Map<string, Value>();
 	#cachedItems = new InvalidatableCache<Value[]>();
 	#positions = new Map<string, Position>();
@@ -195,10 +195,6 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		return this;
 	}
 
-	public entityDidChange(child: Entity): void {
-		this.didChange(child);
-	}
-
 	public encode(): Encoded<
 		Encoded[],
 		{ kind: string; tombstones: string[]; positions: Record<string, { key: string; after?: string }> }
@@ -290,7 +286,6 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 				live.merge(item);
 			} else if (!this.#tombstones.has(item.key)) {
 				this.#items.set(item.key, item);
-				item.delegate = this;
 				this.#cachedItems.invalidate();
 			}
 		}
@@ -311,12 +306,8 @@ export class RGA<Value extends Entity> extends Entity<Value[]> implements Entity
 		}
 	}
 
-	/** Detaches the item under `key` and marks the key removed. */
+	/** Drops the item under `key` and marks the key removed. */
 	#bury(key: string): void {
-		const item = this.#items.get(key);
-
-		if (item) item.delegate = undefined;
-
 		this.#items.delete(key);
 		this.#tombstones.add(key);
 		this.#cachedItems.invalidate();
