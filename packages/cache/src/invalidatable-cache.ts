@@ -14,17 +14,17 @@ const stale: unique symbol = Symbol("stale");
  * token.ensure(() => crypto.randomUUID()); // generates again
  */
 export class InvalidatableCache<Value> {
-	private value: Value | typeof stale = stale;
+	#value: Value | typeof stale = stale;
 
 	/** Returns the kept value, computing it with `load` first when there's none. */
 	public ensure(load: () => Value): Value {
-		if (this.value === stale) this.value = load();
+		if (this.#value === stale) this.#value = load();
 
-		return this.value;
+		return this.#value;
 	}
 
 	/** Drops the kept value, so the next {@link InvalidatableCache.ensure} computes it again. */
 	public invalidate(): void {
-		this.value = stale;
+		this.#value = stale;
 	}
 }

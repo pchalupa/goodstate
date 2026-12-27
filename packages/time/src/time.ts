@@ -21,12 +21,12 @@ const TIMESTAMP_PATTERN =
  */
 export class Time extends GlobalTime {
 	/** Physical time in milliseconds since the Unix epoch. */
-	private readonly time: number;
+	readonly #time: number;
 	/** Logical counter that orders times sharing a physical time. */
-	private readonly counter: number;
+	readonly #counter: number;
 	/** Identity of the replica that minted this time. */
-	private readonly replicaId: string;
-	private readonly cachedTimeString = new InvalidatableCache<string>();
+	readonly #replicaId: string;
+	readonly #cachedTimeString = new InvalidatableCache<string>();
 
 	/**
 	 * Creates a time from its parts, such as a fixed time in a test.
@@ -38,19 +38,19 @@ export class Time extends GlobalTime {
 	constructor(time: number, counter: number, replicaId: string = GlobalTime.replicaId.ensure()) {
 		super();
 
-		this.time = time;
-		this.counter = counter;
-		this.replicaId = replicaId;
+		this.#time = time;
+		this.#counter = counter;
+		this.#replicaId = replicaId;
 	}
 
 	/** Returns the physical time in milliseconds since the Unix epoch. */
 	public getTime(): number {
-		return this.time;
+		return this.#time;
 	}
 
 	/** Returns the logical counter, which orders times sharing a physical time. */
 	public getCounter(): number {
-		return this.counter;
+		return this.#counter;
 	}
 
 	/**
@@ -60,11 +60,11 @@ export class Time extends GlobalTime {
 	 * new Time(1731242350776, 26, "replica-a").toString(); // "2024-11-10T12:39:10.776Z+0001a+replica-a"
 	 */
 	public override toString(): string {
-		return this.cachedTimeString.ensure(() => {
-			const time = GlobalTime.toISOString(this.time);
-			const counter = this.counter.toString(16).padStart(COUNTER_DIGITS, "0");
+		return this.#cachedTimeString.ensure(() => {
+			const time = GlobalTime.toISOString(this.#time);
+			const counter = this.#counter.toString(16).padStart(COUNTER_DIGITS, "0");
 
-			return `${time}${TIMESTAMP_DELIMITER}${counter}${TIMESTAMP_DELIMITER}${this.replicaId}`;
+			return `${time}${TIMESTAMP_DELIMITER}${counter}${TIMESTAMP_DELIMITER}${this.#replicaId}`;
 		});
 	}
 
@@ -75,13 +75,13 @@ export class Time extends GlobalTime {
 	 * events.sort((left, right) => left.time.compare(right.time));
 	 */
 	public compare(other: Time): number {
-		if (this.time !== other.time) return this.time - other.time;
+		if (this.#time !== other.#time) return this.#time - other.#time;
 
-		if (this.counter !== other.counter) return this.counter - other.counter;
+		if (this.#counter !== other.#counter) return this.#counter - other.#counter;
 
-		if (this.replicaId === other.replicaId) return 0;
+		if (this.#replicaId === other.#replicaId) return 0;
 
-		return this.replicaId < other.replicaId ? -1 : 1;
+		return this.#replicaId < other.#replicaId ? -1 : 1;
 	}
 
 	/** Checks whether this time orders strictly after `other`. */
@@ -131,7 +131,7 @@ export class Time extends GlobalTime {
 
 		const parsed = new Time(time, counter, replicaId);
 
-		parsed.cachedTimeString.ensure(() => timestamp);
+		parsed.#cachedTimeString.ensure(() => timestamp);
 
 		return parsed;
 	}

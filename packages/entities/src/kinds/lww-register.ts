@@ -19,9 +19,10 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * local.current; // "cs", the later write
  */
 export class LWWRegister<Value> extends Entity<Value> {
-	private value: Value;
 	/** Time of the write the current value comes from. */
 	public timestamp: Time;
+
+	#value: Value;
 
 	/**
 	 * Creates a register holding `value` as written at `timestamp`.
@@ -32,7 +33,7 @@ export class LWWRegister<Value> extends Entity<Value> {
 	constructor(value: Value, key?: string, timestamp: Time = Time.now()) {
 		super("LWWRegister", key);
 
-		this.value = value;
+		this.#value = value;
 		this.timestamp = timestamp;
 	}
 
@@ -43,25 +44,25 @@ export class LWWRegister<Value> extends Entity<Value> {
 
 	/** Writes `value` stamped with {@link Time.now}, notifying the delegate even when the value is unchanged. */
 	public set current(value: Value) {
-		this.value = value;
+		this.#value = value;
 		this.timestamp = Time.now();
 		this.didChange();
 	}
 
 	/** Value of the winning write. */
 	public get current(): Value {
-		return this.value;
+		return this.#value;
 	}
 
 	/** Leaves both registers with the later write, notifying the delegate of the one that changed. */
 	public merge(remote: LWWRegister<Value>): LWWRegister<Value> {
 		if (this.timestamp.isAfter(remote.timestamp)) {
-			remote.value = this.value;
+			remote.#value = this.#value;
 			remote.timestamp = this.timestamp;
 
 			remote.didChange();
 		} else if (remote.timestamp.isAfter(this.timestamp)) {
-			this.value = remote.value;
+			this.#value = remote.#value;
 			this.timestamp = remote.timestamp;
 
 			this.didChange();
@@ -89,7 +90,7 @@ export class LWWRegister<Value> extends Entity<Value> {
 	public encode(): Encoded<Value, { kind: string; timestamp: string }> {
 		return {
 			key: this.key,
-			data: this.value,
+			data: this.#value,
 			metadata: { kind: this.kind, timestamp: this.timestamp.toString() },
 		};
 	}
@@ -104,9 +105,13 @@ export class LWWRegister<Value> extends Entity<Value> {
 	 * const language = LWWRegister.decode(JSON.parse(text));
 	 */
 	public static decode(encoded: Encoded): LWWRegister<unknown> {
-		LWWRegister.assertEncoded(encoded);
+		const { metadata } = encoded;
 
-		const timestamp = Time.fromTimestamp(encoded.metadata.timestamp);
+		if (!("timestamp" in metadata) || !isString(metadata.timestamp)) {
+			throw new EncodedEntityMalformedError("LWWRegister");
+		}
+
+		const timestamp = Time.fromTimestamp(metadata.timestamp);
 
 		Time.receive(timestamp);
 
@@ -136,15 +141,5 @@ export class LWWRegister<Value> extends Entity<Value> {
 	 */
 	public static override assert(entity: unknown): asserts entity is LWWRegister<unknown> {
 		if (!LWWRegister.is(entity)) throw new EntityMismatchError("LWWRegister");
-	}
-
-	private static assertEncoded(
-		encoded: Encoded,
-	): asserts encoded is Encoded<unknown, { kind: string; timestamp: string }> {
-		const { metadata } = encoded;
-
-		if (!("timestamp" in metadata) || !isString(metadata.timestamp)) {
-			throw new EncodedEntityMalformedError("LWWRegister");
-		}
 	}
 }

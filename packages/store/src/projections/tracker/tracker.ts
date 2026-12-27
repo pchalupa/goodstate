@@ -37,25 +37,26 @@ export abstract class Tracker<
 	public filled = false;
 	public written = false;
 	public dirty = false;
-	private parent: Tracker | undefined;
-	private changes: Tracker[] = [];
+
+	#parent: Tracker | undefined;
+	#changed: Tracker[] = [];
 
 	constructor(entity: Source, target: Target, parent: Tracker | undefined, trackers: Trackers) {
 		this.entity = entity;
 		this.target = target;
-		this.parent = parent;
+		this.#parent = parent;
 		this.trackers = trackers;
 		this.proxy = new Proxy(target, this);
 	}
 
 	public get changed(): readonly Tracker[] {
-		return this.changes;
+		return this.#changed;
 	}
 
 	public get(_target: object, key: string | symbol): unknown {
 		if (key === self) return this;
 
-		return this.settle(key);
+		return this.#settle(key);
 	}
 
 	public has(_target: object, key: string | symbol): boolean {
@@ -71,7 +72,7 @@ export abstract class Tracker<
 	}
 
 	public getOwnPropertyDescriptor(_target: object, key: string | symbol): PropertyDescriptor | undefined {
-		this.settle(key);
+		this.#settle(key);
 
 		return Reflect.getOwnPropertyDescriptor(this.target, key);
 	}
@@ -79,26 +80,26 @@ export abstract class Tracker<
 	public preventExtensions(): boolean {
 		this.fill();
 
-		for (const key of Object.keys(this.target)) this.settle(key);
+		for (const key of Object.keys(this.target)) this.#settle(key);
 
 		return Reflect.preventExtensions(this.target);
 	}
 
 	public set(_target: object, key: string | symbol, value: unknown): boolean {
-		this.write();
+		this.#write();
 
 		return Reflect.set(this.target, key, value);
 	}
 
 	public deleteProperty(_target: object, key: string | symbol): boolean {
-		this.write();
+		this.#write();
 
 		return Reflect.deleteProperty(this.target, key);
 	}
 
 	public defineProperty(_target: object, key: string | symbol, descriptor: PropertyDescriptor): boolean {
-		this.write();
-		this.settle(key);
+		this.#write();
+		this.#settle(key);
 
 		return Reflect.defineProperty(this.target, key, descriptor);
 	}
@@ -130,7 +131,7 @@ export abstract class Tracker<
 	}
 
 	/** Reads `key` from `target`, swapping a deferred child entity for its draft value. */
-	private settle(key: string | symbol): unknown {
+	#settle(key: string | symbol): unknown {
 		this.fill();
 
 		const value: unknown = Reflect.get(this.target, key);
@@ -144,21 +145,21 @@ export abstract class Tracker<
 		return resolved;
 	}
 
-	private write(): void {
+	#write(): void {
 		this.fill();
 		this.written = true;
-		this.mark();
+		this.#mark();
 	}
 
 	/** Marks this tracker and its ancestors dirty, adding each to its parent's changes once. */
-	private mark(): void {
+	#mark(): void {
 		if (this.dirty) return;
 
 		this.dirty = true;
 
-		if (this.parent) {
-			this.parent.changes.push(this);
-			this.parent.mark();
+		if (this.#parent) {
+			this.#parent.#changed.push(this);
+			this.#parent.#mark();
 		}
 	}
 

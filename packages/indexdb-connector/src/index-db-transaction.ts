@@ -2,13 +2,14 @@
 export class IndexDbTransaction {
 	/** Promise that resolves when the transaction commits and rejects with its error when it aborts. */
 	public readonly completion: Promise<void>;
-	private readonly transaction: IDBTransaction;
+
+	readonly #transaction: IDBTransaction;
 
 	constructor(database: IDBDatabase, storeNames: readonly string[], mode: IDBTransactionMode) {
-		this.transaction = database.transaction([...storeNames], mode);
+		this.#transaction = database.transaction([...storeNames], mode);
 		this.completion = new Promise<void>((resolve, reject) => {
-			this.transaction.oncomplete = () => resolve();
-			this.transaction.onabort = () => reject(this.transaction.error);
+			this.#transaction.oncomplete = () => resolve();
+			this.#transaction.onabort = () => reject(this.#transaction.error);
 		});
 		this.completion.catch(() => undefined);
 	}
@@ -16,16 +17,16 @@ export class IndexDbTransaction {
 	/** Queues a write, aborting the whole transaction when queueing it throws. */
 	public put(storeName: string, key: string, value: unknown): void {
 		try {
-			this.transaction.objectStore(storeName).put(value, key);
+			this.#transaction.objectStore(storeName).put(value, key);
 		} catch (error) {
-			this.transaction.abort();
+			this.#transaction.abort();
 			throw error;
 		}
 	}
 
 	/** Reads the value stored under `key`, resolving once the whole transaction completes. */
 	public async get(storeName: string, key: string): Promise<unknown> {
-		const request = this.transaction.objectStore(storeName).get(key);
+		const request = this.#transaction.objectStore(storeName).get(key);
 
 		await this.completion;
 

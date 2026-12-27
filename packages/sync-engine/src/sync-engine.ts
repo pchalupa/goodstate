@@ -28,10 +28,11 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * Its `delegate` and its `open`, `send` and `close` calls belong to the engine.
 	 */
 	public readonly connector: Wire;
-	private outbox: Outbox = new Outbox();
-	private session: Session = new Session();
-	private errors: Observable<[unknown]> = new Observable();
-	private replica: Replica;
+
+	#outbox: Outbox = new Outbox();
+	#session: Session = new Session();
+	#errors: Observable<[unknown]> = new Observable();
+	#replica: Replica;
 
 	/**
 	 * Creates an idle engine, which loads and saves nothing until `connect()`.
@@ -39,38 +40,38 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * @param connector Connector no other engine uses, since the engine takes over its `delegate`.
 	 */
 	constructor(replica: Replica, connector: Wire) {
-		this.replica = replica;
+		this.#replica = replica;
 		this.connector = connector;
 
 		let unsubscribeFromReplicaChanges: Unsubscribe;
 
-		this.outbox.delegate = {
+		this.#outbox.delegate = {
 			outboxWillSend: (entries) => this.connector.send(entries),
 			outboxDidFail: (error) => {
-				if (this.connected) this.errors.notify(error);
+				if (this.connected) this.#errors.notify(error);
 			},
 		};
 
-		this.session.delegate = {
+		this.#session.delegate = {
 			sessionWillOpen: async (signal) => {
 				try {
 					// TODO: There could be method on schema to return its keys
-					await this.connector.open(signal, Object.keys(this.replica.schema.properties));
+					await this.connector.open(signal, Object.keys(this.#replica.schema.properties));
 				} catch (error) {
 					if (!signal.aborted) {
-						this.errors.notify(error);
-						this.session.drop();
+						this.#errors.notify(error);
+						this.#session.drop();
 					}
 				}
 			},
 			sessionDidConnect: () => {
-				this.outbox.push(this.replica.encode().data);
+				this.#outbox.push(this.#replica.encode().data);
 
-				unsubscribeFromReplicaChanges = this.replica.onChange((changes) => this.outbox.push(changes));
+				unsubscribeFromReplicaChanges = this.#replica.onChange((changes) => this.#outbox.push(changes));
 			},
 			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
-				this.outbox.clear();
+				this.#outbox.clear();
 				this.connector.close();
 			},
 		};
@@ -79,53 +80,53 @@ export class SyncEngine<Wire extends Connector = Connector> {
 			connectorDidReceive: (entries) => {
 				if (this.connecting || this.connected) {
 					try {
-						this.merge(entries);
+						this.#merge(entries);
 					} catch (error) {
-						this.errors.notify(error);
+						this.#errors.notify(error);
 					}
 				}
 			},
 			connectorDidReconnect: () => {
-				if (this.connected) this.outbox.push(this.replica.encode().data);
+				if (this.connected) this.#outbox.push(this.#replica.encode().data);
 			},
-			connectorDidFail: (error) => this.errors.notify(error),
-			connectorDidClose: () => this.session.drop(),
+			connectorDidFail: (error) => this.#errors.notify(error),
+			connectorDidClose: () => this.#session.drop(),
 		};
 	}
 
 	/** Current connection state, which `onStateChange` reports as it changes. */
 	public get state(): SessionState {
-		return this.session.state;
+		return this.#session.state;
 	}
 
 	/** Whether the engine waits for its first `connect()`, so nothing loads or saves yet. */
 	public get idle(): boolean {
-		return this.session.idle;
+		return this.#session.idle;
 	}
 
 	/** Whether the connector is opening and loading the initial state. */
 	public get connecting(): boolean {
-		return this.session.connecting;
+		return this.#session.connecting;
 	}
 
 	/** Whether the initial state is merged and the engine pushes every change. */
 	public get connected(): boolean {
-		return this.session.connected;
+		return this.#session.connected;
 	}
 
 	/** Whether the last attempt failed or the connector gave up, and nothing syncs until `retry()` or `reconnect()`. */
 	public get disconnected(): boolean {
-		return this.session.disconnected;
+		return this.#session.disconnected;
 	}
 
 	/** Whether `dispose()` stopped the engine for good. */
 	public get disposed(): boolean {
-		return this.session.disposed;
+		return this.#session.disposed;
 	}
 
 	/** Opens the first connection of an idle engine, and does nothing in any other state. */
 	public connect(): void {
-		this.session.connect();
+		this.#session.connect();
 	}
 
 	/**
@@ -137,7 +138,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * });
 	 */
 	public retry(): void {
-		this.session.retry();
+		this.#session.retry();
 	}
 
 	/**
@@ -151,9 +152,9 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 */
 	public reconnect(): void {
 		if (this.connected) {
-			this.session.reopen();
+			this.#session.reopen();
 		} else {
-			this.session.retry();
+			this.#session.retry();
 		}
 	}
 
@@ -171,7 +172,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * }
 	 */
 	public dispose(): void {
-		this.session.dispose();
+		this.#session.dispose();
 	}
 
 	/**
@@ -219,8 +220,8 @@ export class SyncEngine<Wire extends Connector = Connector> {
 			};
 
 			abortSignal.addEventListener("abort", () => reject(abortSignal.reason), { once: true });
-			this.session.changes.subscribe(settle, { signal: abortSignal });
-			settle(this.session.state);
+			this.#session.changes.subscribe(settle, { signal: abortSignal });
+			settle(this.#session.state);
 		});
 	}
 
@@ -239,7 +240,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	public async flush(): Promise<void> {
 		if (!this.connected) throw new SyncEngineNotConnectedError();
 
-		await this.outbox.flush();
+		await this.#outbox.flush();
 
 		if (!this.connected) throw new SyncEngineNotConnectedError();
 	}
@@ -253,7 +254,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * });
 	 */
 	public onStateChange(listener: (state: SessionState) => void): Unsubscribe {
-		return this.session.changes.subscribe(listener);
+		return this.#session.changes.subscribe(listener);
 	}
 
 	/**
@@ -262,17 +263,17 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * Errors are dropped while no listener is subscribed, so subscribe before `connect()`.
 	 */
 	public onError(listener: (error: unknown) => void): Unsubscribe {
-		return this.errors.subscribe(listener);
+		return this.#errors.subscribe(listener);
 	}
 
 	/** Merges the received entries the schema declares in one change. */
-	private merge(entries: Entries): void {
+	#merge(entries: Entries): void {
 		const known: Record<string, unknown> = {};
 
-		for (const name of Object.keys(this.replica.schema.properties)) {
+		for (const name of Object.keys(this.#replica.schema.properties)) {
 			if (Object.hasOwn(entries, name)) known[name] = entries[name];
 		}
 
-		if (Object.keys(known).length > 0) this.replica.merge(known);
+		if (Object.keys(known).length > 0) this.#replica.merge(known);
 	}
 }

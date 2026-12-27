@@ -18,7 +18,8 @@ export class GlobalTime {
 	protected static counter = 0;
 	/** Identity of the replica this process stamps onto every time it mints, generated on first use. */
 	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
-	private static cachedISOString = new InvalidatableCache<string>();
+
+	static #cachedISOString = new InvalidatableCache<string>();
 
 	/** Catches up with the wall clock, or bumps the counter while it lags, throwing once the counter is full. */
 	protected static tick(): void {
@@ -27,7 +28,7 @@ export class GlobalTime {
 		if (currentTime > GlobalTime.time) {
 			GlobalTime.time = currentTime;
 			GlobalTime.counter = 0;
-			GlobalTime.cachedISOString.invalidate();
+			GlobalTime.#cachedISOString.invalidate();
 		} else {
 			if (GlobalTime.counter >= MAX_COUNTER) throw new CounterOverflowError(GlobalTime.counter + 1, MAX_COUNTER);
 
@@ -45,7 +46,7 @@ export class GlobalTime {
 		const time = remote.getTime();
 		const counter = remote.getCounter();
 
-		if (time > GlobalTime.time) GlobalTime.cachedISOString.invalidate();
+		if (time > GlobalTime.time) GlobalTime.#cachedISOString.invalidate();
 
 		if (time > GlobalTime.time || (time === GlobalTime.time && counter > GlobalTime.counter)) {
 			GlobalTime.time = time;
@@ -56,7 +57,7 @@ export class GlobalTime {
 	/** Formats `time` as an ISO date, cached while `time` is the clock's current physical time. */
 	protected static toISOString(time: number): string {
 		if (time === GlobalTime.time) {
-			return GlobalTime.cachedISOString.ensure(() => new Date(time).toISOString());
+			return GlobalTime.#cachedISOString.ensure(() => new Date(time).toISOString());
 		}
 
 		return new Date(time).toISOString();

@@ -61,13 +61,14 @@ export interface EntityDelegate {
  * local.merge(new Codec().decode(JSON.parse(message))); // logs "changed title" when the remote title is newer
  */
 export abstract class Entity<Value = unknown> implements Delegatable<EntityDelegate>, Encodable {
-	private id: string;
-	// TODO: This should not be concert on entities. Consider moving it to state.
-	private changes = 0;
 	/** Kind name the encoded form carries in `metadata.kind`, such as `GMap`. */
 	public readonly kind: string;
 	/** Receiver of this entity's changes, which a parent map or list sets to itself on its children. */
 	public delegate?: EntityDelegate;
+
+	#key: string;
+	// TODO: This should not be concert on entities. Consider moving it to state.
+	#revision = 0;
 
 	/**
 	 * Creates an entity of `kind`, the name its encoded form carries.
@@ -76,12 +77,12 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	 */
 	constructor(kind: string, key: string = ID.create()) {
 		this.kind = kind;
-		this.id = key;
+		this.#key = key;
 	}
 
 	/** Identity shared by every replica's copy of this entity. */
 	public get key(): string {
-		return this.id;
+		return this.#key;
 	}
 
 	/** Value this entity holds, with child entities as entities rather than their values. */
@@ -119,12 +120,12 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	// TBD: this leans more towards Store/State concern.
 	/** Number of changes reported so far, children's included, which caches compare to spot a stale value. */
 	public get revision(): number {
-		return this.changes;
+		return this.#revision;
 	}
 
 	/** Bumps the revision and reports the change to the delegate. */
 	protected didChange(child?: Entity): void {
-		this.changes++;
+		this.#revision++;
 		this.delegate?.entityDidChange(this, child);
 	}
 
