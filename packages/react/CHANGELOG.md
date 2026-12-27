@@ -1,5 +1,17 @@
 # @goodstate/react
 
+## 14.0.0
+
+### Patch Changes
+
+- a58ae84: `useQuery` now re-renders when the selected object drops a key whose value was `undefined` and gains another, such as `{ assignee: undefined, title }` turning into `{ title, due }`. Before, it treated the two results as equal and kept returning the old one.
+- a58ae84: Rewrite the doc comments of every public export, so editor hovers explain what it does, which errors it throws and its defaults, and show an example that starts with its import.
+- Updated dependencies [609b395]
+- Updated dependencies [a58ae84]
+  - @goodstate/schema@14.0.0
+  - @goodstate/store@14.0.0
+  - @goodstate/guards@14.0.0
+
 ## 13.2.0
 
 ### Minor Changes
