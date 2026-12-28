@@ -10,7 +10,7 @@ interface BrandProps {
 	nameDisplay?: FlexProps["display"];
 }
 
-/** Renders the accent brand mark followed by the board name, which `nameDisplay` can hide per breakpoint. */
+/** Renders the accent brand mark followed by the app name, Board. */
 export const Brand = ({ size, nameDisplay }: BrandProps) => (
 	<Flex align="center" gap="2">
 		<Avatar size={size} variant="solid" radius="large" fallback={<KanbanIcon size={iconSizes[size]} />} />

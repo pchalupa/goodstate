@@ -41,12 +41,16 @@ interface BoardView {
 	tickets: BoardTicket[];
 }
 
-/** One device's boards in the shape the expected values use, plus the checks on duplicates. */
+/** One device's boards in the shape the expected values use. */
 interface DeviceView {
+	/** Name of the first board, or `null` when there is none. */
 	boardName: string | null;
 	boardCount: number;
+	/** Tickets of every board, sorted by title. */
 	tickets: Array<Omit<BoardTicket, "id">>;
+	/** Ticket ids in the order of the tickets. */
 	ids: string[];
+	/** How many ticket ids repeat an earlier one. */
 	duplicateIds: number;
 }
 
@@ -61,7 +65,7 @@ const boardsSource = `(() => {
 	);
 })()`;
 
-/** Reduces a page's boards to the view the scenarios compare; tickets are sorted by title. */
+/** Reads the boards a page's store holds into the view the scenarios compare. */
 async function viewOf(page: Page): Promise<DeviceView> {
 	const boards = await page.evaluate<BoardView[]>(boardsSource);
 	const tickets = boards
@@ -84,7 +88,7 @@ async function openProfile(page: Page): Promise<void> {
 	await expect(page.getByRole("button", { name: "Export copy" })).toBeVisible();
 }
 
-/** An exported file: its name and its text. */
+/** A file that the profile page's Export copy button downloaded. */
 interface ExportedCopy {
 	filename: string;
 	text: string;
@@ -126,7 +130,6 @@ function decodeTickets(text: string): Array<Omit<BoardTicket, "id">> {
 	);
 }
 
-/** Reads every ticket the sync server holds. */
 function serverTickets(remote: Remote): BoardTicket[] {
 	return remote.store.query((state) =>
 		state.boards
@@ -135,7 +138,7 @@ function serverTickets(remote: Remote): BoardTicket[] {
 	);
 }
 
-/** Returns the starting ticket among `tickets`, or null when it is absent. */
+/** Returns the starting ticket among `tickets`, or `null` when it is absent. */
 function startingTicketIn<Ticket extends { title: string }>(tickets: readonly Ticket[]): Ticket | null {
 	return tickets.find(({ title }) => title === ticketTitle) ?? null;
 }

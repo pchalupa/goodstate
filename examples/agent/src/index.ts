@@ -36,7 +36,7 @@ if (!store.query((state) => state.users.some(({ id }) => id === agentId))) {
 store.onChange(() => void review());
 void review();
 
-/** Reviews every ticket assigned to the agent. */
+/** Posts a review comment on each ticket assigned to the agent and clears the ticket's assignee. */
 async function review() {
 	const assigned = store.query((state) =>
 		state.boards

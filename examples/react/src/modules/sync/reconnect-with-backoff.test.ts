@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reconnectWithBackoff } from "./reconnect-with-backoff";
 
-/** Fails to open while the server is down and rejects sends while they fail. */
+/** Fake connector that fails to open unless `up` is set and rejects every send while `rejecting` is set. */
 class ServerConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	public up = false;
@@ -71,29 +71,19 @@ describe("reconnectWithBackoff", () => {
 		expect(connector.open).toHaveBeenCalledTimes(5);
 	});
 
-	it("connects and pushes once the server is back", async () => {
-		const { connector, engine } = setup();
-
-		engine.connect();
-		await vi.advanceTimersByTimeAsync(0);
-		connector.up = true;
-		await vi.advanceTimersByTimeAsync(1_000);
-
-		expect(engine.connected).toBe(true);
-		expect(connector.send).toHaveBeenCalledTimes(1);
-	});
-
-	it("reconnects and pushes the full state after a push is rejected", async () => {
+	it("reconnects once and pushes the full state after pushes are rejected", async () => {
 		const { connector, store, engine } = setup();
 
 		connector.up = true;
 		engine.connect();
 		await vi.advanceTimersByTimeAsync(0);
 		connector.rejecting = true;
-		addUser(store, "Offline");
+		addUser(store, "First");
+		await vi.advanceTimersByTimeAsync(0);
+		addUser(store, "Second");
 		await vi.advanceTimersByTimeAsync(0);
 		connector.rejecting = false;
-		await vi.advanceTimersByTimeAsync(1_000);
+		await vi.advanceTimersByTimeAsync(10_000);
 
 		expect(connector.open).toHaveBeenCalledTimes(2);
 		expect(connector.send).toHaveBeenLastCalledWith(store.encode().data);
@@ -129,6 +119,20 @@ describe("reconnectWithBackoff", () => {
 		expect(connector.open).toHaveBeenCalledTimes(5);
 	});
 
+	it("keeps backing off when a connection drops before it settles", async () => {
+		const { connector, engine } = setup();
+
+		engine.connect();
+		await vi.advanceTimersByTimeAsync(1_000 + 2_000);
+		connector.up = true;
+		await vi.advanceTimersByTimeAsync(4_000);
+		connector.up = false;
+		connector.delegate?.connectorDidClose();
+		await vi.advanceTimersByTimeAsync(4_000 + 3_999);
+
+		expect(connector.open).toHaveBeenCalledTimes(5);
+	});
+
 	it("cancels a pending reconnect when another one starts", async () => {
 		const { connector, engine } = setup();
 
@@ -142,7 +146,7 @@ describe("reconnectWithBackoff", () => {
 		expect(engine.connected).toBe(true);
 	});
 
-	it("stops reconnecting once stopped", async () => {
+	it("stops reconnecting once stopped, after later disconnects and errors too", async () => {
 		const { connector, engine, stop } = setup();
 
 		engine.connect();
@@ -151,5 +155,17 @@ describe("reconnectWithBackoff", () => {
 		await vi.advanceTimersByTimeAsync(10_000);
 
 		expect(connector.open).toHaveBeenCalledTimes(1);
+
+		engine.reconnect();
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(connector.open).toHaveBeenCalledTimes(2);
+
+		connector.up = true;
+		connector.rejecting = true;
+		engine.reconnect();
+		await vi.advanceTimersByTimeAsync(10_000);
+
+		expect(connector.open).toHaveBeenCalledTimes(3);
 	});
 });

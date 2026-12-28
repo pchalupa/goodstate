@@ -3,7 +3,7 @@ import { defineConfig, type UserConfig } from "tsdown";
 
 export type { UserConfig };
 
-/** Shared tsdown config. It writes the package `exports` from `entry`. */
+/** Returns the tsdown config every library shares, which also writes the package `exports` from `entry`. */
 export function libraryConfig(entry: UserConfig["entry"]): UserConfig {
 	return defineConfig({
 		entry,
@@ -22,7 +22,7 @@ export function libraryConfig(entry: UserConfig["entry"]): UserConfig {
 	});
 }
 
-/** {@link libraryConfig} plus the React Compiler */
+/** Returns {@link libraryConfig} with the React Compiler added. */
 export function reactLibraryConfig(entry: UserConfig["entry"]): UserConfig {
 	return defineConfig({
 		...libraryConfig(entry),

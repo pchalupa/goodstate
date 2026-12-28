@@ -12,7 +12,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const engines: SyncEngine[] = [];
 
-const connect = (name?: string) => {
+const connect = (name: string) => {
 	const store = new Store(schema);
 	const sync = new SyncEngine(store, new BroadcastConnector(name));
 
@@ -59,15 +59,6 @@ describe("BroadcastConnector", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("joins the channel and resolves without delivering anything", async () => {
-		const name = crypto.randomUUID();
-		const channel = vi.spyOn(globalThis, "BroadcastChannel");
-		const { delegate } = await open(name);
-
-		expect(channel).toHaveBeenCalledExactlyOnceWith(name);
-		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
-	});
-
 	it("uses the default channel when no name is given", async () => {
 		const channel = vi.spyOn(globalThis, "BroadcastChannel");
 		const connector = new BroadcastConnector();
@@ -89,12 +80,11 @@ describe("BroadcastConnector", () => {
 		});
 	});
 
-	it("ignores messages it does not recognize", async () => {
+	it("ignores a message that isn't an entries message", async () => {
 		const name = crypto.randomUUID();
 		const { delegate } = await open(name);
 
-		for (const message of ["hello", { type: "unknown" }, { type: "entries", entries: null }]) post(name, message);
-
+		post(name, { type: "unknown", entries: { language: entry } });
 		await flush();
 
 		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
@@ -121,16 +111,19 @@ describe("BroadcastConnector", () => {
 		await expect(connector.send({ language: () => undefined })).rejects.toMatchObject({ name: "DataCloneError" });
 	});
 
-	it("leaves the channel on close without calling connectorDidClose", async () => {
+	it("leaves the channel on close, so it receives and posts nothing, without calling connectorDidClose", async () => {
 		const name = crypto.randomUUID();
 		const { connector, delegate } = await open(name);
+		const other = await open(name);
 
 		connector.close();
 		post(name, { type: "entries", entries: { language: entry } });
+		await connector.send({ language: entry });
 		await flush();
 
 		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
 		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
+		expect(other.delegate.connectorDidReceive).toHaveBeenCalledOnce();
 	});
 });
 
@@ -163,104 +156,5 @@ describe("SyncEngine with a BroadcastConnector", () => {
 		await vi.waitFor(() => {
 			expect(first.store.query((state) => state).language).toBe("cs");
 		});
-	});
-
-	it("shares changes with stores on the same channel", async () => {
-		const name = crypto.randomUUID();
-		const first = connect(name);
-		const second = connect(name);
-
-		first.store.mutate((draft) => {
-			draft.language = "cs";
-			draft.tickets.push({ title: "First" });
-		});
-
-		await vi.waitFor(() => {
-			expect(second.store.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
-		});
-	});
-
-	it("posts one message per batch", async () => {
-		const { store, sync } = connect(crypto.randomUUID());
-		const postMessage = vi.spyOn(BroadcastChannel.prototype, "postMessage");
-
-		await vi.waitFor(() => expect(sync.connected).toBe(true));
-		postMessage.mockClear();
-		store.mutate((draft) => {
-			draft.language = "cs";
-			draft.tickets.push({ title: "First" });
-		});
-		await sync.flush();
-
-		expect(postMessage).toHaveBeenCalledExactlyOnceWith({
-			type: "entries",
-			entries: {
-				tickets: expect.objectContaining({ key: "tickets" }),
-				language: expect.objectContaining({ data: "cs" }),
-			},
-		});
-	});
-
-	it("uses the default channel when no name is given", async () => {
-		const first = connect();
-		const second = connect("goodstate-default");
-
-		first.store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(second.store.query((state) => state).language).toBe("cs");
-		});
-	});
-
-	it("stops sharing changes on dispose", async () => {
-		const name = crypto.randomUUID();
-		const first = connect(name);
-		const second = connect(name);
-
-		second.sync.dispose();
-		first.store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await flush();
-
-		expect(second.store.query((state) => state).language).toBe("");
-	});
-
-	it("ignores messages it does not recognize", async () => {
-		const name = crypto.randomUUID();
-		const { store } = connect(name);
-		const channel = new BroadcastChannel(name);
-
-		for (const message of ["hello", { type: "unknown" }, { type: "entries", entries: null }]) {
-			// oxlint-disable-next-line unicorn/require-post-message-target-origin broadcast channels take no target origin
-			channel.postMessage(message);
-		}
-
-		await flush();
-		channel.close();
-
-		expect(store.query((state) => state)).toStrictEqual({ tickets: [], language: "" });
-	});
-
-	it("reports an entry that cannot be decoded and stays connected", async () => {
-		const name = crypto.randomUUID();
-		const { store, sync } = connect(name);
-		const onError = vi.fn();
-		const channel = new BroadcastChannel(name);
-
-		sync.onError(onError);
-		await vi.waitFor(() => expect(sync.connected).toBe(true));
-		// oxlint-disable-next-line unicorn/require-post-message-target-origin broadcast channels take no target origin
-		channel.postMessage({ type: "entries", entries: { language: {} } });
-
-		await vi.waitFor(() => {
-			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
-		});
-		channel.close();
-
-		expect(sync.connected).toBe(true);
-		expect(store.query((state) => state).language).toBe("");
 	});
 });

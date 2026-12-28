@@ -7,6 +7,7 @@ import { schema } from "example-schema";
 
 import { reconnectWithBackoff } from "@/modules/sync/reconnect-with-backoff";
 
+/** Store and React hooks of the app, persisted in IndexedDB and synced with other tabs and the sync server. */
 const { store, useQuery, useMutation } = createStore(schema);
 
 // @ts-expect-error required for the evaluation harness

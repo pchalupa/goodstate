@@ -5,6 +5,7 @@ import { jsonSchema, tool } from "ai";
 
 import { getRepositoryFiles, getRepositoryRoot } from "../../modules/repository";
 
+/** Agent tool that reads a UTF-8 file from the repository, refusing ignored files and paths outside it. */
 export const readFile = tool({
 	description:
 		"Read a UTF-8 text file from the project repository. Use findFile first when you do not know the full path.",

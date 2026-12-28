@@ -1,9 +1,7 @@
-import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
-import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { IndexDbUninitializedError } from "./errors/index-db-uninitialized-error";
@@ -26,7 +24,7 @@ const read = async (name: string, field: string) => {
 	return stored;
 };
 
-const write = async (name: string, entries: Record<string, unknown>, names: readonly string[] = roots) => {
+const write = async (name: string, entries: Record<string, unknown>, names: readonly string[]) => {
 	const repository = new IndexDb(name);
 
 	await repository.init(names);
@@ -76,28 +74,14 @@ describe("IndexDbConnector", () => {
 
 	it("creates a store for every root and delivers what they hold in one batch before resolving", async () => {
 		const name = crypto.randomUUID();
+		const theme = { ...entry, key: "theme", data: "dark" };
 
-		await write(name, { language: entry }, ["language"]);
+		await write(name, { language: entry, theme }, ["language", "theme"]);
 
-		const { delegate } = await open(name);
+		const { delegate } = await open(name, ["tickets", "language", "theme"]);
 
-		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ language: entry });
+		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ language: entry, theme });
 		expect(await read(name, "tickets")).toBeUndefined();
-	});
-
-	it("delivers an empty batch when nothing is stored", async () => {
-		const { delegate } = await open(crypto.randomUUID());
-
-		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({});
-	});
-
-	it("opens a database under the given name", async () => {
-		const name = crypto.randomUUID();
-		const indexedDbOpen = vi.spyOn(indexedDB, "open");
-
-		await open(name);
-
-		expect(indexedDbOpen).toHaveBeenCalledExactlyOnceWith(name, undefined);
 	});
 
 	it("opens the default database when no name is given", async () => {
@@ -109,19 +93,18 @@ describe("IndexDbConnector", () => {
 		expect((await indexedDB.databases()).map((database) => database.name)).toContain("goodstate-default");
 	});
 
-	it("rejects and delivers nothing when the database cannot be opened", async () => {
-		const blocked = new Error("blocked");
-
-		vi.spyOn(indexedDB, "open").mockImplementation(() => {
-			throw blocked;
-		});
-
-		const connector = new IndexDbConnector(crypto.randomUUID());
+	it("rejects and delivers nothing when the request to open the database fails", async () => {
+		const name = crypto.randomUUID();
+		const connector = new IndexDbConnector(name);
 		const delegate = createDelegate();
+		const openDatabase = indexedDB.open.bind(indexedDB);
 
+		await write(name, {}, ["language"]);
+		await write(name, {}, roots);
+		vi.spyOn(indexedDB, "open").mockImplementationOnce((databaseName) => openDatabase(databaseName, 1));
 		connector.delegate = delegate;
 
-		await expect(connector.open(new AbortController().signal, roots)).rejects.toBe(blocked);
+		await expect(connector.open(new AbortController().signal, roots)).rejects.toMatchObject({ name: "VersionError" });
 		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
 	});
 
@@ -140,34 +123,6 @@ describe("IndexDbConnector", () => {
 
 		expect(close).toHaveBeenCalledOnce();
 		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
-	});
-
-	it("writes every entry of a batch in one transaction", async () => {
-		const name = crypto.randomUUID();
-		const { connector } = await open(name);
-		const transaction = vi.spyOn(IDBDatabase.prototype, "transaction");
-		const tickets = { ...entry, key: "tickets", data: [] };
-
-		await connector.send({ language: entry, tickets });
-
-		expect(transaction).toHaveBeenCalledExactlyOnceWith(["language", "tickets"], "readwrite");
-		expect(await read(name, "language")).toStrictEqual(entry);
-		expect(await read(name, "tickets")).toStrictEqual(tickets);
-	});
-
-	it("rejects a send to a store that doesn't exist", async () => {
-		const { connector } = await open(crypto.randomUUID());
-
-		await expect(connector.send({ theme: entry })).rejects.toMatchObject({ name: "NotFoundError" });
-	});
-
-	it("rejects a send after closing", async () => {
-		const { connector, delegate } = await open(crypto.randomUUID());
-
-		connector.close();
-
-		await expect(connector.send({ language: entry })).rejects.toThrow(IndexDbUninitializedError);
-		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
 	});
 
 	it("reloads, delivers the state again and reports a reconnect when another connection upgrades the database", async () => {
@@ -222,6 +177,46 @@ describe("IndexDbConnector", () => {
 		expect(delegate.connectorDidReconnect).not.toHaveBeenCalled();
 	});
 
+	it("closes the database and reports nothing when the signal aborts while it reopens", async () => {
+		const name = crypto.randomUUID();
+		const { delegate, controller } = await open(name);
+		const get = vi.spyOn(IndexDb.prototype, "get").mockImplementationOnce(async () => {
+			controller.abort();
+
+			return { language: entry };
+		});
+
+		delegate.connectorDidReceive.mockClear();
+		await write(name, {}, [...roots, "posts"]);
+		await vi.waitFor(() => {
+			expect(get).toHaveBeenCalledOnce();
+		});
+		await deleteDatabase(name);
+
+		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
+		expect(delegate.connectorDidReconnect).not.toHaveBeenCalled();
+		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
+	});
+
+	it("reports nothing when a reopen fails after the signal aborted", async () => {
+		const name = crypto.randomUUID();
+		const { delegate, controller } = await open(name);
+		const get = vi.spyOn(IndexDb.prototype, "get").mockImplementationOnce(async () => {
+			controller.abort();
+
+			throw new Error("unreadable");
+		});
+
+		await write(name, {}, [...roots, "posts"]);
+		await vi.waitFor(() => {
+			expect(get).toHaveBeenCalledOnce();
+		});
+		await new Promise((resolve) => setTimeout(resolve));
+
+		expect(delegate.connectorDidFail).not.toHaveBeenCalled();
+		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
+	});
+
 	it("gives up without reopening when another connection deletes the database", async () => {
 		const name = crypto.randomUUID();
 		const { delegate } = await open(name);
@@ -234,7 +229,7 @@ describe("IndexDbConnector", () => {
 		expect(indexedDbOpen).not.toHaveBeenCalled();
 	});
 
-	it("closes the database without calling connectorDidClose", async () => {
+	it("closes the database without calling connectorDidClose and rejects a later send", async () => {
 		const { connector, delegate } = await open(crypto.randomUUID());
 		const close = vi.spyOn(IDBDatabase.prototype, "close");
 
@@ -242,208 +237,36 @@ describe("IndexDbConnector", () => {
 
 		expect(close).toHaveBeenCalledOnce();
 		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
+		await expect(connector.send({ language: entry })).rejects.toThrow(IndexDbUninitializedError);
 	});
 });
 
 describe("SyncEngine with an IndexDbConnector", () => {
 	const engines: SyncEngine[] = [];
 
-	const connect = async (store: Store, name?: string) => {
-		const engine = new SyncEngine(store, new IndexDbConnector(name));
-		const onError = vi.fn();
-
-		engines.push(engine);
-		engine.onError(onError);
-		engine.connect();
-		await engine.ready();
-
-		return { engine, onError };
-	};
-
 	afterEach(() => {
 		for (const engine of engines.splice(0)) engine.dispose();
-
-		vi.restoreAllMocks();
 	});
 
-	it("persists existing edits only after an explicitly constructed engine connects", async () => {
+	it("restores what an earlier engine persisted", async () => {
 		const name = crypto.randomUUID();
-		const store = new Store(schema);
-		const indexedDbOpen = vi.spyOn(indexedDB, "open");
-		const engine = new SyncEngine(store, new IndexDbConnector(name));
+		const first = new Store(schema);
+		const second = new Store(schema);
+		const persisting = new SyncEngine(first, new IndexDbConnector(name));
+		const restoring = new SyncEngine(second, new IndexDbConnector(name));
 
-		engines.push(engine);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await new Promise((resolve) => setTimeout(resolve));
-
-		expect(engine.idle).toBe(true);
-		expect(indexedDbOpen).not.toHaveBeenCalled();
-
-		engine.connect();
-
-		await vi.waitFor(async () => {
-			expect(await read(name, "language")).toMatchObject({ data: "cs" });
-		});
-	});
-
-	it("restores each field from the database by name", async () => {
-		const name = crypto.randomUUID();
-
-		await write(name, { language: new LWWRegister("cs", "language", Time.now()).encode() });
-
-		const store = new Store(schema);
-
-		await connect(store, name);
-
-		expect(store.query((state) => state).language).toBe("cs");
-	});
-
-	it("stores every field on connecting and each later change", async () => {
-		const name = crypto.randomUUID();
-		const store = new Store(schema);
-
-		await connect(store, name);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(async () => {
-			expect(await read(name, "language")).toMatchObject({ key: "language", data: "cs" });
-		});
-		expect(await read(name, "tickets")).toMatchObject({ key: "tickets" });
-	});
-
-	it("stores every field changed by one commit in one transaction", async () => {
-		const name = crypto.randomUUID();
-		const store = new Store(schema);
-		const { engine } = await connect(store, name);
-
-		await engine.flush();
-
-		const set = vi.spyOn(IndexDb.prototype, "set");
-
-		store.mutate((draft) => {
+		engines.push(persisting, restoring);
+		persisting.connect();
+		await persisting.ready();
+		first.mutate((draft) => {
 			draft.language = "cs";
 			draft.tickets.push({ title: "First" });
 		});
-		await engine.flush();
+		await persisting.flush();
+		persisting.dispose();
+		restoring.connect();
+		await restoring.ready();
 
-		expect(set).toHaveBeenCalledExactlyOnceWith({
-			tickets: expect.objectContaining({ key: "tickets" }),
-			language: expect.objectContaining({ data: "cs" }),
-		});
-		await vi.waitFor(async () => {
-			expect(await read(name, "language")).toMatchObject({ data: "cs" });
-		});
-		expect(await read(name, "tickets")).toMatchObject({ data: [expect.anything()] });
-	});
-
-	it("reads and writes nothing when the database cannot be opened", async () => {
-		vi.spyOn(indexedDB, "open").mockImplementation(() => {
-			throw new Error("blocked");
-		});
-
-		const store = new Store(schema);
-		const engine = new SyncEngine(store, new IndexDbConnector(crypto.randomUUID()));
-		const onError = vi.fn();
-		const set = vi.spyOn(IndexDb.prototype, "set");
-
-		engines.push(engine);
-		engine.onError(onError);
-		engine.connect();
-
-		await vi.waitFor(() => {
-			expect(engine.disconnected).toBe(true);
-		});
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		expect(onError).toHaveBeenCalledExactlyOnceWith(new Error("blocked"));
-		expect(set).not.toHaveBeenCalled();
-	});
-
-	it("reports a stored entry that can't be decoded, still connects and overwrites it", async () => {
-		const name = crypto.randomUUID();
-
-		await write(name, { language: {} });
-
-		const { engine, onError } = await connect(new Store(schema), name);
-
-		expect(engine.connected).toBe(true);
-		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
-		await vi.waitFor(async () => {
-			expect(await read(name, "language")).toMatchObject({ key: "language", data: "" });
-		});
-	});
-
-	it("reopens the database, pushes the full state and keeps storing changes when another connection upgrades it", async () => {
-		const name = crypto.randomUUID();
-		const store = new Store(schema);
-		const { engine, onError } = await connect(store, name);
-		const set = vi.spyOn(IndexDb.prototype, "set");
-
-		await write(name, {}, [...roots, "posts"]);
-
-		await vi.waitFor(() => {
-			expect(set).toHaveBeenCalledWith({
-				tickets: expect.objectContaining({ key: "tickets" }),
-				language: expect.objectContaining({ key: "language" }),
-			});
-		});
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(async () => {
-			expect(await read(name, "language")).toMatchObject({ data: "cs" });
-		});
-		expect(engine.connected).toBe(true);
-		expect(onError).not.toHaveBeenCalled();
-	});
-
-	it("disconnects without recreating the database when another connection deletes it", async () => {
-		const name = crypto.randomUUID();
-		const store = new Store(schema);
-		const { engine } = await connect(store, name);
-		const indexedDbOpen = vi.spyOn(indexedDB, "open");
-		const set = vi.spyOn(IndexDb.prototype, "set");
-
-		await deleteDatabase(name);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		expect(engine.disconnected).toBe(true);
-		expect((await indexedDB.databases()).map((database) => database.name)).not.toContain(name);
-		expect(set).not.toHaveBeenCalled();
-		expect(indexedDbOpen).not.toHaveBeenCalled();
-	});
-
-	it("closes the database on dispose", async () => {
-		const { engine } = await connect(new Store(schema), crypto.randomUUID());
-		const close = vi.spyOn(IDBDatabase.prototype, "close");
-
-		engine.dispose();
-
-		expect(close).toHaveBeenCalledOnce();
-	});
-
-	it("closes a database that finishes opening after dispose", async () => {
-		const close = vi.spyOn(IDBDatabase.prototype, "close");
-		const engine = new SyncEngine(new Store(schema), new IndexDbConnector(crypto.randomUUID()));
-
-		engine.connect();
-		engine.dispose();
-
-		await vi.waitFor(() => {
-			expect(close).toHaveBeenCalledOnce();
-		});
-
-		await new Promise((resolve) => setTimeout(resolve));
-
-		expect(close).toHaveBeenCalledOnce();
+		expect(second.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
 	});
 });

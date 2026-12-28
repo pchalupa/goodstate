@@ -13,7 +13,10 @@ export const maxOperations = 50;
 /** Most heal-and-flood rounds before the flood counts as not settling. */
 const maxFloodRounds = 10;
 
-/** One step of a run: apply, send, deliver the in-flight message at an index (`duplicate` keeps it in flight), partition or heal. */
+/**
+ * One step of a run, with replicas and in-flight messages given by index: a `duplicate` delivery keeps its message in
+ * flight, and a `partition` cuts the listed clients off until the next partition or heal.
+ */
 type Step =
 	| { apply: [number, Operation] }
 	| { send: [number, number] }
@@ -24,19 +27,24 @@ type Step =
 /** The steps of one run, before the final heal and flood. */
 export type DeliveryPlan = Step[];
 
-/** An operation that took effect, with the vector clock of its replica right after it and the registers it restamped. */
+/** An operation that took effect on one replica of a run. */
 export interface OperationEvent {
 	replica: number;
+	/** Vector clock of `replica` right after the operation, one counter per replica index. */
 	clock: number[];
 	operation: Operation;
+	/** Values the operation wrote to the fields it restamped. */
 	fields: Partial<Record<Field, string>>;
+	/** Registers of the restamped fields right after the operation. */
 	registers: Partial<Record<Field, Register>>;
 }
 
 /** What a run did, for the properties to check. */
 export interface Trace {
 	events: OperationEvent[];
+	/** Ids of the seeded tickets and of every ticket a create operation added. */
 	created: Set<string>;
+	/** Each replica's registers by ticket id, just before the final heal and flood. */
 	preFlood: Array<Map<string, Partial<Record<Field, Register>>>>;
 	floodRounds: number;
 }
@@ -44,6 +52,7 @@ export interface Trace {
 /** State visible to an inspector after each step. */
 export interface StepState {
 	replicas: Replica[];
+	/** Each replica's vector clock, by replica index. */
 	clocks: number[][];
 	events: OperationEvent[];
 }
@@ -60,7 +69,7 @@ export function happenedBefore(earlier: OperationEvent, later: OperationEvent): 
 	return earlier !== later && (later.clock[earlier.replica] ?? 0) >= (earlier.clock[earlier.replica] ?? 0);
 }
 
-/** Returns the fields `operation` restamped on `replica`, compared with its registers `before`, and their new registers. */
+/** Returns what `operation` wrote on `replica`: values and registers of the fields restamped since `before`. */
 function restamped(
 	operation: Operation,
 	before: Partial<Record<Field, Register>> | undefined,
@@ -91,7 +100,7 @@ function restamped(
 	return written;
 }
 
-/** Generates delivery plans for `replicas` replicas, with at most `maxOperations` operations on the given ticket ids. */
+/** Generates delivery plans for `replicas` replicas with up to {@link maxOperations} operations on `ticketIds`. */
 export function planArbitrary(replicas: number, ticketIds: string[]): Arbitrary<DeliveryPlan> {
 	const client = integer({ min: 1, max: replicas - 1 });
 	const clients = Array.from({ length: replicas - 1 }, (_, index) => index + 1);
@@ -129,7 +138,7 @@ export function planArbitrary(replicas: number, ticketIds: string[]): Arbitrary<
 	});
 }
 
-/** Generates a clock offset within ±1 hour, with zero as its own frequent case. */
+/** Replica clock offsets in ms within ±1 hour, with zero as its own frequent case. */
 export const offsetArbitrary = oneof(constant(0), integer({ min: -3_600_000, max: 3_600_000 }));
 
 /** Runs `plan` from the server's board, then heals, delivers what is in flight and floods until no replica changes. */

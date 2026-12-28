@@ -1,4 +1,18 @@
-/** Base class of `@goodstate/entities` errors */
+/**
+ * Base class of `@goodstate/entities` errors.
+ *
+ * @example
+ * import { Codec } from "@goodstate/entities/codec";
+ * import { EntityError } from "@goodstate/entities/errors/entity-error";
+ *
+ * try {
+ * 	new Codec().decode(JSON.parse(message));
+ * } catch (error) {
+ * 	if (!EntityError.is(error)) throw error;
+ *
+ * 	console.warn("Ignored a message that isn't a valid entity.", error);
+ * }
+ */
 export class EntityError extends Error {
 	public override readonly name: string = "EntityError";
 

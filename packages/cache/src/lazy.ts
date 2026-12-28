@@ -1,24 +1,28 @@
 const unloaded: unique symbol = Symbol("unloaded");
 
 /**
- * Value computed on first use and kept for good. Falsy values are cached too.
+ * Value computed on first use and kept for good, falsy values included.
  *
  * @example
- * const replicaId = new Lazy(() => ID.create()); // nothing generated yet
+ * import { Lazy } from "@goodstate/cache/lazy";
+ *
+ * const replicaId = new Lazy(() => crypto.randomUUID()); // nothing generated yet
+ *
  * replicaId.ensure(); // generates
  * replicaId.ensure(); // cached
  */
 export class Lazy<Value> {
-	private load: () => Value;
-	private value: Value | typeof unloaded = unloaded;
+	#load: () => Value;
+	#value: Value | typeof unloaded = unloaded;
 
 	constructor(load: () => Value) {
-		this.load = load;
+		this.#load = load;
 	}
 
+	/** Returns the value, computing it on the first call. */
 	public ensure(): Value {
-		if (this.value === unloaded) this.value = this.load();
+		if (this.#value === unloaded) this.#value = this.#load();
 
-		return this.value;
+		return this.#value;
 	}
 }

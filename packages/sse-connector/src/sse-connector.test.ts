@@ -4,8 +4,9 @@ import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SseMessageMalformedError } from "./errors/sse-message-malformed-error";
 import { SsePushError } from "./errors/sse-push-error";
-import { SseStreamError } from "./errors/sse-stream-error";
+import { SseSubscribeError } from "./errors/sse-subscribe-error";
 import { SseConnector } from "./sse-connector";
 
 const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
@@ -47,7 +48,7 @@ class FakeEventSource extends EventTarget {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-/** Pushes with their path, `Content-Encoding` and body, gunzipped when it is gzip. */
+/** Collects every push with its path, method, `Content-Encoding` and body, gunzipped when it is gzip. */
 const pushes = () =>
 	Promise.all(
 		fetchMock.mock.calls.map(
@@ -105,37 +106,8 @@ describe("SseConnector", () => {
 		vi.unstubAllGlobals();
 	});
 
-	it("opens the stream and pushes existing edits only after connect", async () => {
-		const store = new Store(schema);
-		const sync = new SyncEngine(store, new SseConnector(new URL("http://remote.test/sync")));
-
-		engines.push(sync);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await Promise.resolve();
-
-		expect(sync.idle).toBe(true);
-		expect(sources).toHaveLength(0);
-		expect(await pushes()).toStrictEqual([]);
-
-		sync.connect();
-
-		expect(sources).toHaveLength(1);
-		sources[0]?.emit("{}");
-
-		await vi.waitFor(async () => {
-			expect(await pushes()).toContainEqual({
-				path: "/sync",
-				method: "POST",
-				encoding: "gzip",
-				body: expect.objectContaining({ language: expect.objectContaining({ data: "cs" }) }),
-			});
-		});
-	});
-
-	it("streams and pushes at one session URL", async () => {
-		await connect({ url: "http://remote.test/sync" });
+	it("streams and pushes at one session URL that keeps the URL's own query params", async () => {
+		await connect({ url: "http://remote.test/sync?tenant=a" });
 
 		await vi.waitFor(() => {
 			expect(fetchMock).toHaveBeenCalled();
@@ -146,18 +118,10 @@ describe("SseConnector", () => {
 
 		expect(stream.pathname).toBe("/sync");
 		expect(push.pathname).toBe("/sync");
+		expect(stream.searchParams.get("tenant")).toBe("a");
+		expect(push.searchParams.get("tenant")).toBe("a");
 		expect(stream.searchParams.get("client")).toMatch(/^[0-9a-f-]{36}$/);
 		expect(push.searchParams.get("client")).toBe(stream.searchParams.get("client"));
-	});
-
-	it("keeps the URL's own query params", async () => {
-		await connect({ url: "http://remote.test/sync?tenant=a" });
-
-		await vi.waitFor(() => {
-			expect(fetchMock).toHaveBeenCalled();
-		});
-		expect(new URL(sources[0]?.url ?? "").searchParams.get("tenant")).toBe("a");
-		expect(new URL(String(fetchMock.mock.calls[0]?.[0])).searchParams.get("tenant")).toBe("a");
 	});
 
 	it("uses one client id for every connection of a connector", async () => {
@@ -167,21 +131,28 @@ describe("SseConnector", () => {
 		sources.at(-1)?.emit("{}");
 
 		expect(sources).toHaveLength(2);
-		expect(new URL(sources[0]?.url ?? "").searchParams.get("client")).toMatch(/^[0-9a-f-]{36}$/);
 		expect(new URL(sources[1]?.url ?? "").searchParams.get("client")).toBe(
 			new URL(sources[0]?.url ?? "").searchParams.get("client"),
 		);
 	});
 
-	it("waits for a snapshot before it opens", async () => {
+	it("waits for a snapshot before it opens, reporting a non-fatal failure and a malformed event meanwhile", async () => {
 		const sync = new SyncEngine(new Store(schema), new SseConnector(new URL("http://remote.test")));
+		const syncEngineDidFail = vi.fn();
 
+		sync.onError(syncEngineDidFail);
 		engines.push(sync);
 		sync.connect();
 		sources[0]?.emit("{}", "entries");
+		sources[0]?.emit(JSON.stringify({ code: "overloaded", message: "Slow down.", fatal: false }), "failure");
+		sources[0]?.emit("update", "entries");
 		await new Promise((resolve) => setTimeout(resolve, 10));
 
 		expect(sync.connecting).toBe(true);
+		expect(syncEngineDidFail.mock.calls).toStrictEqual([
+			[expect.objectContaining({ name: "SseStreamError", code: "overloaded", fatal: false })],
+			[expect.any(SseMessageMalformedError)],
+		]);
 
 		sources[0]?.emit("{}");
 
@@ -190,22 +161,16 @@ describe("SseConnector", () => {
 		});
 	});
 
-	it("merges an entries event", async () => {
-		const { store } = await connect();
-
-		sources[0]?.emit(language("cs"), "entries");
-
-		expect(store.query((state) => state).language).toBe("cs");
-	});
-
 	it("reports a non-fatal failure and stays connected", async () => {
 		const { sync, syncEngineDidFail } = await connect();
 
 		sources[0]?.emit(JSON.stringify({ code: "overloaded", message: "Slow down.", fatal: false }), "failure");
 
-		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ code: "overloaded", fatal: false });
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ name: "SseStreamError", code: "overloaded", fatal: false }),
+		);
 		expect(sync.connected).toBe(true);
+		expect(sources[0]?.closed).toBe(false);
 	});
 
 	it("disconnects on a fatal failure", async () => {
@@ -213,44 +178,30 @@ describe("SseConnector", () => {
 
 		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
 
-		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ code: "revoked", fatal: true });
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ name: "SseStreamError", code: "revoked", fatal: true }),
+		);
 		expect(sync.disconnected).toBe(true);
 		expect(sources[0]?.closed).toBe(true);
 	});
 
-	it("rejects open on a fatal failure before the first snapshot", async () => {
-		const sync = new SyncEngine(new Store(schema), new SseConnector(new URL("http://remote.test")));
-		const syncEngineDidFail = vi.fn();
+	it("rejects open with the abort reason when the signal aborts before the first snapshot", async () => {
+		const controller = new AbortController();
+		const reason = new Error("Closed.");
+		const opening = new SseConnector(new URL("http://remote.test")).open(controller.signal);
 
-		sync.onError(syncEngineDidFail);
-		engines.push(sync);
-		sync.connect();
-		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
+		controller.abort(reason);
 
-		await vi.waitFor(() => {
-			expect(sync.disconnected).toBe(true);
-		});
-		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseStreamError));
+		await expect(opening).rejects.toBe(reason);
 	});
 
-	it("closes the stream on a fatal failure before the first snapshot", async () => {
-		const connector = new SseConnector(new URL("http://remote.test"));
-		const opening = connector.open(new AbortController().signal);
+	it("closes the stream and rejects open on a fatal failure before the first snapshot", async () => {
+		const opening = new SseConnector(new URL("http://remote.test")).open(new AbortController().signal);
 
 		sources[0]?.emit(JSON.stringify({ code: "revoked", message: "Access revoked.", fatal: true }), "failure");
 
-		await expect(opening).rejects.toBeInstanceOf(SseStreamError);
+		await expect(opening).rejects.toMatchObject({ name: "SseStreamError", code: "revoked", fatal: true });
 		expect(sources[0]?.closed).toBe(true);
-	});
-
-	it("reports a malformed failure event", async () => {
-		const { sync, syncEngineDidFail } = await connect();
-
-		sources[0]?.emit("nope", "failure");
-
-		expect(syncEngineDidFail).toHaveBeenCalledOnce();
-		expect(sync.connected).toBe(true);
 	});
 
 	it("reports the code from a push error body", async () => {
@@ -263,7 +214,11 @@ describe("SseConnector", () => {
 		await vi.waitFor(() => {
 			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
 		});
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 400, code: "malformed-push" });
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({
+			status: 400,
+			code: "malformed-push",
+			message: "Failed to push to http://remote.test/: the server responded with status 400 (malformed-push).",
+		});
 	});
 
 	it("reports a push error without a JSON body", async () => {
@@ -274,7 +229,11 @@ describe("SseConnector", () => {
 		await vi.waitFor(() => {
 			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(SsePushError));
 		});
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({ status: 502, code: undefined });
+		expect(syncEngineDidFail.mock.calls[0]?.[0]).toMatchObject({
+			status: 502,
+			code: undefined,
+			message: "Failed to push to http://remote.test/: the server responded with status 502.",
+		});
 	});
 
 	it("bootstraps the store from the first snapshot", async () => {
@@ -283,7 +242,7 @@ describe("SseConnector", () => {
 		expect(store.query((state) => state).language).toBe("cs");
 	});
 
-	it("posts the fields one change touched as one batch", async () => {
+	it("posts the fields one change touched as one gzipped batch", async () => {
 		const { store } = await connect();
 
 		store.mutate((draft) => {
@@ -298,23 +257,6 @@ describe("SseConnector", () => {
 				body: { language: expect.objectContaining({ data: "cs" }) },
 			});
 		});
-	});
-
-	it("gzips pushes by default", async () => {
-		const { store } = await connect();
-
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(fetchMock).toHaveBeenCalledTimes(2);
-		});
-
-		const decoded = await pushes();
-
-		expect(decoded.map(({ encoding }) => encoding)).toStrictEqual(["gzip", "gzip"]);
-		expect(decoded.map(({ body }) => body)).toContainEqual({ language: expect.objectContaining({ data: "cs" }) });
 	});
 
 	it("pushes plain JSON when CompressionStream is missing", async () => {
@@ -364,19 +306,16 @@ describe("SseConnector", () => {
 		expect(fetchMock.mock.calls.some(([, init]) => init?.signal?.aborted === true)).toBe(true);
 	});
 
-	it.each([400, 415, 500])(
-		"reports a gzip push the server answers with %i as SsePushError, without a plain resend",
-		async (status) => {
-			fetchMock.mockImplementation(async () => new Response(null, { status }));
+	it("reports a gzip push the server answers with 415 as SsePushError, without a plain resend", async () => {
+		fetchMock.mockImplementation(async () => new Response(null, { status: 415 }));
 
-			const { syncEngineDidFail } = await connect();
+		const { syncEngineDidFail } = await connect();
 
-			await vi.waitFor(() => {
-				expect(syncEngineDidFail).toHaveBeenCalledWith(expect.objectContaining({ name: "SsePushError", status }));
-			});
-			expect((await pushes()).map(({ encoding }) => encoding)).toStrictEqual(["gzip"]);
-		},
-	);
+		await vi.waitFor(() => {
+			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.objectContaining({ name: "SsePushError", status: 415 }));
+		});
+		expect((await pushes()).map(({ encoding }) => encoding)).toStrictEqual(["gzip"]);
+	});
 
 	it("aborts a push in flight when the engine reconnects, so the new connection can push", async () => {
 		fetchMock.mockImplementationOnce(
@@ -398,57 +337,26 @@ describe("SseConnector", () => {
 		expect(syncEngineDidFail).not.toHaveBeenCalled();
 	});
 
-	it("reports a failed push to error listeners", async () => {
-		fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
-
-		const { syncEngineDidFail } = await connect();
-
-		await vi.waitFor(() => {
-			expect(syncEngineDidFail).toHaveBeenCalledWith(expect.objectContaining({ name: "SsePushError", status: 500 }));
-		});
-		expect(syncEngineDidFail.mock.calls[0]?.[0]).toBeInstanceOf(SsePushError);
-	});
-
-	it("reports each failed push once", async () => {
-		fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
-
-		const { store, syncEngineDidFail } = await connect();
-
-		await vi.waitFor(() => {
-			expect(syncEngineDidFail).toHaveBeenCalledOnce();
-		});
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		await vi.waitFor(() => {
-			expect(syncEngineDidFail).toHaveBeenCalledTimes(2);
-		});
-		await new Promise((resolve) => setTimeout(resolve, 20));
-
-		expect(syncEngineDidFail).toHaveBeenCalledTimes(2);
-	});
-
-	it("reports an event it cannot parse or decode and keeps listening", async () => {
-		const { store, syncEngineDidFail } = await connect();
+	it("reports an event it cannot decode and keeps listening", async () => {
+		const { store, sync, syncEngineDidFail } = await connect();
 
 		sources[0]?.emit("update", "entries");
-		sources[0]?.emit("[]", "entries");
-		sources[0]?.emit(JSON.stringify({ language: "garbage" }), "entries");
+		sources[0]?.emit("nope", "failure");
 		sources[0]?.emit(language("cs"), "entries");
 
-		expect(syncEngineDidFail).toHaveBeenCalledTimes(3);
+		expect(syncEngineDidFail.mock.calls).toStrictEqual([
+			[expect.any(SseMessageMalformedError)],
+			[expect.any(SseMessageMalformedError)],
+		]);
+		expect(sync.connected).toBe(true);
 		expect(store.query((state) => state).language).toBe("cs");
 	});
 
-	it.each([
-		["is not JSON", "update"],
-		["is not an object", "[]"],
-	])("disconnects and reports the failure when the first event %s", async (_reason, snapshot) => {
-		const { sync, syncEngineDidFail } = await connect({ snapshot });
+	it("disconnects and reports the failure when the first event is malformed", async () => {
+		const { sync, syncEngineDidFail } = await connect({ snapshot: "update" });
 
 		expect(sync.disconnected).toBe(true);
-		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseMessageMalformedError));
 		expect(sources[0]?.closed).toBe(true);
 	});
 
@@ -499,20 +407,18 @@ describe("SseConnector", () => {
 		expect(store.query((state) => state).language).toBe("cs");
 	});
 
-	it("retries again after a failed retry", async () => {
-		const { sync, syncEngineDidFail } = await connect();
+	it("disconnects with SseSubscribeError when the stream closes before the first snapshot", async () => {
+		const sync = new SyncEngine(new Store(schema), new SseConnector(new URL("http://remote.test")));
+		const syncEngineDidFail = vi.fn();
 
+		sync.onError(syncEngineDidFail);
+		engines.push(sync);
+		sync.connect();
 		sources[0]?.shutDown();
-		sync.retry();
-		sources[1]?.shutDown();
 
 		await vi.waitFor(() => {
 			expect(sync.disconnected).toBe(true);
 		});
-		expect(syncEngineDidFail).toHaveBeenCalledWith(expect.any(Error));
-
-		sync.retry();
-
-		expect(sources).toHaveLength(3);
+		expect(syncEngineDidFail).toHaveBeenCalledExactlyOnceWith(expect.any(SseSubscribeError));
 	});
 });

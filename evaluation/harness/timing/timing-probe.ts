@@ -2,8 +2,11 @@ import type { Locator, Page } from "@playwright/test";
 
 /** In-page start and end marks on the page's `performance.now()` clock. */
 export interface TimingMarks {
+	/** When the armed event first fired, or `null` until then. */
 	start: number | null;
+	/** When the armed element first contained the text, or `null` until then. */
 	end: number | null;
+	/** Next animation frame after `end`, or `null` until it runs. */
 	frameEnd: number | null;
 }
 
@@ -25,7 +28,7 @@ const probedPages = new WeakSet<Page>();
 /** The console message a probe logs once it has recorded the frame after its end mark. */
 export const endSentinel = "evaluation-probe:end";
 
-/** Defines `window.evaluationProbe` once per document, logging `sentinel` after each end frame; runs in the page, so it uses no outside bindings. */
+/** Defines `window.evaluationProbe` once per document, logging `sentinel` after end frames, with no outer bindings. */
 function defineProbe(sentinel: string): void {
 	const maxDescendants = 500;
 	let disarmStart = () => {};
@@ -103,7 +106,7 @@ function defineProbe(sentinel: string): void {
 	if (window.evaluationProbe === undefined) window.evaluationProbe = probe;
 }
 
-/** Adds an init script that defines `window.evaluationProbe` in every document of the page, including the current one. */
+/** Adds an init script defining `window.evaluationProbe` in every document of the page, the current one included. */
 export async function installTimingProbe(page: Page): Promise<void> {
 	await page.addInitScript(defineProbe, endSentinel);
 	probedPages.add(page);
@@ -113,12 +116,12 @@ export async function installTimingProbe(page: Page): Promise<void> {
 	if (hasDocument) await page.evaluate(defineProbe, endSentinel);
 }
 
-/** Tells whether `installTimingProbe` ran on the page. */
+/** Tells whether {@link installTimingProbe} ran on the page. */
 export function hasTimingProbe(page: Page): boolean {
 	return probedPages.has(page);
 }
 
-/** Records `performance.now()` when a mutation makes the one small element matching `selector` contain `text` in its text or an `aria-label`, and again at the next animation frame. */
+/** Arms the end mark for when the one small element matching `selector` shows `text` in its text or an `aria-label`. */
 export async function armEnd(page: Page, selector: string, text: string): Promise<void> {
 	await page.evaluate(
 		([target, expected]) => {
@@ -130,7 +133,7 @@ export async function armEnd(page: Page, selector: string, text: string): Promis
 	);
 }
 
-/** Reads the marks on the current document's clock, waiting one frame when the end is marked but its frame has not run yet; convert them with an offset estimated for this same document. */
+/** Reads the current document's marks after any pending end frame, to convert with an offset estimated for it. */
 export async function readMarks(page: Page): Promise<TimingMarks> {
 	return page.evaluate(async () => {
 		const probe = window.evaluationProbe;
@@ -179,7 +182,7 @@ export async function openOption(combobox: Locator, option: string): Promise<Opt
 	return settled;
 }
 
-/** Arms the start on `pointerup`, calls `beforeCommit`, then commits the open option with raw mouse input only, so nothing is evaluated in the page after the start. */
+/** Arms the start on `pointerup`, calls `beforeCommit`, then clicks the open option with raw mouse input only. */
 export async function commitOption(page: Page, box: OptionBox, beforeCommit: () => void = () => {}): Promise<void> {
 	await page.evaluate(() => {
 		if (window.evaluationProbe === undefined) throw new Error("Timing probe is not installed");
@@ -201,7 +204,7 @@ export async function chooseTimed(
 	await commitOption(combobox.page(), box, beforeCommit);
 }
 
-/** Starts waiting for the page's next console message equal to `sentinel`, so nothing is evaluated in the page meanwhile; resolves true when it arrives within `timeoutMs`, false otherwise. */
+/** Returns whether the page logs `sentinel` within `timeoutMs` of the call, evaluating nothing in it meanwhile. */
 export async function waitForSentinel(page: Page, sentinel: string, timeoutMs: number): Promise<boolean> {
 	let arrived: boolean;
 

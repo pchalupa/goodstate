@@ -7,79 +7,82 @@ import { LinkCutError } from "./errors/link-cut-error";
 /** Direction of a batch on the link, seen from the replica. */
 export type LinkDirection = "sent" | "received";
 
-/** Connects a replica to a relay replica on the same page over a link that can be cut and restored. */
+/** Connector from a replica to a relay replica on the same page, over a link that can be cut and restored. */
 export class LinkConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	public readonly traffic = new Observable<[direction: LinkDirection, entries: Entries]>();
-	private readonly relay: Replica;
-	private readonly latency = 300;
-	private controller = new AbortController();
-	private sending = false;
+	public readonly trafficObservable = new Observable<[direction: LinkDirection, entries: Entries]>();
+
+	readonly #relay: Replica;
+	/** Delay before each batch crosses the link, in milliseconds. */
+	readonly #latency = 300;
+	#controller = new AbortController();
+	/** Set while a sent batch merges into the relay, so that change isn't received back. */
+	#sending = false;
 
 	constructor(relay: Replica) {
-		this.relay = relay;
+		this.#relay = relay;
 	}
 
 	public async open(): Promise<void> {
-		this.controller = new AbortController();
+		this.#controller = new AbortController();
 
-		const { signal } = this.controller;
+		const { signal } = this.#controller;
 
-		await this.wait();
+		await this.#wait();
 
 		signal.throwIfAborted();
 		signal.addEventListener(
 			"abort",
-			this.relay.onChange(async (changes) => {
-				if (!this.sending) {
+			this.#relay.onChange(async (changes) => {
+				if (!this.#sending) {
 					const snapshot = { ...changes };
 
-					await this.wait();
+					await this.#wait();
 
 					if (!signal.aborted) {
 						this.delegate?.connectorDidReceive(snapshot);
-						this.traffic.notify("received", snapshot);
+						this.trafficObservable.notify("received", snapshot);
 					}
 				}
 			}),
 		);
 
-		const { data } = this.relay.encode();
+		const { data } = this.#relay.encode();
 
 		this.delegate?.connectorDidReceive(data);
-		this.traffic.notify("received", data);
+		this.trafficObservable.notify("received", data);
 	}
 
 	public async send(entries: Entries): Promise<void> {
-		const { signal } = this.controller;
+		const { signal } = this.#controller;
 
-		await this.wait();
+		await this.#wait();
 
 		signal.throwIfAborted();
 
-		this.sending = true;
+		this.#sending = true;
 
 		try {
-			this.relay.merge(entries);
+			this.#relay.merge(entries);
 		} finally {
-			this.sending = false;
+			this.#sending = false;
 		}
 
-		this.traffic.notify("sent", entries);
+		this.trafficObservable.notify("sent", entries);
 	}
 
 	public close(): void {
-		this.controller.abort();
+		this.#controller.abort();
 	}
 
-	/** Drops the connection as if the link went down. The engine has to retry to use the link again. */
+	/** Drops the connection as if the link went down, so the engine has to retry to use the link again. */
 	public cutLink(): void {
-		this.controller.abort(new LinkCutError());
+		this.#controller.abort(new LinkCutError());
 		this.delegate?.connectorDidClose();
 	}
 
 	/** Waits out the link latency. */
-	private wait(): Promise<void> {
-		return new Promise((resolve) => setTimeout(resolve, this.latency));
+	#wait(): Promise<void> {
+		return new Promise((resolve) => setTimeout(resolve, this.#latency));
 	}
 }

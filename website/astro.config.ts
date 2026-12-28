@@ -1,9 +1,14 @@
 import starlight from "@astrojs/starlight";
-import { defineConfig, fontProviders } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 import starlightLlmsTxt from "starlight-llms-txt";
 
 export default defineConfig({
 	site: "https://goodstate.dev",
+	env: {
+		schema: {
+			POSTHOG_KEY: envField.string({ context: "server", access: "public", optional: true }),
+		},
+	},
 	fonts: [
 		{
 			provider: fontProviders.fontsource(),

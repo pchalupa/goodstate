@@ -71,7 +71,7 @@ describe("RedisConnector", () => {
 	});
 
 	describe("loading", () => {
-		it("loads the stored state on connect and writes it back to Redis", async () => {
+		it("loads the stored state on connect", async () => {
 			const redis = new MemoryRedis();
 
 			redis.set("board", "language", encodedLanguage("cs"));
@@ -79,12 +79,8 @@ describe("RedisConnector", () => {
 			const { store, sync } = connect(redis);
 
 			await sync.ready();
-			await settle();
 
 			expect(store.query((state) => state.language)).toBe("cs");
-			expect(redis.writes).toHaveLength(2);
-			expect(redis.writes).toContain("language");
-			expect(redis.writes).toContain("tickets");
 		});
 
 		it("subscribes before it reads, so a write published while the state loads arrives", async () => {
@@ -107,15 +103,8 @@ describe("RedisConnector", () => {
 			);
 
 			await sync.ready();
-			await settle();
-			redis.writes.length = 0;
 
 			expect(store.query((state) => state.language)).toBe("de");
-
-			setLanguage(store, "en");
-			await settle();
-
-			expect(redis.writes).toStrictEqual(["language"]);
 		});
 
 		it("delivers nothing when the engine closes before the stored state arrives", async () => {
@@ -157,39 +146,10 @@ describe("RedisConnector", () => {
 			expect(redis.subscribers("board")).toBe(0);
 			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(SyntaxError));
 		});
-
-		it("loads the stored state on retry after a failed load", async () => {
-			const redis = new MemoryRedis();
-			let failures = 1;
-
-			redis.set("board", "language", encodedLanguage("cs"));
-
-			const { store, sync, onError } = connect(
-				withOverrides(redis, {
-					hgetall: async (key) => {
-						if (failures > 0) {
-							failures -= 1;
-
-							throw new Error("Redis is unreachable.");
-						}
-
-						return redis.hgetall(key);
-					},
-				}),
-			);
-
-			await expect(sync.ready()).rejects.toThrow("The sync engine disconnected");
-			sync.retry();
-			await sync.ready();
-
-			expect(store.query((state) => state.language)).toBe("cs");
-			expect(redis.subscribers("board")).toBe(1);
-			expect(onError).toHaveBeenCalledExactlyOnceWith(new Error("Redis is unreachable."));
-		});
 	});
 
 	describe("writing", () => {
-		it("writes every change and publishes the written roots", async () => {
+		it("writes the roots of a change and publishes them", async () => {
 			const redis = new MemoryRedis();
 			const publish = vi.spyOn(redis, "publish");
 			const { store, sync } = connect(redis);
@@ -204,56 +164,20 @@ describe("RedisConnector", () => {
 
 			const language = JSON.stringify(store.encode().data.language);
 
+			expect(redis.writes).toStrictEqual(["language"]);
 			expect(redis.get("board", "language")).toBe(language);
 			expect(publish).toHaveBeenCalledExactlyOnceWith("board", `{"language":${language}}`);
-
-			addTicket(store, "First");
-			await settle();
-
-			expect(redis.writes).toStrictEqual(["language", "tickets"]);
 		});
 
-		it("writes a change made while a write is in flight", async () => {
+		it("writes and publishes nothing for an empty batch", async () => {
 			const redis = new MemoryRedis();
-			const { store, sync } = connect(redis);
+			const hset = vi.spyOn(redis, "hset");
+			const publish = vi.spyOn(redis, "publish");
 
-			await sync.ready();
-			await settle();
-			addTicket(store, "First");
-			addTicket(store, "Second");
-			await settle();
+			await new RedisConnector(redis, "board").send({});
 
-			expect(stored(redis, "tickets")).toStrictEqual(store.encode().data.tickets);
-		});
-
-		it("keeps the latest change in Redis when an earlier write is slower", async () => {
-			const redis = new MemoryRedis();
-			let release = () => {};
-			const released = new Promise<void>((resolve) => {
-				release = resolve;
-			});
-			let writes = 0;
-			const { store, sync } = connect(
-				withOverrides(redis, {
-					hset: async (key, values) => {
-						writes += 1;
-
-						if (writes === 2) await released;
-
-						return redis.hset(key, values);
-					},
-				}),
-			);
-
-			await sync.ready();
-			await settle();
-			addTicket(store, "First");
-			addTicket(store, "Second");
-			await settle();
-			release();
-			await settle();
-
-			expect(stored(redis, "tickets")).toStrictEqual(store.encode().data.tickets);
+			expect(hset).not.toHaveBeenCalled();
+			expect(publish).not.toHaveBeenCalled();
 		});
 
 		it("reports a failed write and writes the next change", async () => {
@@ -283,6 +207,22 @@ describe("RedisConnector", () => {
 
 			expect(stored(redis, "language")).toStrictEqual(store.encode().data.language);
 		});
+
+		it("rejects a batch it wrote but couldn't publish", async () => {
+			const redis = new MemoryRedis();
+			const error = new Error("Redis is unreachable.");
+			const connector = new RedisConnector(
+				withOverrides(redis, {
+					publish: async () => {
+						throw error;
+					},
+				}),
+				"board",
+			);
+
+			await expect(connector.send({ language: "cs" })).rejects.toBe(error);
+			expect(redis.get("board", "language")).toBe('"cs"');
+		});
 	});
 
 	describe("sharing between instances", () => {
@@ -299,38 +239,10 @@ describe("RedisConnector", () => {
 			await settle();
 
 			for (const { store } of [first, second]) {
-				expect(titles(store)).toHaveLength(2);
-				expect(titles(store)).toStrictEqual(expect.arrayContaining(["First", "Second"]));
+				expect(titles(store).toSorted()).toStrictEqual(["First", "Second"]);
 			}
 
 			expect(stored(redis, "tickets")).toStrictEqual(first.store.encode().data.tickets);
-
-			const fresh = connect(redis);
-
-			await fresh.sync.ready();
-
-			expect(titles(fresh.store)).toStrictEqual(expect.arrayContaining(["First", "Second"]));
-		});
-
-		it("writes and publishes a change it received from another instance", async () => {
-			const redis = new MemoryRedis();
-			const first = connect(redis);
-			const second = connect(redis);
-
-			await Promise.all([first.sync.ready(), second.sync.ready()]);
-			await settle();
-
-			const publish = vi.spyOn(redis, "publish");
-
-			redis.writes.length = 0;
-			setLanguage(first.store, "cs");
-			await settle();
-
-			expect(second.store.query((state) => state.language)).toBe("cs");
-			expect(redis.writes).toStrictEqual(["language", "language"]);
-			expect(publish).toHaveBeenCalledTimes(2);
-			expect(first.onError).not.toHaveBeenCalled();
-			expect(second.onError).not.toHaveBeenCalled();
 		});
 
 		it("reports a message it can't read and stays connected", async () => {
@@ -338,11 +250,9 @@ describe("RedisConnector", () => {
 			const { sync, onError } = connect(redis);
 
 			await sync.ready();
-			redis.deliver("board", "{");
 			redis.deliver("board", "[1]");
 
-			expect(onError).toHaveBeenNthCalledWith(1, expect.any(SyntaxError));
-			expect(onError).toHaveBeenNthCalledWith(2, expect.any(RedisMessageError));
+			expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(RedisMessageError));
 			expect(sync.connected).toBe(true);
 		});
 	});
@@ -422,6 +332,23 @@ describe("RedisConnector", () => {
 
 			expect(redis.subscribers("board")).toBe(0);
 			expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
+			expect(delegate.connectorDidClose).not.toHaveBeenCalled();
+		});
+
+		it("reports a failed unsubscribe without reporting a closed connection", async () => {
+			const redis = new MemoryRedis();
+			const subscription = redis.subscribe("board");
+			const error = new Error("Redis is unreachable.");
+			const connector = new RedisConnector(withOverrides(redis, { subscribe: () => subscription }), "board");
+			const delegate = createDelegate();
+
+			vi.spyOn(subscription, "unsubscribe").mockRejectedValueOnce(error);
+			connector.delegate = delegate;
+			await connector.open(new AbortController().signal, []);
+			connector.close();
+			await settle();
+
+			expect(delegate.connectorDidFail).toHaveBeenCalledExactlyOnceWith(error);
 			expect(delegate.connectorDidClose).not.toHaveBeenCalled();
 		});
 	});

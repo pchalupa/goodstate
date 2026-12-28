@@ -1,6 +1,6 @@
 import UnderlyingEventSource from "react-native-sse";
 
-/** Carries an event stream message's `data`, as the WHATWG `MessageEvent` does. */
+/** Event that carries an event stream message's `data`, as the WHATWG `MessageEvent` does. */
 export class MessageEvent extends Event {
 	public readonly data: unknown;
 
@@ -10,7 +10,7 @@ export class MessageEvent extends Event {
 	}
 }
 
-/** WHATWG-shaped `EventSource` over `react-native-sse`, which closes on any error instead of retrying. */
+/** WHATWG-shaped `EventSource` that closes on any error instead of retrying, built on `react-native-sse`. */
 export class EventSource extends EventTarget {
 	public static readonly CONNECTING = 0;
 	public static readonly OPEN = 1;
@@ -24,24 +24,25 @@ export class EventSource extends EventTarget {
 	public onopen: ((event: Event) => void) | null = null;
 	public onmessage: ((event: Event) => void) | null = null;
 	public onerror: ((event: Event) => void) | null = null;
-	private readonly source: UnderlyingEventSource<string>;
-	private readonly forwardedTypes = new Set<string>(["open", "error"]);
-	private closed = false;
+
+	readonly #source: UnderlyingEventSource<string>;
+	readonly #forwardedTypes = new Set<string>(["open", "error"]);
+	#closed = false;
 
 	constructor(url: string | URL) {
 		super();
 		this.url = url.toString();
-		this.source = new UnderlyingEventSource<string>(this.url);
-		this.source.addEventListener("open", () => {
+		this.#source = new UnderlyingEventSource<string>(this.url);
+		this.#source.addEventListener("open", () => {
 			this.readyState = EventSource.OPEN;
-			this.emit(new Event("open"));
+			this.#emit(new Event("open"));
 		});
-		this.source.addEventListener("error", () => {
+		this.#source.addEventListener("error", () => {
 			this.readyState = EventSource.CLOSED;
-			this.source.close();
-			this.emit(new Event("error"));
+			this.#source.close();
+			this.#emit(new Event("error"));
 		});
-		this.forward("message");
+		this.#forward("message");
 	}
 
 	public override addEventListener(
@@ -49,27 +50,27 @@ export class EventSource extends EventTarget {
 		listener: EventListenerOrEventListenerObject | null,
 		options?: AddEventListenerOptions | boolean,
 	): void {
-		this.forward(type);
+		this.#forward(type);
 		super.addEventListener(type, listener, options);
 	}
 
 	public close(): void {
-		this.closed = true;
+		this.#closed = true;
 		this.readyState = EventSource.CLOSED;
-		this.source.close();
+		this.#source.close();
 	}
 
-	private forward(type: string): void {
-		if (this.forwardedTypes.has(type)) return;
+	#forward(type: string): void {
+		if (this.#forwardedTypes.has(type)) return;
 
-		this.forwardedTypes.add(type);
-		this.source.addEventListener(type, (event) => this.emit(new MessageEvent(type, { data: event.data })));
+		this.#forwardedTypes.add(type);
+		this.#source.addEventListener(type, (event) => this.#emit(new MessageEvent(type, { data: event.data })));
 	}
 
 	/** Dispatches `event` in its own task, as browsers do, so listeners added after one event still receive the next. */
-	private emit(event: Event): void {
+	#emit(event: Event): void {
 		setTimeout(() => {
-			if (this.closed) return;
+			if (this.#closed) return;
 
 			this.dispatchEvent(event);
 

@@ -26,7 +26,7 @@ describe("Store rows", () => {
 	const nouns = "table chair house bbq desk car pony cookie sandwich burger pizza mouse keyboard".split(" ");
 	const schema = new Schema({ rows: array(object({ id: number(), label: string() })), selected: number() });
 
-	/** A rendered store with `initial` rows, plus `count` new rows to write, generated the same way every time. */
+	/** Returns a store with `initial` rows, queried once, and `count` new rows to write, the same on every run. */
 	function setup(initial: number, count = 0) {
 		let nextId = 1;
 		let seed = 1;
@@ -195,7 +195,7 @@ describe("Store rows", () => {
 describe("Store tags", () => {
 	const schema = new Schema({ tags: array(string()) });
 
-	/** A rendered store with 1,000 tags. */
+	/** Returns a store with 1,000 tags, queried once. */
 	function setup() {
 		const store = new Store(schema);
 
@@ -239,7 +239,7 @@ describe("Store settings", () => {
 		}),
 	});
 
-	/** A rendered store with filled-in settings. */
+	/** Returns a store with filled-in settings, queried once. */
 	function setup() {
 		const store = new Store(schema);
 

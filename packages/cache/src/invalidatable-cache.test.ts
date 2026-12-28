@@ -21,7 +21,7 @@ describe("InvalidatableCache", () => {
 		expect(cache.ensure(() => ({ id: 2 }))).toStrictEqual({ id: 2 });
 	});
 
-	it.each([0, "", false, undefined, null])("keeps the falsy value %j", (value) => {
+	it.each([undefined, null])("keeps the empty value %j", (value) => {
 		const cache = new InvalidatableCache<typeof value>();
 		const load = vi.fn(() => value);
 

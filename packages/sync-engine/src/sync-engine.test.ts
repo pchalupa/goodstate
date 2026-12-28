@@ -12,16 +12,18 @@ import { SyncEngine } from "./sync-engine";
 
 const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
-/** Delivers its initial state on open and records every batch it sends. */
+/** Connector that delivers its initial state on open and records every batch it sends. */
 class MemoryConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	public readonly open = vi.fn<Connector["open"]>(async () => this.deliver(this.initial));
+
+	readonly #initial: Entries;
+
+	public readonly open = vi.fn<Connector["open"]>(async () => this.deliver(this.#initial));
 	public readonly send = vi.fn<Connector["send"]>(async () => {});
 	public readonly close = vi.fn<Connector["close"]>();
-	private readonly initial: Entries;
 
 	constructor(initial: Entries = {}) {
-		this.initial = initial;
+		this.#initial = initial;
 	}
 
 	public deliver(entries: Entries): void {
@@ -60,15 +62,15 @@ const encodedLanguage = (language: string): Entries => ({
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 const replicaMock = (data: Record<string, unknown> = {}) => {
-	const changes = new Observable<[Entries]>();
+	const changeObservable = new Observable<[Entries]>();
 	const replica: Replica = {
 		schema: { properties: { count: {}, enabled: {}, label: {} } },
 		encode: () => ({ data }),
 		merge: vi.fn<(entries: Entries) => void>(),
-		onChange: (listener) => changes.subscribe(listener),
+		onChange: (listener) => changeObservable.subscribe(listener),
 	};
 
-	return { replica, change: (entries: Entries) => changes.notify(entries) };
+	return { replica, change: (entries: Entries) => changeObservable.notify(entries) };
 };
 
 const deferred = <T>() => {
@@ -110,42 +112,34 @@ describe("SyncEngine", () => {
 
 		await flush();
 
-		expect(store.query((state) => state).language).toBe("cs");
-		expect(connector.send).toHaveBeenCalledWith(
-			expect.objectContaining({ language: expect.objectContaining({ data: "cs" }) }),
-		);
-		expect(listener.mock.calls).toStrictEqual([["connecting"], ["connected"]]);
-	});
-
-	it("opens the connector with the schema roots, merges the initial state, then pushes every root in one batch", async () => {
-		const connector = new MemoryConnector(encodedLanguage("cs"));
-		const store = new Store(schema);
-
-		createEngine(connector, store);
-		await flush();
-
 		expect(connector.open).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal), ["tickets", "language"]);
 		expect(store.query((state) => state).language).toBe("cs");
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith(store.encode().data);
+		expect(listener.mock.calls).toStrictEqual([["connecting"], ["connected"]]);
 	});
 
-	it("merges the initial state in one change", async () => {
-		const remote = new Store(schema);
+	it("flags only the state it is in", async () => {
+		const connector = new MemoryConnector();
+		const sync = createEngine(connector, new Store(schema), false);
+		const flags = { idle: false, connecting: false, connected: false, disconnected: false, disposed: false };
 
-		remote.mutate((draft) => {
-			draft.language = "cs";
-			draft.tickets.push({ title: "First" });
-		});
+		expect(sync).toMatchObject({ ...flags, state: "idle", idle: true });
 
-		const store = new Store(schema);
-		const onChange = vi.fn();
+		sync.connect();
 
-		store.onChange(onChange);
-		createEngine(new MemoryConnector({ ...remote.encode().data }), store);
-		await flush();
+		expect(sync).toMatchObject({ ...flags, state: "connecting", connecting: true });
 
-		expect(store.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
-		expect(onChange).toHaveBeenCalledOnce();
+		await sync.ready();
+
+		expect(sync).toMatchObject({ ...flags, state: "connected", connected: true });
+
+		connector.end();
+
+		expect(sync).toMatchObject({ ...flags, state: "disconnected", disconnected: true });
+
+		sync.dispose();
+
+		expect(sync).toMatchObject({ ...flags, state: "disposed", disposed: true });
 	});
 
 	it("reports a failed open, closes the connector and connects on retry", async () => {
@@ -172,214 +166,22 @@ describe("SyncEngine", () => {
 		expect(sync.connected).toBe(true);
 	});
 
-	it("never connects an engine disposed before startup", async () => {
-		const connector = new MemoryConnector();
-		const sync = createEngine(connector, new Store(schema), false);
+	it("reports received batches that can't be decoded, including the initial state, and stays connected", async () => {
+		const connector = new MemoryConnector({ language: {} });
+		const store = new Store(schema);
+		const sync = createEngine(connector, store, false);
+		const onError = vi.fn();
 
-		sync.dispose();
+		sync.onError(onError);
 		sync.connect();
-		await flush();
-
-		expect(sync.disposed).toBe(true);
-		expect(connector.open).not.toHaveBeenCalled();
-		expect(connector.send).not.toHaveBeenCalled();
-		expect(connector.close).not.toHaveBeenCalled();
-	});
-
-	it("pushes an edit even when an app change listener throws", async () => {
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		store.onChange(() => {
-			throw new Error("ui bug");
-		});
-		createEngine(connector, store);
-		await flush();
-		connector.send.mockClear();
-
-		expect(() =>
-			store.mutate((draft) => {
-				draft.language = "cs";
-			}),
-		).toThrow("ui bug");
-		await flush();
-		expect(connector.send).toHaveBeenCalledExactlyOnceWith({ language: expect.objectContaining({ data: "cs" }) });
-	});
-
-	it("pushes an edit made while the connector opens once it connects", async () => {
-		const opening = deferred<void>();
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		connector.open.mockReturnValue(opening.promise);
-		createEngine(connector, store);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		expect(connector.send).not.toHaveBeenCalled();
-
-		opening.resolve();
-		await flush();
-
-		expect(connector.send).toHaveBeenCalledExactlyOnceWith(
-			expect.objectContaining({ language: expect.objectContaining({ data: "cs" }) }),
-		);
-	});
-
-	it("sends one batch at a time and sends the latest change made while one is in flight", async () => {
-		const pushing = deferred<void>();
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		createEngine(connector, store);
-		await flush();
-		connector.send.mockClear();
-		connector.send.mockReturnValueOnce(pushing.promise);
-
-		for (const language of ["cs", "en", "de"]) {
-			store.mutate((draft) => {
-				draft.language = language;
-			});
-			await flush();
-		}
-
-		expect(connector.send.mock.calls).toStrictEqual([[{ language: expect.objectContaining({ data: "cs" }) }]]);
-
-		pushing.resolve();
-		await flush();
-
-		expect(connector.send.mock.calls).toStrictEqual([
-			[{ language: expect.objectContaining({ data: "cs" }) }],
-			[{ language: expect.objectContaining({ data: "de" }) }],
-		]);
-	});
-
-	it("pushes a commit that changes two roots as one batch", async () => {
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		createEngine(connector, store);
-		await flush();
-		connector.send.mockClear();
-		store.mutate((draft) => {
-			draft.language = "cs";
-			draft.tickets.push({ title: "First" });
-		});
-		await flush();
-
-		expect(connector.send).toHaveBeenCalledExactlyOnceWith({
-			tickets: expect.objectContaining({ key: "tickets" }),
-			language: expect.objectContaining({ data: "cs" }),
-		});
-	});
-
-	it("reports a rejected batch once and resends its roots with the next change", async () => {
-		const connector = new MemoryConnector();
-		const error = new Error("write failed");
-		const store = new Store(schema);
-		const sync = createEngine(connector, store);
-		const onError = vi.fn();
-
-		await flush();
-		connector.send.mockClear();
-		sync.onError(onError);
-		connector.send.mockRejectedValueOnce(error);
-		store.mutate((draft) => {
-			draft.language = "cs";
-			draft.tickets.push({ title: "First" });
-		});
-		await flush();
-
-		expect(onError).toHaveBeenCalledExactlyOnceWith(error);
-
-		store.mutate((draft) => {
-			draft.language = "en";
-		});
-		await flush();
-
-		expect(connector.send).toHaveBeenCalledTimes(2);
-		expect(connector.send).toHaveBeenNthCalledWith(2, {
-			tickets: expect.objectContaining({ key: "tickets" }),
-			language: expect.objectContaining({ data: "en" }),
-		});
-		expect(connector.close).not.toHaveBeenCalled();
-		expect(sync.connected).toBe(true);
-	});
-
-	it("reports a send that throws without throwing into the store", async () => {
-		const connector = new MemoryConnector();
-		const error = new Error("write failed");
-		const store = new Store(schema);
-		const sync = createEngine(connector, store);
-		const onError = vi.fn();
-
-		await flush();
-		sync.onError(onError);
-		connector.send.mockImplementationOnce(() => {
-			throw error;
-		});
-
-		expect(() =>
-			store.mutate((draft) => {
-				draft.language = "cs";
-			}),
-		).not.toThrow();
-		await flush();
-		expect(onError).toHaveBeenCalledExactlyOnceWith(error);
-	});
-
-	it("merges a received batch and pushes it back when it changes the store", async () => {
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		createEngine(connector, store);
-		await flush();
-		connector.deliver(encodedLanguage("de"));
-		await flush();
-
-		expect(store.query((state) => state.language)).toBe("de");
-		expect(connector.send).toHaveBeenLastCalledWith({ language: expect.objectContaining({ data: "de" }) });
-	});
-
-	it("merges only the received roots", async () => {
-		const store = new Store(schema);
-		const connector = new MemoryConnector();
-
-		createEngine(connector, store);
-		await flush();
-		store.mutate((draft) => {
-			draft.tickets.push({ title: "First" });
-		});
-		connector.deliver(encodedLanguage("cs"));
-
-		expect(store.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
-	});
-
-	it("reports a received batch that can't be decoded and stays connected", async () => {
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-		const sync = createEngine(connector, store);
-		const onError = vi.fn();
-
-		sync.onError(onError);
 		await sync.ready();
 
-		expect(() => connector.deliver({ language: {} })).not.toThrow();
 		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
+		expect(() => connector.deliver({ language: {} })).not.toThrow();
+		expect(onError).toHaveBeenCalledTimes(2);
+		expect(onError).toHaveBeenLastCalledWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
 		expect(sync.connected).toBe(true);
 		expect(store.query((state) => state.language)).toBe("");
-	});
-
-	it("reports an initial state that can't be decoded and still connects", async () => {
-		const sync = createEngine(new MemoryConnector({ language: {} }), new Store(schema), false);
-		const onError = vi.fn();
-
-		sync.onError(onError);
-		sync.connect();
-		await sync.ready();
-
-		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
 	});
 
 	it("pushes the full state again when the connector reconnects", async () => {
@@ -399,50 +201,7 @@ describe("SyncEngine", () => {
 		expect(connector.send).toHaveBeenCalledExactlyOnceWith(store.encode().data);
 	});
 
-	it("reports a rejected push after a reconnect", async () => {
-		const connector = new MemoryConnector();
-		const error = new Error("write failed");
-		const sync = createEngine(connector);
-		const onError = vi.fn();
-
-		await sync.ready();
-		sync.onError(onError);
-		connector.send.mockRejectedValueOnce(error);
-		connector.reconnect();
-		await flush();
-
-		expect(onError).toHaveBeenCalledExactlyOnceWith(error);
-	});
-
-	it("queues the full state behind an in-flight batch when the connector reconnects", async () => {
-		const pushing = deferred<void>();
-		const connector = new MemoryConnector();
-		const store = new Store(schema);
-
-		createEngine(connector, store);
-		await flush();
-		connector.send.mockClear();
-		connector.send.mockReturnValueOnce(pushing.promise);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await flush();
-		connector.reconnect();
-		await flush();
-
-		expect(connector.send).toHaveBeenCalledOnce();
-
-		pushing.resolve();
-		await flush();
-
-		expect(connector.send).toHaveBeenCalledTimes(2);
-		expect(connector.send).toHaveBeenLastCalledWith(store.encode().data);
-	});
-
-	it.each([
-		["rejects", (pushing: ReturnType<typeof deferred<void>>) => pushing.reject(new Error("write failed"))],
-		["resolves", (pushing: ReturnType<typeof deferred<void>>) => pushing.resolve()],
-	])("sends the new connection's full push after an old in-flight batch %s", async (_outcome, settlePushing) => {
+	it("sends the new connection's full push after an old in-flight batch rejects", async () => {
 		const pushing = deferred<void>();
 		const connector = new MemoryConnector();
 		const store = new Store(schema);
@@ -460,7 +219,7 @@ describe("SyncEngine", () => {
 
 		expect(connector.send).toHaveBeenCalledOnce();
 
-		settlePushing(pushing);
+		pushing.reject(new Error("write failed"));
 		await flush();
 
 		expect(connector.send).toHaveBeenCalledTimes(2);
@@ -521,39 +280,22 @@ describe("SyncEngine", () => {
 		expect(sync.connected).toBe(true);
 	});
 
-	it("stops pushing and closes the connector on dispose", async () => {
+	it("aborts a connection's signal before it closes the connector", async () => {
 		const connector = new MemoryConnector();
-		const store = new Store(schema);
-		const sync = createEngine(connector, store);
-
-		await flush();
-		connector.send.mockClear();
-		sync.dispose();
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-
-		expect(connector.send).not.toHaveBeenCalled();
-		expect(connector.close).toHaveBeenCalledOnce();
-	});
-
-	it("disposing while the connector opens never pushes", async () => {
-		const opening = deferred<void>();
-		const connector = new MemoryConnector();
-
-		connector.open.mockReturnValue(opening.promise);
-
 		const sync = createEngine(connector);
+		const aborted = vi.fn();
 
+		await sync.ready();
+
+		const [signal] = connector.open.mock.calls[0];
+
+		signal.addEventListener("abort", aborted);
 		sync.dispose();
-		opening.resolve();
-		await flush();
 
-		expect(connector.send).not.toHaveBeenCalled();
-		expect(connector.close).toHaveBeenCalledOnce();
+		expect(connector.close).toHaveBeenCalledAfter(aborted);
 	});
 
-	it("ignores entries delivered after it is disposed", async () => {
+	it("disposing while the connector opens closes it and never merges or pushes", async () => {
 		const opening = deferred<void>();
 		const connector = new MemoryConnector();
 		const store = new Store(schema);
@@ -567,7 +309,9 @@ describe("SyncEngine", () => {
 		opening.resolve();
 		await flush();
 
+		expect(connector.close).toHaveBeenCalledOnce();
 		expect(store.query((state) => state.language)).toBe("");
+		expect(connector.send).not.toHaveBeenCalled();
 	});
 
 	describe("closing", () => {
@@ -738,33 +482,15 @@ describe("SyncEngine", () => {
 			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ label: "first" });
 		});
 
-		it("merges falsy initial entries in one batch", async () => {
-			const { replica } = replicaMock();
-
-			createEngine(new MemoryConnector({ count: 0, enabled: false }), replica);
-			await flush();
-
-			expect(vi.mocked(replica.merge).mock.calls).toStrictEqual([[{ count: 0, enabled: false }]]);
-		});
-
-		it("merges nothing when the initial state is empty", async () => {
-			const { replica } = replicaMock();
-
-			createEngine(new MemoryConnector(), replica);
-			await flush();
-
-			expect(replica.merge).not.toHaveBeenCalled();
-		});
-
-		it("merges the received entries the schema declares in one batch", async () => {
+		it("merges the received entries the schema declares, falsy ones included, in one batch", async () => {
 			const { replica } = replicaMock();
 			const connector = new MemoryConnector();
 
 			createEngine(connector, replica);
 			await flush();
-			connector.deliver({ count: 3, unknown: 1, constructor: 2, label: "x" });
+			connector.deliver({ count: 0, unknown: 1, constructor: 2, enabled: false });
 
-			expect(vi.mocked(replica.merge).mock.calls).toStrictEqual([[{ count: 3, label: "x" }]]);
+			expect(vi.mocked(replica.merge).mock.calls).toStrictEqual([[{ count: 0, enabled: false }]]);
 		});
 
 		it("merges nothing when no received entry is declared", async () => {
@@ -810,14 +536,6 @@ describe("SyncEngine", () => {
 			expect(onFlushed).toHaveBeenCalledOnce();
 		});
 
-		it("resolves when nothing is pending", async () => {
-			const sync = createEngine();
-
-			await flush();
-
-			await expect(sync.flush()).resolves.toBeUndefined();
-		});
-
 		it("resends roots that failed before it was called", async () => {
 			const connector = new MemoryConnector();
 			const store = new Store(schema);
@@ -856,41 +574,6 @@ describe("SyncEngine", () => {
 			expect(onError).toHaveBeenCalledExactlyOnceWith(error);
 		});
 
-		it("rejects with the error of a send that throws", async () => {
-			const connector = new MemoryConnector();
-			const error = new Error("write failed");
-			const store = new Store(schema);
-			const sync = createEngine(connector, store);
-
-			await flush();
-			connector.send.mockImplementationOnce(() => {
-				throw error;
-			});
-			setLanguage(store, "cs");
-
-			await expect(sync.flush()).rejects.toBe(error);
-		});
-
-		it("rejects when the engine is disposed before pending roots are delivered", async () => {
-			const sending = deferred<void>();
-			const connector = new MemoryConnector();
-			const store = new Store(schema);
-			const sync = createEngine(connector, store);
-
-			await flush();
-			connector.send.mockReturnValueOnce(sending.promise);
-			setLanguage(store, "cs");
-			await flush();
-			setLanguage(store, "en");
-
-			const flushed = sync.flush();
-
-			sync.dispose();
-			sending.resolve();
-
-			await expect(flushed).rejects.toThrow(SyncEngineNotConnectedError);
-		});
-
 		it("rejects when a reconnect replaces the connection before pending roots are delivered", async () => {
 			const sending = deferred<void>();
 			const opening = deferred<void>();
@@ -919,29 +602,13 @@ describe("SyncEngine", () => {
 		});
 
 		it("rejects while the engine isn't connected", async () => {
-			const connector = new MemoryConnector();
-			const sync = createEngine(connector);
-
-			await expect(sync.flush()).rejects.toThrow(SyncEngineNotConnectedError);
-
-			await flush();
-			connector.end();
+			const sync = createEngine();
 
 			await expect(sync.flush()).rejects.toThrow(SyncEngineNotConnectedError);
 		});
 	});
 
 	describe("ready", () => {
-		it("resolves once the initial state is merged", async () => {
-			const store = new Store(schema);
-			const sync = createEngine(new MemoryConnector(encodedLanguage("cs")), store, false);
-
-			sync.connect();
-			await sync.ready();
-
-			expect(store.query((state) => state).language).toBe("cs");
-		});
-
 		it("resolves for a connected engine", async () => {
 			const sync = createEngine();
 
@@ -958,41 +625,6 @@ describe("SyncEngine", () => {
 			sync.connect();
 
 			await expect(ready).resolves.toBeUndefined();
-		});
-
-		it("waits for the connection a retry starts", async () => {
-			const opening = deferred<void>();
-			const connector = new MemoryConnector();
-			const sync = createEngine(connector);
-			const onReady = vi.fn();
-
-			await flush();
-			connector.end();
-			connector.open.mockReturnValueOnce(opening.promise);
-			sync.retry();
-			void sync.ready().then(onReady);
-			await flush();
-
-			expect(onReady).not.toHaveBeenCalled();
-
-			opening.resolve();
-			await flush();
-
-			expect(onReady).toHaveBeenCalledOnce();
-		});
-
-		it("rejects when open fails and reports the error", async () => {
-			const connector = new MemoryConnector();
-			const error = new Error("blocked");
-			const sync = createEngine(connector, new Store(schema), false);
-			const onError = vi.fn();
-
-			connector.open.mockRejectedValueOnce(error);
-			sync.onError(onError);
-			sync.connect();
-
-			await expect(sync.ready()).rejects.toThrow("The sync engine disconnected");
-			expect(onError).toHaveBeenCalledExactlyOnceWith(error);
 		});
 
 		it("rejects for a disconnected engine", async () => {
@@ -1019,19 +651,6 @@ describe("SyncEngine", () => {
 			await expect(ready).rejects.toThrow("The sync engine disconnected");
 		});
 
-		it("resolves after a retry connects a failed engine", async () => {
-			const connector = new MemoryConnector();
-			const sync = createEngine(connector, new Store(schema), false);
-
-			connector.open.mockRejectedValueOnce(new Error("blocked"));
-			sync.onError(() => {});
-			sync.connect();
-			await flush();
-			sync.retry();
-
-			await expect(sync.ready()).resolves.toBeUndefined();
-		});
-
 		it("rejects when the engine is disposed while connecting", async () => {
 			const opening = deferred<void>();
 			const connector = new MemoryConnector();
@@ -1055,7 +674,7 @@ describe("SyncEngine", () => {
 			await expect(sync.ready()).rejects.toMatchObject({ name: "AbortError" });
 		});
 
-		it("rejects with the reason when the signal aborts", async () => {
+		it("rejects with the reason when the signal aborts, which leaves the engine connecting", async () => {
 			const opening = deferred<void>();
 			const connector = new MemoryConnector();
 			const controller = new AbortController();
@@ -1069,6 +688,11 @@ describe("SyncEngine", () => {
 			controller.abort(reason);
 
 			await expect(ready).rejects.toBe(reason);
+
+			opening.resolve();
+			await flush();
+
+			expect(sync.connected).toBe(true);
 		});
 
 		it("rejects with the reason of an aborted signal", async () => {

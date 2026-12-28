@@ -1,5 +1,35 @@
 # @goodstate/entities
 
+## 14.0.0
+
+### Major Changes
+
+- 609b395: Private class members are now JavaScript `#private` fields, so internal state is no longer reachable through bracket access such as `store["root"]`, and it no longer shows up in `Object.keys` or spreads of class instances.
+
+  If you wrap Goodstate instances in a Proxy-based reactivity library such as Vue's `reactive` or MobX's `observable`, their methods now throw a `TypeError`. Opt them out of proxying instead, for example with Vue's `markRaw(store)`.
+
+### Patch Changes
+
+- a58ae84: `RGA.decode` now throws `EncodedEntityMalformedError` when two items in the list share a key but not a kind. Before, it threw a `TypeError` or kept whichever item came first. `RGA.merge` no longer throws when the other list has an item of another kind under one of this list's keys. It keeps this list's item, as `GMap.merge` does with fields.
+- a58ae84: Rewrite the doc comments of every public export, so editor hovers explain what it does, which errors it throws and its defaults, and show an example that starts with its import.
+- Updated dependencies [609b395]
+- Updated dependencies [a58ae84]
+  - @goodstate/cache@14.0.0
+  - @goodstate/observable@14.0.0
+  - @goodstate/time@14.0.0
+  - @goodstate/guards@14.0.0
+  - @goodstate/id@14.0.0
+
+## 13.2.0
+
+### Patch Changes
+
+- @goodstate/cache@13.2.0
+  - @goodstate/guards@13.2.0
+  - @goodstate/id@13.2.0
+  - @goodstate/observable@13.2.0
+  - @goodstate/time@13.2.0
+
 ## 13.1.0
 
 ### Patch Changes

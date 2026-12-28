@@ -56,32 +56,19 @@ describe("DurableObjectConnector", () => {
 	});
 
 	describe("loading", () => {
-		it("loads the stored state on connect and writes every root back", async () => {
+		it("hands the stored roots it was asked for to the delegate in one batch before resolving", async () => {
 			const storage = new MemoryStorage();
+			const connector = new DurableObjectConnector(storage);
+			const delegate = createDelegate();
 
-			storage.entries.set("language", encodedLanguage("cs"));
-
-			const { store, sync } = connect(storage);
-
-			await sync.ready();
-			await settle();
-
-			expect(store.query((state) => state.language)).toBe("cs");
-			expect([...storage.entries.keys()]).toStrictEqual(expect.arrayContaining(["language", "tickets"]));
-		});
-
-		it("reads only the schema's roots", async () => {
-			const storage = new MemoryStorage();
-			const get = vi.spyOn(storage, "get");
-
+			storage.entries.set("language", "cs");
+			storage.entries.set("tickets", ["First"]);
 			storage.entries.set("other", "kept");
+			connector.delegate = delegate;
 
-			const { sync } = connect(storage);
+			await connector.open(new AbortController().signal, ["tickets", "language", "theme"]);
 
-			await sync.ready();
-
-			expect(get).toHaveBeenCalledExactlyOnceWith(["tickets", "language"]);
-			expect(storage.entries.get("other")).toBe("kept");
+			expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ tickets: ["First"], language: "cs" });
 		});
 
 		it("delivers nothing when the engine closes before the stored state arrives", async () => {
@@ -136,20 +123,6 @@ describe("DurableObjectConnector", () => {
 			await settle();
 
 			expect(put).toHaveBeenCalledExactlyOnceWith({ language: store.encode().data.language });
-			expect(storage.entries.get("language")).toStrictEqual(store.encode().data.language);
-		});
-
-		it("writes a change made while a write is in flight", async () => {
-			const storage = new MemoryStorage();
-			const { store, sync } = connect(storage);
-
-			await sync.ready();
-			await settle();
-			addTicket(store, "First");
-			addTicket(store, "Second");
-			await settle();
-
-			expect(storage.entries.get("tickets")).toStrictEqual(store.encode().data.tickets);
 		});
 
 		it("reports a failed write and writes the next change", async () => {

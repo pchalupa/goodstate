@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Tree } from ".";
+import type { Inspectable } from "../inspectable";
 
 describe("Tree", () => {
 	const schema = new Schema({
@@ -32,7 +33,6 @@ describe("Tree", () => {
 		expect(screen.getByRole("treeitem", { name: /^language/ }).textContent).toContain('"cs"');
 		expect(screen.getByRole("treeitem", { name: /^tickets/ }).getAttribute("aria-expanded")).toBe("true");
 		expect(screen.getByRole("treeitem", { name: /^0/ }).getAttribute("aria-expanded")).toBe("true");
-		expect(screen.getByRole("treeitem", { name: /^title/ }).textContent).toContain('"A"');
 	});
 
 	it("collapses branches initially and toggles them on click", () => {
@@ -65,6 +65,7 @@ describe("Tree", () => {
 		const tickets = screen.getByRole("treeitem", { name: /^tickets/ });
 
 		expect(tickets.textContent).toContain("[0]");
+		expect(tickets.textContent).not.toContain("▸");
 
 		fireEvent.click(tickets);
 
@@ -78,6 +79,15 @@ describe("Tree", () => {
 		});
 
 		expect(tickets.getAttribute("aria-expanded")).toBe("false");
+		expect(tickets.textContent).toContain("▸");
+	});
+
+	it("renders no rows for a state that isn't an object", () => {
+		const store: Inspectable = { query: (selector) => selector(null), onChange: () => () => undefined };
+
+		render(<Tree store={store} />);
+
+		expect(screen.queryAllByRole("treeitem")).toStrictEqual([]);
 	});
 
 	it("shows the new store and keeps expansion when the store prop changes", () => {

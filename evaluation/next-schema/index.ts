@@ -1,6 +1,6 @@
 import { array, enumeration, type Infer, number, object, Schema, string } from "@goodstate/schema";
 
-/** A ticket status of the next schema. */
+/** A ticket status of the next schema, which adds `review`. */
 export type Status = Infer<typeof status>;
 
 /** A ticket priority of the next schema. */
@@ -21,7 +21,7 @@ export type Link = Infer<typeof link>;
 /** A board of the next schema. */
 export type Board = Infer<typeof board>;
 
-/** The ticket statuses of the next schema. */
+/** The ticket statuses of the next schema, which adds `review`. */
 export const status = enumeration("backlog", "todo", "in-progress", "review", "done");
 
 /** The ticket priorities of the next schema. */
@@ -87,7 +87,7 @@ const board = object({
 	.entitle("board")
 	.describe("A board and the tickets on it.");
 
-/** The next schema: the example schema plus a ticket `estimate`, built into the `next` bundle. */
+/** The next schema: the example schema plus a `review` status and a ticket `estimate`, built into `.builds/next`. */
 export const schema = new Schema({
 	users: array(user).describe("List of users"),
 	boards: array(board).describe("List of boards"),

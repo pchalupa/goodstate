@@ -1,4 +1,16 @@
-/** Base class of `@goodstate/indexdb-connector` errors */
+/**
+ * Base class of `@goodstate/indexdb-connector` errors.
+ *
+ * @example
+ * import { IndexDbConnectorError } from "@goodstate/indexdb-connector/errors/index-db-connector-error";
+ *
+ * try {
+ * 	await persistence.flush();
+ * } catch (error) {
+ * 	if (IndexDbConnectorError.is(error)) console.warn(error.message);
+ * 	else throw error;
+ * }
+ */
 export class IndexDbConnectorError extends Error {
 	public override readonly name: string = "IndexDbConnectorError";
 

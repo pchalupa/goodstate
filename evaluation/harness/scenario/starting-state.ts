@@ -24,7 +24,7 @@ const ticketSource = `(() => {
 	});
 })()`;
 
-/** Reads the starting state's ticket on a page, or null when it is absent. */
+/** Reads the starting state's ticket on a page, or `null` when it is absent. */
 export function readTicketOnPage(page: Page): Promise<TicketView | null> {
 	return page.evaluate<TicketView | null>(ticketSource);
 }
@@ -34,9 +34,11 @@ export function ticketCard(page: Page): Locator {
 	return page.getByRole("link", { name: new RegExp(`^${ticketTitle}`) });
 }
 
-/** A rendered card of the starting state's ticket: the column it sits in and the priority its icon names. */
+/** A rendered card of the starting state's ticket. */
 export interface CardView {
+	/** Column the card sits in, or `null` outside any. */
 	column: string | null;
+	/** Priority the card's icon names, or `null` without one. */
 	priority: string | null;
 }
 
@@ -69,7 +71,7 @@ export function cardPriorities(cards: ReadonlyArray<Pick<CardView, "priority">>)
 	return cards.map(({ priority }) => priority);
 }
 
-/** Creates the board `Evaluation` with the ticket in Backlog with Medium priority on A, and waits until the server holds it. */
+/** Creates board `Evaluation` with the ticket on `device` and waits for the server to hold it in Backlog at Medium. */
 export async function createStartingState(device: Device, remote: Remote): Promise<void> {
 	const { page } = device;
 	const dialog = page.getByRole("dialog");
@@ -111,7 +113,7 @@ export async function dragTicketTo(page: Page, column: string): Promise<void> {
 	await page.mouse.up();
 }
 
-/** Resolves once IndexedDB holds the starting state's ticket with status `status` in its stored encoding (`data.status.data`). */
+/** Resolves once the page's IndexedDB stores the starting state's ticket with `status`. */
 export async function waitForStored(page: Page, status: string): Promise<void> {
 	await expect
 		.poll(() =>
@@ -172,7 +174,7 @@ export async function waitForStored(page: Page, status: string): Promise<void> {
 		.toBe(true);
 }
 
-/** Resolves once the service worker has installed and controls the page, reloading once if it only claimed later pages. */
+/** Resolves once the service worker is active and controls the page, reloading the page once if it doesn't yet. */
 export async function waitForServiceWorkerControl(page: Page): Promise<void> {
 	await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
 
@@ -182,7 +184,7 @@ export async function waitForServiceWorkerControl(page: Page): Promise<void> {
 	}
 }
 
-/** Navigates to `url` and returns whether the service worker served the navigation, false when it failed. */
+/** Navigates to `url` and returns whether the service worker served the navigation, `false` when it failed. */
 export async function openFromServiceWorker(page: Page, url: string): Promise<boolean> {
 	let served = false;
 

@@ -5,6 +5,7 @@ export default defineConfig({
 		projects: ["packages/*", "examples/*"],
 		coverage: {
 			exclude: ["**/coverage", "**/dist", "**/*.config.*", "**/*.gen.*"],
+			thresholds: { lines: 70 },
 		},
 	},
 	cacheDir: "./node_modules/.cache/vitest",

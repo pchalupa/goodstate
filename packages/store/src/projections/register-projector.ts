@@ -5,12 +5,12 @@ import { isObject } from "@goodstate/guards/is-object";
 import type { ProjectionCache } from "./projection-cache";
 import type { Projector } from "./projector";
 
-/** Projects primitive schemas from `LWWRegister` entities */
+/** Projector of a scalar shape, which reads the value of an `LWWRegister` entity. */
 export class RegisterProjector implements Projector {
-	private cache: ProjectionCache;
+	#cache: ProjectionCache;
 
 	constructor(cache: ProjectionCache) {
-		this.cache = cache;
+		this.#cache = cache;
 	}
 
 	public read(entity: Entity): unknown {
@@ -18,7 +18,7 @@ export class RegisterProjector implements Projector {
 	}
 
 	public identify(value: object): Entity | undefined {
-		return this.cache.identify(value);
+		return this.#cache.identify(value);
 	}
 
 	public track(entity: Entity): unknown {

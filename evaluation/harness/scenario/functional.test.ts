@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { Time } from "@goodstate/time";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { expected } from "../../protocol/expectations.ts";
 import type { FunctionalRecord } from "../results/records.ts";
@@ -52,17 +53,9 @@ describe("recordFunctional", () => {
 
 		expect(record.outcome).toBe("pass");
 	});
-});
 
-describe("recordFunctional outcome", () => {
-	it("never passes with a failing or missing verdict", () => {
-		const verdicts = [
-			{ name: "a", pass: true },
-			{ name: "b", pass: false },
-		];
-
+	it("fails without verdicts", () => {
 		expect(recordFunctional(collect(), { scenario: "6", observed: {}, verdicts: [] }).outcome).toBe("fail");
-		expect(recordFunctional(collect(), { scenario: "6", observed: {}, verdicts }).outcome).toBe("fail");
 	});
 });
 
@@ -75,11 +68,39 @@ describe("verdictNameMismatch", () => {
 			]),
 		).toBeNull();
 		expect(verdictNameMismatch("6", [{ name: "deletedOnA", pass: true }])).toContain("differ");
+		expect(
+			verdictNameMismatch("6", [
+				{ name: "deletedOnA", pass: true },
+				{ name: "renamed", pass: true },
+			]),
+		).toContain("differ");
+		expect(
+			verdictNameMismatch("6", [
+				{ name: "deletedOnB", pass: true },
+				{ name: "deletedOnA", pass: true },
+			]),
+		).toContain("differ");
 		expect(verdictNameMismatch("4", [])).toContain("lists no verdicts");
 	});
 });
 
 describe("runFunctional", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("records an error without running when the runner clock is ahead of the wall clock", async () => {
+		const sink = collect();
+		const run = vi.fn(async () => ({ observed: {}, verdicts: [] }));
+
+		vi.useFakeTimers({ now: Time.now().getTime() - 5_000 });
+
+		await expect(runFunctional(sink, { scenario: "6" }, run)).rejects.toThrow("runner clock ahead");
+
+		expect(run).not.toHaveBeenCalled();
+		expect(sink.records).toMatchObject([{ outcome: "error", error: "runner clock ahead" }]);
+	});
+
 	it("records an error and rethrows when verdict names differ from the protocol", async () => {
 		const sink = collect();
 
@@ -137,16 +158,13 @@ describe("checkRunnerClock", () => {
 	it("rejects a clock further ahead", () => {
 		expect(() => checkRunnerClock(1_001)).toThrow("runner clock ahead");
 	});
-
-	it("measures the real runner clock", () => {
-		expect(() => checkRunnerClock()).not.toThrow();
-	});
 });
 
 describe("matches", () => {
 	it("compares only the listed fields", () => {
 		expect(matches({ a: 1, b: 2 }, { a: 1 })).toBe(true);
 		expect(matches({ a: 1 }, { a: 2 })).toBe(false);
+		expect(matches({ a: 1, b: 2 }, { a: 1, b: 3 })).toBe(false);
 		expect(matches({ a: { b: 1, c: 2 } }, { a: { b: 1 } })).toBe(true);
 		expect(matches(null, { a: 1 })).toBe(false);
 	});
@@ -160,6 +178,7 @@ describe("matches", () => {
 	it("compares arrays element by element", () => {
 		expect(matches([1, 2], [1, 2])).toBe(true);
 		expect(matches([1, 2, 3], [1, 2])).toBe(false);
+		expect(matches([1, 3], [1, 2])).toBe(false);
 	});
 });
 

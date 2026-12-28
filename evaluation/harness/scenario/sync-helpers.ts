@@ -33,7 +33,7 @@ export function readTickets(page: Page): Promise<TicketRow[]> {
 	return page.evaluate<TicketRow[]>(ticketsSource);
 }
 
-/** Reads the only ticket on a page, or null when there is none or more than one. */
+/** Reads the only ticket on a page, or `null` when there is none or more than one. */
 export async function readOnlyTicket(page: Page): Promise<TicketRow | null> {
 	const tickets = await readTickets(page).catch(() => []);
 	let only: TicketRow | null = null;
@@ -43,18 +43,24 @@ export async function readOnlyTicket(page: Page): Promise<TicketRow | null> {
 	return only;
 }
 
-/** How `settle` waits: the poll deadline, the quiet period, and whether to hold for the whole deadline. */
+/** How {@link settle} waits. */
 export interface SettleOptions {
+	/** Proxies to let go quiet before the final read. */
 	proxies: readonly ShapingProxy[];
+	/** Poll deadline, {@link settleTimeoutMs} by default. */
 	timeoutMs?: number;
+	/** Quiet period of the proxies and the pause after it, 1,000 ms by default. */
 	quietMs?: number;
+	/** Longest wait for a proxy to go quiet before reading anyway, 10,000 ms by default. */
 	maxQuietWaitMs?: number;
+	/** Whether to keep polling until the deadline after a match. */
 	fullPeriod?: boolean;
 }
 
-/** The final read of `settle` and whether the poll hit its deadline before the values matched. */
+/** The final read of {@link settle}. */
 export interface Settled<Value> {
 	value: Value;
+	/** Whether the poll hit its deadline before a match or the final read doesn't match. */
 	timedOut: boolean;
 }
 
@@ -63,7 +69,7 @@ export function pause(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Polls `read` until `done` accepts it (or for the whole period), waits for every proxy to go quiet plus a quiet period, and returns a fresh read. */
+/** Polls `read` until `done` accepts it, lets every proxy go quiet and returns a fresh read. */
 export async function settle<Value>(
 	read: () => Promise<Value>,
 	done: (value: Value) => boolean,
@@ -99,7 +105,7 @@ export async function settle<Value>(
 	return { value, timedOut: timedOut || !accepted };
 }
 
-/** Reads until the value is unchanged for `stableMs`, or returns the last read after `maxWaitMs`. */
+/** Reads until the value stays identical (`===`) for `stableMs`, or returns the last read after `maxWaitMs`. */
 export async function stableRead<Value>(
 	read: () => Promise<Value>,
 	stableMs = 1_000,
@@ -173,6 +179,7 @@ export async function expectOneCard(page: Page): Promise<void> {
 export interface Pair {
 	a: Device;
 	b: Device;
+	/** URL of the board page. */
 	board: string;
 }
 

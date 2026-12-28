@@ -15,13 +15,15 @@ const renamedOnOld = "Renamed on the old build";
 const createdOnOld = "Created on the old build";
 const estimate = 5;
 
-/** A ticket as a page's store projects it, with the keys the projection lists. */
+/** A ticket read from a page's store. */
 interface TicketState {
 	id: string;
 	title: string;
 	status: string;
 	priority: string;
+	/** Estimate, or `undefined` on the old build, whose schema lacks it. */
 	estimate: number | undefined;
+	/** Sorted keys of the ticket in the page's state. */
 	keys: string[];
 }
 
@@ -55,14 +57,14 @@ const encodedSource = `(() => {
 	return JSON.stringify(store.encode());
 })()`;
 
-/** Reads the ticket with `id` on a page, or null. */
+/** Reads the ticket with `id` on a page, or `null` when the page lacks it or can't be read. */
 async function readTicketById(page: Page, id: string): Promise<TicketState | null> {
 	const tickets = await page.evaluate<TicketState[]>(ticketsSource).catch(() => []);
 
 	return tickets.find((ticket) => ticket.id === id) ?? null;
 }
 
-/** Reads the ticket named `title` on a page, or null. */
+/** Reads the ticket named `title` on a page, or `null` when the page lacks it or can't be read. */
 async function readTicketByTitle(page: Page, title: string): Promise<TicketState | null> {
 	const tickets = await page.evaluate<TicketState[]>(ticketsSource).catch(() => []);
 
@@ -101,7 +103,10 @@ async function mutateTicket(page: Page, id: string, mutation: string): Promise<v
 	})()`);
 }
 
-/** The old build creates the starting state and the new build shows the boards list, with console errors collected from the first navigation. */
+/**
+ * Opens B on the old build with the starting state and A on the new build's boards list, collecting console errors from
+ * the first navigation.
+ */
 async function openMixedPair(
 	devices: { open(name: "A" | "B", options?: DeviceOptions): Promise<Device> },
 	remote: Remote,
@@ -152,7 +157,7 @@ function settleViews(pair: MixedPair, remote: Remote) {
 	);
 }
 
-/** The observed values and verdicts shared by scenarios 15a and 15b. */
+/** Returns the observed values and verdicts that scenarios 15a and 15b share. */
 function fieldSurvival(scenario: "15a" | "15b", views: Views, timedOut: boolean, hiddenOnOld: boolean) {
 	const wanted = expected(scenario);
 

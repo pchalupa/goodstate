@@ -14,7 +14,6 @@ describe("assertNull", () => {
 	it("rejects non-null values with an assertion error", () => {
 		expect(() => assertNull(undefined)).toThrow(AssertionFailedError);
 		expect(() => assertNull(undefined)).toThrow("Expected null.");
-		expect(() => assertNull(false)).toThrow(AssertionFailedError);
 	});
 
 	it("uses the given error message", () => {

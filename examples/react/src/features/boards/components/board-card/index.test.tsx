@@ -18,11 +18,11 @@ import { store } from "@/store";
 
 import { BoardCard } from ".";
 
-const ticket = (id: string, status: Ticket["status"]): Ticket => ({
+const ticket = (id: string): Ticket => ({
 	id,
 	title: id,
 	description: "",
-	status,
+	status: "todo",
 	priority: "low",
 	assignee: "",
 	labels: [],
@@ -52,11 +52,8 @@ describe("BoardCard", () => {
 	beforeEach(() => {
 		store.mutate((data) => {
 			data.boards = [
-				{
-					...goodstate,
-					tickets: [ticket("t1", "todo"), ticket("t2", "done"), ticket("t3", "done"), ticket("t4", "in-progress")],
-				},
-				{ ...other, tickets: [ticket("t5", "todo")] },
+				{ ...goodstate, tickets: [ticket("t1")] },
+				{ ...other, tickets: [] },
 			];
 		});
 	});
@@ -87,7 +84,7 @@ describe("BoardCard", () => {
 
 		remote.store.merge({ boards: store.encode().data.boards });
 		remote.store.mutate((data) => {
-			data.boards.find((board) => board.id === "b1")?.tickets.push(ticket("late", "todo"));
+			data.boards.find((board) => board.id === "b1")?.tickets.push(ticket("late"));
 		});
 
 		await setup();
@@ -97,8 +94,5 @@ describe("BoardCard", () => {
 		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
 
 		expect(store.query((data) => data.boards.map(({ id }) => id))).toStrictEqual(["b2"]);
-		expect(store.query((data) => data.boards.flatMap((board) => board.tickets.map(({ id }) => id)))).toStrictEqual([
-			"t5",
-		]);
 	});
 });

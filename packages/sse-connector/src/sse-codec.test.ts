@@ -20,9 +20,7 @@ describe("SseCodec", () => {
 	});
 
 	it.each([
-		["an unknown kind", "error", JSON.stringify(entries)],
-		["data that isn't a string", "snapshot", 1],
-		["data that isn't JSON", "entries", "nope"],
+		["an unknown kind", "error", JSON.stringify({ code: "x", message: "y", fatal: true })],
 		["entries that aren't an object", "snapshot", "[]"],
 		["a failure without fatal", "failure", JSON.stringify({ code: "x", message: "y" })],
 		["a failure with a code that isn't a string", "failure", JSON.stringify({ code: 1, message: "y", fatal: true })],

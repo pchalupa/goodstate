@@ -1,6 +1,20 @@
 import { TimeError } from "./time-error";
 
-/** Raised when a timestamp doesn't match the `<ISO 8601 time>+<hex counter>+<replica>` format. */
+/**
+ * Raised when a timestamp doesn't match the `<ISO 8601 time>+<hex counter>+<replica>` format.
+ *
+ * @example
+ * import { Time } from "@goodstate/time";
+ * import { TimestampMalformedError } from "@goodstate/time/errors/timestamp-malformed-error";
+ *
+ * let savedAt = Time.epoch();
+ *
+ * try {
+ * 	savedAt = Time.fromTimestamp(localStorage.getItem("savedAt") ?? "");
+ * } catch (error) {
+ * 	if (!TimestampMalformedError.is(error)) throw error;
+ * }
+ */
 export class TimestampMalformedError extends TimeError {
 	public override readonly name = "TimestampMalformedError";
 

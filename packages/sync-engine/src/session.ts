@@ -1,134 +1,132 @@
 import type { Delegatable } from "@goodstate/observable";
 import { Observable } from "@goodstate/observable/observable";
 
-/** Connection state of a sync engine, see `Session.transition` for how it changes */
+/** Connection state of a sync engine, which events move as {@link Session.transition} defines. */
 export type SessionState = "idle" | "connecting" | "connected" | "disconnected" | "disposed";
 
+/** Event that drives a {@link Session}: one of its method calls, or `succeed` or `fail` from an open attempt. */
 export type SessionEvent = "connect" | "succeed" | "fail" | "drop" | "reopen" | "retry" | "dispose";
 
+/** Receiver of a {@link Session}'s lifecycle, which opens and closes the actual connection. */
 export interface SessionDelegate {
+	/** Opens a connection: resolving connects the session and rejecting disconnects it, unless `signal` aborted first. */
 	sessionWillOpen(signal: AbortSignal): Promise<void>;
+	/** Reports that a connection ended, after its `signal` aborted. */
 	sessionDidClose(): void;
 	sessionDidConnect(): void;
 }
 
 /**
- * Connection state machine of a `SyncEngine`. Events that don't apply to the current state are ignored, and events
- * dispatched during a state change are queued.
+ * Connection state machine of a `SyncEngine` that ignores events the current state doesn't accept and queues events
+ * dispatched during a state change.
  */
 export class Session implements Delegatable<SessionDelegate> {
-	public readonly changes: Observable<[SessionState]> = new Observable();
+	public readonly stateChangeObservable: Observable<[SessionState]> = new Observable();
 	public delegate?: SessionDelegate;
-	private queue: SessionEvent[] = [];
-	private currentState: SessionState = "idle";
-	private controller?: AbortController;
+
+	#queue: SessionEvent[] = [];
+	#state: SessionState = "idle";
+	#controller?: AbortController;
 
 	public get state(): SessionState {
-		return this.currentState;
+		return this.#state;
 	}
 
 	public get idle(): boolean {
-		return this.currentState === "idle";
+		return this.#state === "idle";
 	}
 
 	public get connecting(): boolean {
-		return this.currentState === "connecting";
+		return this.#state === "connecting";
 	}
 
 	public get connected(): boolean {
-		return this.currentState === "connected";
+		return this.#state === "connected";
 	}
 
 	public get disconnected(): boolean {
-		return this.currentState === "disconnected";
+		return this.#state === "disconnected";
 	}
 
 	public get disposed(): boolean {
-		return this.currentState === "disposed";
+		return this.#state === "disposed";
 	}
 
 	public connect(): void {
-		this.dispatch("connect");
+		this.#dispatch("connect");
 	}
 
 	public dispose(): void {
-		this.dispatch("dispose");
+		this.#dispatch("dispose");
 	}
 
 	public drop(): void {
-		this.dispatch("drop");
+		this.#dispatch("drop");
 	}
 
 	public reopen(): void {
-		this.dispatch("reopen");
+		this.#dispatch("reopen");
 	}
 
 	public retry(): void {
-		this.dispatch("retry");
+		this.#dispatch("retry");
 	}
 
-	private open(): void {
+	/** Asks the delegate to open a connection and dispatches its outcome, unless the attempt was aborted by then. */
+	#open(): void {
 		const controller = new AbortController();
 
-		this.controller = controller;
+		this.#controller = controller;
 
 		Promise.resolve(this.delegate?.sessionWillOpen(controller.signal))
-			.then(() => controller.signal.aborted || this.dispatch("succeed"))
-			.catch(() => controller.signal.aborted || this.dispatch("fail"));
+			.then(() => controller.signal.aborted || this.#dispatch("succeed"))
+			.catch(() => controller.signal.aborted || this.#dispatch("fail"));
 	}
 
-	private close(): void {
-		if (this.controller) {
-			this.controller.abort();
-			this.controller = undefined;
+	/** Aborts the current connection's signal and reports the connection closed, if there is one. */
+	#close(): void {
+		if (this.#controller) {
+			this.#controller.abort();
+			this.#controller = undefined;
 			this.delegate?.sessionDidClose();
 		}
 	}
 
-	private dispatch(event: SessionEvent): void {
-		this.queue.push(event);
+	/** Applies `event`, or queues it behind the event being applied. */
+	#dispatch(event: SessionEvent): void {
+		this.#queue.push(event);
 
-		if (this.queue.length <= 1) {
+		if (this.#queue.length <= 1) {
 			try {
-				for (const next of this.queue) {
+				for (const next of this.#queue) {
 					const from = this.state;
 					const to = Session.transition(from, next);
 
 					if (to !== from) {
-						this.currentState = to;
+						this.#state = to;
 
 						switch (to) {
 							case "connecting":
-								this.close();
-								this.open();
+								this.#close();
+								this.#open();
 								break;
 							case "connected":
 								this.delegate?.sessionDidConnect();
 								break;
 							default:
-								this.close();
+								this.#close();
 						}
 
-						this.changes.notify(to);
+						this.stateChangeObservable.notify(to);
 					}
 				}
 			} finally {
-				this.queue.length = 0;
+				this.#queue.length = 0;
 			}
 		}
 	}
 
-	/**
-	 * ```text
-	 * idle         --connect-->   connecting
-	 * connecting   --succeed-->   connected
-	 * connecting   --fail/drop--> disconnected
-	 * connected    --drop-->      disconnected
-	 * connected    --reopen-->    connecting
-	 * disconnected --retry-->     connecting
-	 * any          --dispose-->   disposed (final)
-	 * ```
-	 */
+	/** Returns the state `event` moves `state` to, which is `state` itself when the event doesn't apply. */
 	public static transition(state: SessionState, event: SessionEvent): SessionState {
 		if (state === "disposed") return state;
 

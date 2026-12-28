@@ -46,18 +46,13 @@ describe("moveInPreview", () => {
 		expect(moveInPreview(preview, "a", "c", false).todo).toStrictEqual(["b", "c", "a"]);
 	});
 
-	it("moves a ticket up within its column", () => {
-		const preview = columns({ todo: ["a", "b", "c"] });
-
-		expect(moveInPreview(preview, "c", "a", false).todo).toStrictEqual(["c", "a", "b"]);
-	});
-
-	it("moves a ticket into another column before the ticket it is over", () => {
+	it("moves a ticket into another column before the ticket it is over, leaving the given columns as they were", () => {
 		const preview = columns({ todo: ["a", "b"], done: ["x", "y"] });
 		const moved = moveInPreview(preview, "a", "y", false);
 
 		expect(moved.todo).toStrictEqual(["b"]);
 		expect(moved.done).toStrictEqual(["x", "a", "y"]);
+		expect(preview).toStrictEqual(columns({ todo: ["a", "b"], done: ["x", "y"] }));
 	});
 
 	it("moves a ticket into another column after the ticket it is below", () => {
@@ -67,10 +62,7 @@ describe("moveInPreview", () => {
 	});
 
 	it("moves a ticket to the end of a column it is over", () => {
-		const moved = moveInPreview(columns({ todo: ["a"], done: ["x"] }), "a", "done", false);
-
-		expect(moved.todo).toStrictEqual([]);
-		expect(moved.done).toStrictEqual(["x", "a"]);
+		expect(moveInPreview(columns({ todo: ["a"], done: ["x"] }), "a", "done", false).done).toStrictEqual(["x", "a"]);
 	});
 
 	it("returns the same columns when nothing moves", () => {
@@ -122,27 +114,19 @@ const board = (tickets: Ticket[]): Board => ({ id: "board", name: "Board", descr
 
 describe("moveTicket", () => {
 	it("places the ticket before the given ticket", () => {
-		const tickets = [ticket("a", "todo"), ticket("b", "done")];
+		const tickets = [ticket("a", "todo"), ticket("b", "done"), ticket("c", "done")];
 
-		moveTicket(tickets, "a", { status: "done", before: "b", after: undefined });
+		moveTicket(tickets, "a", { status: "done", before: "c", after: undefined });
 
-		expect(tickets).toStrictEqual([ticket("a", "done"), ticket("b", "done")]);
-	});
-
-	it("places the ticket after the given ticket when nothing follows it", () => {
-		const tickets = [ticket("a", "todo"), ticket("b", "todo"), ticket("hidden", "todo")];
-
-		moveTicket(tickets, "a", { status: "todo", before: undefined, after: "b" });
-
-		expect(tickets).toStrictEqual([ticket("b", "todo"), ticket("a", "todo"), ticket("hidden", "todo")]);
+		expect(tickets).toStrictEqual([ticket("b", "done"), ticket("a", "done"), ticket("c", "done")]);
 	});
 
 	it("falls back to the ticket before when the ticket to place before is gone", () => {
-		const tickets = [ticket("a", "todo"), ticket("b", "done"), ticket("c", "done")];
+		const tickets = [ticket("a", "todo"), ticket("b", "done"), ticket("c", "done"), ticket("d", "done")];
 
-		moveTicket(tickets, "a", { status: "done", before: "removed", after: "b" });
+		moveTicket(tickets, "a", { status: "done", before: "removed", after: "c" });
 
-		expect(tickets).toStrictEqual([ticket("b", "done"), ticket("a", "done"), ticket("c", "done")]);
+		expect(tickets).toStrictEqual([ticket("b", "done"), ticket("c", "done"), ticket("a", "done"), ticket("d", "done")]);
 	});
 
 	it("places the ticket at the end of the list without neighbors", () => {

@@ -1,4 +1,13 @@
-/** Base class of `@goodstate/redis-connector` errors */
+/**
+ * Base class of `@goodstate/redis-connector` errors.
+ *
+ * @example
+ * import { RedisConnectorError } from "@goodstate/redis-connector/errors/redis-connector-error";
+ *
+ * sync.onError((error) => {
+ * 	if (RedisConnectorError.is(error)) console.error("Can't read what Redis returned", error.message);
+ * });
+ */
 export class RedisConnectorError extends Error {
 	public override readonly name: string = "RedisConnectorError";
 

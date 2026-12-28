@@ -7,7 +7,7 @@ import { useProfileForm } from "@/features/profile/use-profile-form";
 
 import { ProfileFields } from "./parts/profile-fields";
 
-/** Renders the form that edits the current user name and its Cancel and Save changes actions, a sticky bottom bar on mobile. */
+/** Renders the form that edits the current user's name, with Cancel and Save changes in a sticky bar on mobile. */
 export const ProfileForm = () => {
 	const { t } = useTranslation();
 	const { form, nameError, handleCancel, handleSubmit } = useProfileForm();

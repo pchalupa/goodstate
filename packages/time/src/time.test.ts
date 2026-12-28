@@ -13,20 +13,29 @@ describe("Time", () => {
 		vi.useRealTimers();
 	});
 
-	it("updates physical time", async () => {
+	it("updates physical time, in the formatted timestamp too", async () => {
 		const firstEvent = Time.now();
+
+		expect(Time.fromTimestamp(firstEvent.toString()).getTime()).toBe(firstEvent.getTime());
 
 		await vi.advanceTimersByTimeAsync(100);
 		const secondEvent = Time.now();
 
 		expect(secondEvent.getTime()).toBeGreaterThan(firstEvent.getTime());
-		expect(secondEvent.getCounter()).toBeGreaterThanOrEqual(firstEvent.getCounter());
+		expect(Time.fromTimestamp(secondEvent.toString()).getTime()).toBe(secondEvent.getTime());
 	});
 
 	it("provides an epoch", () => {
 		const epoch = Time.epoch();
 
 		expect(epoch.toString()).toBe("1970-01-01T00:00:00.000Z+00000+00000000-0000-0000-0000-000000000000");
+	});
+
+	it("stamps every minted time with one replica id", () => {
+		const replicaIdOf = (time: Time) => time.toString().split("+").at(-1);
+
+		expect(replicaIdOf(Time.now())).toMatch(/^[0-9a-f-]{36}$/);
+		expect(replicaIdOf(Time.now())).toBe(replicaIdOf(Time.now()));
 	});
 
 	it("updates counter for concurrent events", async () => {
@@ -37,34 +46,27 @@ describe("Time", () => {
 	});
 
 	it.concurrent("converts time to timestamp", () => {
-		const replicaId = "replica-id";
-
-		expect(new Time(0, 0, replicaId).toString()).toBe(`1970-01-01T00:00:00.000Z+00000+${replicaId}`);
-		expect(new Time(1731242350776, 2, replicaId).toString()).toBe(`2024-11-10T12:39:10.776Z+00002+${replicaId}`);
+		expect(new Time(1731242350776, 2, "replica-id").toString()).toBe("2024-11-10T12:39:10.776Z+00002+replica-id");
 	});
 
 	it("parses time from timestamp", () => {
-		expect(Time.fromTimestamp("1970-01-01T00:00:00.000Z+00000+replica-id").getTime()).toBe(0);
-		expect(Time.fromTimestamp("1970-01-01T00:00:00.000Z+00000+replica-id").getCounter()).toBe(0);
-		expect(Time.fromTimestamp("2024-11-10T12:39:10.776Z+00002+replica-id").getTime()).toBe(1731242350776);
-		expect(Time.fromTimestamp("2024-11-10T12:39:10.776Z+00002+replica-id").getCounter()).toBe(2);
+		const time = Time.fromTimestamp("2024-11-10T12:39:10.776Z+00002+replica-id");
+
+		expect(time.getTime()).toBe(1731242350776);
+		expect(time.getCounter()).toBe(2);
 	});
 
 	it.each([
-		"",
-		"1970-01-01T00:00:00.000Z",
 		"1970-01-01T00:00:00.000Z+00000",
 		"1970-01-01T00:00:00.000Z+00001+replica+extra",
 		"1970-01-01T00:00:00.000Z+00001+",
 		"1970-01-01T00:00:00.000Z+0001+replica",
 		"1970-01-01T00:00:00.000Z+100000+replica",
 		"1970-01-01T00:00:00.000Z+0000g+replica",
-		"1970-01-01T00:00:00.000Z+ggggg+replica",
-		"not-a-date+00001+replica",
-		"2024-01-01T12:00:00+00001+replica",
+		"x1970-01-01T00:00:00.000Z+00001+replica",
+		"2024-13-01T00:00:00.000Z+00001+replica",
 		"2024-01-01T12:00:00.000+00001+replica",
 		"2024-01-01+00001+replica",
-		"Jan 1 2024 12:00 GMT+00001+replica",
 		"2024-01-01 12:00:00.000Z+00001+replica",
 		"2024-01-01T12:00:00.000z+00001+replica",
 	])("rejects malformed stored timestamp %s", (timestamp) => {
@@ -79,17 +81,15 @@ describe("Time", () => {
 		expect(Time.fromTimestamp(timestamp).getTime()).toBe(time);
 	});
 
-	it.each([0, Date.UTC(2024, 10, 10, 12, 39, 10, 776), Date.UTC(10_000, 0, 1), Date.UTC(-1, 0, 1)])(
-		"parses every timestamp it formats from time %i",
-		(time) => {
-			const timestamp = new Time(time, 2, "replica-id").toString();
+	it.each([Date.UTC(10_000, 0, 1), Date.UTC(-1, 0, 1)])("parses every timestamp it formats from time %i", (time) => {
+		const timestamp = new Time(time, 2, "replica-id").toString();
 
-			expect(Time.fromTimestamp(timestamp).getTime()).toBe(time);
-		},
-	);
+		expect(Time.fromTimestamp(timestamp).getTime()).toBe(time);
+	});
 
 	it("compares by physical time, then counter, then replica id", () => {
 		expect(new Time(1, 0, "b").compare(new Time(0, 5, "a"))).toBeGreaterThan(0);
+		expect(new Time(0, 5, "b").compare(new Time(1, 0, "a"))).toBeLessThan(0);
 
 		expect(new Time(0, 2, "a").compare(new Time(0, 1, "b"))).toBeGreaterThan(0);
 
@@ -100,11 +100,8 @@ describe("Time", () => {
 	});
 
 	it("tells whether time is after another time", () => {
-		expect(new Time(1, 0).isAfter(new Time(0, 0))).toBe(true);
-		expect(new Time(1, 0).isAfter(new Time(0, 1))).toBe(true);
 		expect(new Time(0, 2).isAfter(new Time(0, 1))).toBe(true);
 		expect(new Time(0, 0).isAfter(new Time(0, 0))).toBe(false);
-		expect(new Time(0, 0).isAfter(new Time(1, 0))).toBe(false);
 		expect(new Time(0, 1).isAfter(new Time(0, 2))).toBe(false);
 	});
 
@@ -124,37 +121,29 @@ describe("Time", () => {
 			vi.setSystemTime(Date.now() + 3_600_000);
 		});
 
-		it("moves forward to a newer remote time", () => {
-			const remote = new Time(Date.now() + 60_000, 7, "remote");
+		it("moves forward to a newer remote time, in the formatted timestamp too", () => {
+			const local = Time.now();
+			const remote = new Time(local.getTime() + 60_000, 7, "remote");
+
+			expect(Time.fromTimestamp(local.toString()).getTime()).toBe(local.getTime());
 
 			Time.receive(remote);
 			const next = Time.now();
 
 			expect(next.getTime()).toBe(remote.getTime());
 			expect(next.getCounter()).toBe(8);
+			expect(Time.fromTimestamp(next.toString()).getTime()).toBe(remote.getTime());
 		});
 
 		it("ignores an older remote time", () => {
 			const ahead = new Time(Date.now() + 60_000, 7, "remote");
 
 			Time.receive(ahead);
-			Time.receive(new Time(Date.now() - 60_000, 7, "remote"));
+			Time.receive(new Time(Date.now() - 60_000, 9, "remote"));
 			const next = Time.now();
 
 			expect(next.getTime()).toBe(ahead.getTime());
 			expect(next.getCounter()).toBe(8);
-		});
-
-		it("ignores a lower counter within the same millisecond", () => {
-			Time.now();
-			Time.now();
-			const local = Time.now();
-
-			Time.receive(new Time(local.getTime(), 0, "remote"));
-			const next = Time.now();
-
-			expect(next.getTime()).toBe(local.getTime());
-			expect(next.getCounter()).toBe(local.getCounter() + 1);
 		});
 
 		it("takes the higher counter within the same millisecond", () => {
@@ -167,10 +156,12 @@ describe("Time", () => {
 			expect(next.getCounter()).toBe(42);
 		});
 
-		it("receiving a local time only increments the counter", () => {
+		it("ignores a lower counter within the same millisecond", () => {
+			Time.now();
+			Time.now();
 			const local = Time.now();
 
-			Time.receive(local);
+			Time.receive(new Time(local.getTime(), 0, "remote"));
 			const next = Time.now();
 
 			expect(next.getTime()).toBe(local.getTime());

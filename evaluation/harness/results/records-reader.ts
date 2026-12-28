@@ -6,7 +6,6 @@ import { isString } from "@goodstate/guards/is-string";
 
 import type { EvaluationRecord, RunEnvironment } from "./records";
 
-/** Reads a property of an object as unknown. */
 function field(value: object, key: string): unknown {
 	return Reflect.get(value, key);
 }
@@ -16,27 +15,23 @@ function isNumber(value: unknown): value is number {
 	return typeof value === "number" && Number.isFinite(value);
 }
 
-/** Checks that every named field is a string. */
 function hasStrings(value: object, keys: string[]): boolean {
 	return keys.every((key) => isString(field(value, key)));
 }
 
-/** Checks that every named field is a number. */
 function hasNumbers(value: object, keys: string[]): boolean {
 	return keys.every((key) => isNumber(field(value, key)));
 }
 
-/** Checks that every named field is a number or null. */
 function hasNullableNumbers(value: object, keys: string[]): boolean {
 	return keys.every((key) => isNull(field(value, key)) || isNumber(field(value, key)));
 }
 
-/** Checks that every named field is a boolean. */
 function hasBooleans(value: object, keys: string[]): boolean {
 	return keys.every((key) => isBoolean(field(value, key)));
 }
 
-/** Checks the clock entries of a timing record. */
+/** Checks that every entry of the record's `clock` has a numeric offset, error and drift. */
 function hasClock(value: object): boolean {
 	const clock = field(value, "clock");
 	let valid = false;

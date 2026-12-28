@@ -1,5 +1,30 @@
 # @goodstate/react
 
+## 14.0.0
+
+### Patch Changes
+
+- a58ae84: `useQuery` now re-renders when the selected object drops a key whose value was `undefined` and gains another, such as `{ assignee: undefined, title }` turning into `{ title, due }`. Before, it treated the two results as equal and kept returning the old one.
+- a58ae84: Rewrite the doc comments of every public export, so editor hovers explain what it does, which errors it throws and its defaults, and show an example that starts with its import.
+- Updated dependencies [609b395]
+- Updated dependencies [a58ae84]
+  - @goodstate/schema@14.0.0
+  - @goodstate/store@14.0.0
+  - @goodstate/guards@14.0.0
+
+## 13.2.0
+
+### Minor Changes
+
+- 0ad428f: Ship agent skills with the package, so coding agents learn to use Goodstate from the version you install. The Agent skills section of the [Goodstate README](https://github.com/pchalupa/goodstate#agent-skills) shows how to link them for your package manager and agent.
+
+### Patch Changes
+
+- Updated dependencies [0ad428f]
+  - @goodstate/store@13.2.0
+  - @goodstate/schema@13.2.0
+  - @goodstate/guards@13.2.0
+
 ## 13.1.0
 
 ### Patch Changes

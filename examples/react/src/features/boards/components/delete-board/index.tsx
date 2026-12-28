@@ -3,9 +3,8 @@ import { AlertDialog, Button, Flex } from "@radix-ui/themes";
 import { type Ref, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Controls the delete confirmation from its parent. */
+/** Handle that lets a parent open the delete confirmation. */
 export interface DeleteBoardHandle {
-	/** Opens the confirmation. */
 	open: () => void;
 }
 

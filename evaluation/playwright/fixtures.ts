@@ -31,10 +31,13 @@ export interface Remote {
 	store: Store<typeof schema>;
 }
 
-/** Options for opening a device. */
+/** Options of {@link Devices.open}. */
 export interface DeviceOptions {
+	/** Origin of the build to load, instead of the project's `baseURL`. */
 	origin?: string;
+	/** Whether the device signs in: a test's first such device signs up, later ones reuse its passkeys; on by default. */
 	signedIn?: boolean;
+	/** Whether the profile lives in a directory on disk, which {@link Device.restart} needs; off by default. */
 	persistent?: boolean;
 }
 
@@ -45,17 +48,20 @@ export interface Device {
 	readonly proxy: ShapingProxy;
 	readonly session: Session;
 	readonly app: Kanban;
+	/** Reopens a persistent device in a new context on a blank page, with its passkeys, connectivity and timing probe. */
 	restart(): Promise<void>;
+	/** Emulates going offline, cutting open sync connections at the proxy, or comes back online. */
 	setOnline(online: boolean): Promise<void>;
+	/** Cuts the device off from the sync server while the app keeps loading, or lets it sync again. */
 	setSyncing(syncing: boolean): Promise<void>;
 }
 
-/** Opens devices for a test and closes them at its end. */
+/** The devices a test opens, all closed when it ends. */
 export interface Devices {
 	open(name: Session, options?: DeviceOptions): Promise<Device>;
 }
 
-/** Appends records to the run's `records.jsonl`. */
+/** Sink that appends records to the run's `records.jsonl`. */
 export interface Writer {
 	write(record: EvaluationRecord): void;
 }
@@ -78,6 +84,7 @@ interface DeviceSetup {
 	baseURL: string;
 	browser: Browser;
 	chromium: BrowserType;
+	/** Profile directory of a persistent device, or `null` for a context that keeps nothing on disk. */
 	userDataDir: string | null;
 }
 
@@ -86,28 +93,29 @@ class EvaluationDevice implements Device {
 	public readonly session: Session;
 	public readonly proxy: ShapingProxy;
 	public readonly app: Kanban = new Kanban(this);
-	private readonly setup: DeviceSetup;
-	private currentContext: BrowserContext;
-	private currentPage: Page;
-	private offline = false;
-	private syncBlocked = false;
+
+	readonly #setup: DeviceSetup;
+	#context: BrowserContext;
+	#page: Page;
+	#offline = false;
+	#syncBlocked = false;
 
 	private constructor(setup: DeviceSetup, context: BrowserContext, page: Page) {
-		this.setup = setup;
+		this.#setup = setup;
 		this.session = setup.session;
 		this.proxy = setup.proxy;
-		this.currentContext = context;
-		this.currentPage = page;
+		this.#context = context;
+		this.#page = page;
 	}
 
 	/** Opens a device's context and page, routed to its proxy and with a virtual authenticator. */
 	public static async launch(setup: DeviceSetup): Promise<EvaluationDevice> {
-		const { context, page } = await EvaluationDevice.openContext(setup);
+		const { context, page } = await EvaluationDevice.#openContext(setup);
 
 		return new EvaluationDevice(setup, context, page);
 	}
 
-	private static async openContext(setup: DeviceSetup): Promise<{ context: BrowserContext; page: Page }> {
+	static async #openContext(setup: DeviceSetup): Promise<{ context: BrowserContext; page: Page }> {
 		let context: BrowserContext;
 		let page: Page;
 
@@ -137,71 +145,68 @@ class EvaluationDevice implements Device {
 	}
 
 	public get page(): Page {
-		return this.currentPage;
+		return this.#page;
 	}
 
 	public get context(): BrowserContext {
-		return this.currentContext;
+		return this.#context;
 	}
 
-	/** Closes a persistent context and relaunches it on the same profile with the same passkeys, connectivity and probe, on a blank page. */
 	public async restart(): Promise<void> {
-		if (this.setup.userDataDir === null) throw new Error(`Device ${this.session} is not persistent`);
+		if (this.#setup.userDataDir === null) throw new Error(`Device ${this.session} is not persistent`);
 
-		const keeper = await this.setup.browser.newContext();
+		const keeper = await this.#setup.browser.newContext();
 		const keeperPage = await keeper.newPage();
-		const probed = hasTimingProbe(this.currentPage);
+		const probed = hasTimingProbe(this.#page);
 
 		try {
 			await enableAuthenticator(keeperPage);
-			await copyPasskeys(this.currentPage, keeperPage);
-			await this.currentContext.close();
+			await copyPasskeys(this.#page, keeperPage);
+			await this.#context.close();
 
-			const { context, page } = await EvaluationDevice.openContext(this.setup);
+			const { context, page } = await EvaluationDevice.#openContext(this.#setup);
 
-			this.currentContext = context;
-			this.currentPage = page;
+			this.#context = context;
+			this.#page = page;
 			await copyPasskeys(keeperPage, page);
 		} finally {
 			await keeper.close();
 		}
 
-		if (this.offline) await this.currentContext.setOffline(true);
+		if (this.#offline) await this.#context.setOffline(true);
 
-		if (this.syncBlocked) await this.blockSync();
+		if (this.#syncBlocked) await this.#blockSync();
 
-		if (probed) await installTimingProbe(this.currentPage);
+		if (probed) await installTimingProbe(this.#page);
 	}
 
-	/** Emulates going offline, cutting open sync connections at the proxy, or comes back online. */
 	public async setOnline(online: boolean): Promise<void> {
-		this.offline = !online;
-		await this.currentContext.setOffline(this.offline);
+		this.#offline = !online;
+		await this.#context.setOffline(this.#offline);
 
-		if (this.offline) this.proxy.drop();
+		if (this.#offline) this.proxy.drop();
 	}
 
-	/** Cuts the device off from the sync server while the app keeps loading, or lets it sync again. */
 	public async setSyncing(syncing: boolean): Promise<void> {
-		this.syncBlocked = !syncing;
+		this.#syncBlocked = !syncing;
 
 		if (syncing) {
-			await this.currentPage.unroute(syncUrl);
+			await this.#page.unroute(syncUrl);
 		} else {
-			await this.blockSync();
+			await this.#blockSync();
 		}
 	}
 
 	/** Closes the context and proxy and removes the profile directory. */
 	public async close(): Promise<void> {
-		await this.currentContext.close();
+		await this.#context.close();
 		await this.proxy.close();
 
-		if (isString(this.setup.userDataDir)) await rm(this.setup.userDataDir, { recursive: true, force: true });
+		if (isString(this.#setup.userDataDir)) await rm(this.#setup.userDataDir, { recursive: true, force: true });
 	}
 
-	private async blockSync(): Promise<void> {
-		await this.currentPage.route(syncUrl, (route) => route.abort());
+	async #blockSync(): Promise<void> {
+		await this.#page.route(syncUrl, (route) => route.abort());
 		this.proxy.drop();
 	}
 }

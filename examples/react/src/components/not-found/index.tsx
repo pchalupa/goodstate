@@ -2,7 +2,7 @@ import { Button, Flex, Heading, Text } from "@radix-ui/themes";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-/** Renders the 404 page for a URL that matches no route or no data on this device, linking back to all boards. */
+/** Renders the 404 page for a URL that matches no route, linking back to all boards. */
 export const NotFound = () => {
 	const { t } = useTranslation();
 

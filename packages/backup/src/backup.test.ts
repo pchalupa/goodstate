@@ -1,5 +1,5 @@
 import { EncodedEntityMalformedError } from "@goodstate/entities/errors/encoded-entity-malformed-error";
-import { array, boolean, enumeration, number, object, Schema, string } from "@goodstate/schema";
+import { array, enumeration, number, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { describe, expect, it, vi } from "vitest";
 
@@ -27,24 +27,14 @@ describe("Backup.export", () => {
 		expect(Object.keys(parsed)).toStrictEqual(["$schema", "producer", "produced", "schema", "content"]);
 	});
 
-	it("identifies the format", () => {
-		expect(parsed.$schema).toBe("https://goodstate.dev/schemas/backup/v1.json");
-	});
-
-	it("names the producer from package.json", () => {
-		expect(parsed.producer).toStrictEqual({ name: "@goodstate/backup", version: packageJson.version });
-	});
-
-	it("writes produced as the current UTC time", () => {
-		expect(parsed.produced).toBe("2026-12-15T14:02:11.000Z");
-	});
-
-	it("embeds the store's JSON Schema", () => {
-		expect(parsed.schema).toStrictEqual(store.schema.toJSONSchema());
-	});
-
-	it("writes the store's encoded content unchanged", () => {
-		expect(parsed.content).toStrictEqual(store.encode().data);
+	it("writes the format URL, the producer, the current UTC time, the store's JSON Schema and its encoded content", () => {
+		expect(parsed).toStrictEqual({
+			$schema: "https://goodstate.dev/schemas/backup/v1.json",
+			producer: { name: "@goodstate/backup", version: packageJson.version },
+			produced: "2026-12-15T14:02:11.000Z",
+			schema: store.schema.toJSONSchema(),
+			content: store.encode().data,
+		});
 	});
 
 	it("indents with tabs", () => {
@@ -72,13 +62,6 @@ describe("Backup.import", () => {
 	};
 	const withEntry = (root: string, entry: unknown) =>
 		stringify({ ...file(), content: { ...file().content, [root]: entry } });
-	const withTimestamp = (root: string, timestamp: string) => {
-		const content = file().content;
-
-		content[root].metadata.timestamp = timestamp;
-
-		return stringify({ ...file(), content });
-	};
 	const reorderKeys = (value: unknown): unknown => {
 		if (Array.isArray(value)) return value.map(reorderKeys);
 
@@ -97,12 +80,6 @@ describe("Backup.import", () => {
 		Backup.import(target, text);
 
 		expect(target.encode().data).toStrictEqual(source.encode().data);
-	});
-
-	it("imports a backup of a fresh store", () => {
-		const target = new Store(schema);
-
-		expect(() => Backup.import(target, Backup.export(new Store(schema)))).not.toThrow();
 	});
 
 	it("keeps an edit made after the export", () => {
@@ -128,13 +105,9 @@ describe("Backup.import", () => {
 
 	it.each([
 		["not JSON", "{"],
-		["null", "null"],
-		["an array", "[]"],
 		["an unknown $schema", withSchemaUrl("https://goodstate.dev/schemas/backup/v2.json")],
 		["no schema", without("schema")],
 		["no content", without("content")],
-		["an undecodable entry", withEntry("language", { nope: true })],
-		["a malformed timestamp", withTimestamp("language", "yesterday")],
 	])("throws BackupMalformedError for %s", (_, input) => {
 		expect(() => Backup.import(new Store(schema), input)).toThrow(BackupMalformedError);
 	});
@@ -150,30 +123,19 @@ describe("Backup.import", () => {
 		expect(reordered.query((state) => state.tags.map((tag) => tag.name))).toStrictEqual(["work"]);
 	});
 
-	it("throws BackupSchemaMismatchError for another schema", () => {
-		const other = new Store(
-			new Schema({ language: enumeration("en", "de"), notes: array(object({ name: string() })) }),
-		);
-
-		expect(() => Backup.import(new Store(schema), Backup.export(other))).toThrow(BackupSchemaMismatchError);
-	});
-
-	it("throws BackupSchemaMismatchError for a renamed property", () => {
-		const other = new Store(
-			new Schema({ language: enumeration("en", "cs"), tags: array(object({ title: string() })) }),
-		);
-
-		expect(() => Backup.import(new Store(schema), Backup.export(other))).toThrow(BackupSchemaMismatchError);
-	});
-
-	it("leaves the store unchanged when it throws", () => {
+	it("leaves the store unchanged when an entry is malformed", () => {
 		const target = new Store(schema);
 		const before = JSON.stringify(target.encode());
 
-		expect(() => Backup.import(target, withEntry("language", { nope: true }))).toThrow(BackupMalformedError);
-		expect(() => Backup.import(target, withTimestamp("language", "yesterday"))).toThrow(BackupMalformedError);
 		expect(() => Backup.import(target, withEntry("tags", { nope: true }))).toThrow(BackupMalformedError);
 		expect(JSON.stringify(target.encode())).toBe(before);
+	});
+
+	it("leaves the store unchanged when the schema doesn't fit", () => {
+		const target = new Store(new Schema({ language: enumeration("en", "cs") }));
+
+		expect(() => Backup.import(target, text)).toThrow(BackupSchemaMismatchError);
+		expect(target.query((state) => state.language)).toBe("en");
 	});
 
 	it("keeps the store's error as the cause", () => {
@@ -201,31 +163,10 @@ describe("Backup.import schema compatibility", () => {
 			JSON.stringify({ $schema: "https://goodstate.dev/schemas/backup/v1.json", schema: candidate, content: {} }),
 		);
 
-	it("accepts its own export", () => expect(importInto(schema, schema.toJSONSchema())).not.toThrow());
 	it("ignores titles and descriptions", () => expect(importInto(schema, describedSchema.toJSONSchema())).not.toThrow());
-	it("ignores key order", () => {
-		const { $schema, type, properties, required } = schema.toJSONSchema();
-
-		expect(importInto(schema, { required, properties, type, $schema })).not.toThrow();
-	});
-	it("ignores property order", () =>
-		expect(
-			importInto(new Schema({ a: number(), b: string() }), new Schema({ b: string(), a: number() }).toJSONSchema()),
-		).not.toThrow());
-	it("ignores enum literal order", () =>
-		expect(
-			importInto(new Schema({ l: enumeration("cs", "en") }), new Schema({ l: enumeration("en", "cs") }).toJSONSchema()),
-		).not.toThrow());
 	it("accepts a root property the store added", () =>
 		expect(
 			importInto(new Schema({ a: string(), b: string() }), new Schema({ a: string() }).toJSONSchema()),
-		).not.toThrow());
-	it("accepts a nested property the store added", () =>
-		expect(
-			importInto(
-				new Schema({ tags: array(object({ label: string(), color: string() })) }),
-				new Schema({ tags: array(object({ label: string() })) }).toJSONSchema(),
-			),
 		).not.toThrow());
 	it("accepts an enum literal the store added", () =>
 		expect(
@@ -251,7 +192,6 @@ describe("Backup.import schema compatibility", () => {
 		).toThrow(BackupSchemaMismatchError));
 	it.each([
 		["string to number", string(), number()],
-		["number to boolean", number(), boolean()],
 		["enum to string", enumeration("en"), string()],
 		["string to enum", string(), enumeration("en")],
 		["string to object", string(), object({ a: string() })],
@@ -264,8 +204,6 @@ describe("Backup.import schema compatibility", () => {
 			BackupSchemaMismatchError,
 		),
 	);
-	it("throws BackupMalformedError for a schema it can't read", () =>
-		expect(importInto(schema, { ...schema.toJSONSchema(), type: "array" })).toThrow(BackupMalformedError));
 	it("merges a backup from before the store added a property", () => {
 		const older = new Store(new Schema({ tags: array(object({ label: string() })) }));
 

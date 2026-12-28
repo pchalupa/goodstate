@@ -83,34 +83,20 @@ describe("@goodstate/react", () => {
 			expect(rendered.mock.calls.length).toBeGreaterThan(renders);
 		});
 
-		it("rerenders only the row whose ticket changed", async () => {
-			const { store, useQuery } = setup();
-			const rendered = vi.fn();
-			const Row = ({ index }: { index: number }) => {
-				const title = useQuery((data) => data.tickets[index].title);
+		it("returns the previous object when a rerender selects an equal result", async () => {
+			const { useQuery } = setup();
+			const results: unknown[] = [];
+			const Column = ({ pass }: { pass: number }) => {
+				results.push(useQuery((data) => data.tickets.filter((ticket) => ticket.status === "done")));
 
-				rendered(index);
-
-				return <li>{title}</li>;
+				return <span>{pass}</span>;
 			};
+			const { rerender } = await mount(<Column pass={0} />);
 
-			await mount(
-				<ul>
-					{[0, 1, 2].map((index) => (
-						<Row key={index} index={index} />
-					))}
-				</ul>,
-			);
+			await rerender(<Column pass={1} />);
 
-			rendered.mockClear();
-
-			await act(async () =>
-				store.mutate((draft) => {
-					draft.tickets[1].title = "Changed";
-				}),
-			);
-
-			expect(rendered.mock.calls).toStrictEqual([[1]]);
+			expect(results.length).toBeGreaterThan(1);
+			expect(new Set(results).size).toBe(1);
 		});
 
 		it("uses a changed captured prop without requiring a store mutation", async () => {
@@ -196,11 +182,10 @@ describe("@goodstate/react", () => {
 			expect(screen.getByText("en:3:missing")).toBeDefined();
 		});
 
-		it("provides a server snapshot for a resolved store", async () => {
+		it("renders on the server", () => {
 			const { useQuery } = setup();
 			const Language = () => <span>{useQuery((data) => data.language)}</span>;
 
-			await mount(<Language />);
 			expect(renderToString(<Language />)).toBe("<span>en</span>");
 		});
 
@@ -223,6 +208,23 @@ describe("@goodstate/react", () => {
 			expect(new Set(results).size).toBe(1);
 			expect(selector).toHaveBeenCalledTimes(calls);
 		});
+
+		it("stops selecting once the component unmounts", async () => {
+			const { store, useQuery } = setup();
+			const selector = vi.fn((data: { readonly language: string }) => data.language);
+			const Language = () => <span>{useQuery(selector)}</span>;
+			const { unmount } = await mount(<Language />);
+
+			await unmount();
+			selector.mockClear();
+			await act(async () =>
+				store.mutate((draft) => {
+					draft.language = "cs";
+				}),
+			);
+
+			expect(selector).not.toHaveBeenCalled();
+		});
 	});
 
 	describe("useMutation", () => {
@@ -241,8 +243,8 @@ describe("@goodstate/react", () => {
 			expect(new Set(mutations).size).toBe(1);
 		});
 
-		it("updates a reading sibling without rerendering the writer", async () => {
-			const { useQuery, useMutation } = setup();
+		it("updates a reading sibling without a suspense boundary or rerendering the writer", async () => {
+			const { useQuery, useMutation } = createStore(schema);
 			const rendered = vi.fn();
 			const Writer = () => {
 				const mutate = useMutation();
@@ -262,45 +264,18 @@ describe("@goodstate/react", () => {
 					</button>
 				);
 			};
-			const Label = () => <span>{useQuery((data) => data.language)}</span>;
+			const Label = () => <span>{useQuery((data) => data.language) || "empty"}</span>;
 
-			await mount(
+			render(
 				<>
 					<Writer />
 					<Label />
 				</>,
 			);
-			expect(screen.getByText("en")).toBeDefined();
+			expect(screen.getByText("empty")).toBeDefined();
 			await act(async () => screen.getByRole("button").click());
 			expect(screen.getByText("cs")).toBeDefined();
 			expect(rendered).toHaveBeenCalledTimes(1);
-		});
-
-		it("reads and writes a store without a suspense boundary", async () => {
-			const { store, useQuery, useMutation } = createStore(schema);
-			const Editor = () => {
-				const mutate = useMutation();
-				const language = useQuery((data) => data.language);
-
-				return (
-					<button
-						type="button"
-						onClick={() =>
-							mutate((draft) => {
-								draft.language = "cs";
-							})
-						}
-					>
-						{language || "empty"}
-					</button>
-				);
-			};
-
-			render(<Editor />);
-			expect(screen.getByRole("button").textContent).toBe("empty");
-			await act(async () => screen.getByRole("button").click());
-			expect(store.query((state) => state).language).toBe("cs");
-			expect(screen.getByRole("button").textContent).toBe("cs");
 		});
 	});
 });

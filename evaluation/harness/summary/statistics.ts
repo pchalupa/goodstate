@@ -1,11 +1,14 @@
-/** Descriptive statistics for one series of timing samples. */
+/** Descriptive statistics for one series of samples, `NaN` when none arrived. */
 export interface SampleSummary {
+	/** Number of samples that arrived. */
 	n: number;
 	missing: number;
 	median: number;
 	min: number;
 	max: number;
+	/** Nearest-rank 90th percentile. */
 	p90: number;
+	/** Nearest-rank 95th percentile. */
 	p95: number;
 }
 
