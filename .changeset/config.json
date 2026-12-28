@@ -9,6 +9,7 @@
 			"@goodstate/cache",
 			"@goodstate/durable-object-connector",
 			"@goodstate/entities",
+			"@goodstate/file-system-connector",
 			"@goodstate/guards",
 			"@goodstate/id",
 			"@goodstate/indexdb-connector",

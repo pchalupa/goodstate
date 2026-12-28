@@ -903,6 +903,40 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
+  packages/file-system-connector:
+    dependencies:
+      '@goodstate/guards':
+        specifier: workspace:^
+        version: link:../guards
+      '@goodstate/sync-engine':
+        specifier: workspace:^
+        version: link:../sync-engine
+    devDependencies:
+      '@goodstate/build-config':
+        specifier: workspace:^
+        version: link:../build-config
+      '@goodstate/schema':
+        specifier: workspace:^
+        version: link:../schema
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../store
+      '@goodstate/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.10(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.16)(typescript@7.0.2)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
   packages/guards:
     devDependencies:
       '@goodstate/build-config':
