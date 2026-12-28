@@ -1,12 +1,11 @@
 {
 	"name": "@goodstate/file-system-connector",
 	"version": "0.0.0",
-	"description": "Connector that persists a store to a file in the origin private file system or on disk",
+	"description": "Connector that persists a store to a file on disk in Node",
 	"keywords": [
 		"file-system",
 		"local-first",
 		"node",
-		"opfs",
 		"persistence",
 		"sync"
 	],
@@ -30,10 +29,6 @@
 		".": "./src/file-system-connector.ts",
 		"./errors/file-malformed-error": "./src/errors/file-malformed-error.ts",
 		"./errors/file-system-connector-error": "./src/errors/file-system-connector-error.ts",
-		"./errors/file-system-unsupported-error": "./src/errors/file-system-unsupported-error.ts",
-		"./node-file-handle": "./src/node-file-handle.ts",
-		"./opfs-file-handle": "./src/opfs-file-handle.ts",
-		"./tests/memory-file-handle": "./tests/memory-file-handle.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
@@ -41,10 +36,6 @@
 			".": "./dist/index.js",
 			"./errors/file-malformed-error": "./dist/errors/file-malformed-error.js",
 			"./errors/file-system-connector-error": "./dist/errors/file-system-connector-error.js",
-			"./errors/file-system-unsupported-error": "./dist/errors/file-system-unsupported-error.js",
-			"./node-file-handle": "./dist/node-file-handle.js",
-			"./opfs-file-handle": "./dist/opfs-file-handle.js",
-			"./tests/memory-file-handle": "./dist/tests/memory-file-handle.js",
 			"./package.json": "./package.json"
 		}
 	},

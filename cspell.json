@@ -93,7 +93,9 @@
 		"kanbanová",
 		"preg",
 		"sreg",
-		"unhold"
+		"unhold",
+		"RDWR",
+		"CREAT"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true
