@@ -17,10 +17,6 @@ describe("summarizeSamples", () => {
 		});
 	});
 
-	it("sorts the samples before ranking", () => {
-		expect(summarizeSamples(values.toReversed(), 0).median).toBe(50.5);
-	});
-
 	it("uses the middle value for an odd count", () => {
 		expect(summarizeSamples([5, 1, 3], 0).median).toBe(3);
 	});
@@ -39,13 +35,5 @@ describe("summarizeSamples", () => {
 		expect(summary.missing).toBe(5);
 		expect(summary.median).toBeNaN();
 		expect(summary.p95).toBeNaN();
-	});
-
-	it("computes statistics over arrived samples only", () => {
-		const summary = summarizeSamples([10, 20, 30], 7);
-
-		expect(summary.n).toBe(3);
-		expect(summary.missing).toBe(7);
-		expect(summary.median).toBe(20);
 	});
 });

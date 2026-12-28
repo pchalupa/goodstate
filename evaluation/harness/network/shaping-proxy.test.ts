@@ -107,10 +107,19 @@ describe("ShapingProxy", () => {
 		expect(await roundTrip(socket, Buffer.from("second"))).toBeGreaterThanOrEqual(100);
 	});
 
-	it("limits bandwidth", async () => {
+	it("limits bandwidth upstream, holding the data on its way up", async () => {
 		proxy.setProfile(profile({ upKbps: 800 }));
 		const socket = await open();
-		const elapsed = await roundTrip(socket, Buffer.alloc(100_000, 2));
+		const payload = Buffer.alloc(100_000, 2);
+		const started = performance.now();
+		const echoed = receive(socket, payload.length);
+
+		socket.write(payload);
+		await sleep(300);
+		expect(proxy.bytes().up).toBeLessThan(payload.length);
+		expect(await echoed).toStrictEqual(payload);
+
+		const elapsed = performance.now() - started;
 
 		expect(elapsed).toBeGreaterThanOrEqual(976);
 		expect(elapsed).toBeLessThan(1250);
@@ -278,6 +287,40 @@ describe("ShapingProxy", () => {
 		await sleep(50);
 		expect(requests).toStrictEqual(["GET /sync HTTP/1.1"]);
 		expect(classifyRequestLine(requests[0] ?? "")).toBe("event-stream");
+	});
+
+	it("reads the request line from what the client sent, not from the answer", async () => {
+		const answering = createServer((socket) => {
+			socket.on("error", () => {});
+			socket.once("data", () => socket.end("HTTP/1.1 204 No Content\r\n\r\n"));
+		});
+
+		answering.listen(0, "127.0.0.1");
+		await once(answering, "listening");
+
+		const address = answering.address();
+
+		if (!isAddressInfo(address)) throw new Error("Answering server has no port");
+
+		const answered = await ShapingProxy.start(address.port);
+		const requests: string[] = [];
+
+		answered.onRequest((_id, requestLine) => {
+			requests.push(requestLine);
+		});
+
+		const socket = connect(answered.port, "127.0.0.1");
+		const ended = once(socket, "end");
+
+		clients.push(socket);
+		socket.on("error", () => {});
+		socket.resume();
+		socket.write("POST /sync HTTP/1.1\r\n\r\n");
+		await ended;
+		await answered.close();
+		answering.close();
+
+		expect(requests).toStrictEqual(["POST /sync HTTP/1.1"]);
 	});
 
 	it("reports an over-long first line as it is without waiting for a CRLF", async () => {

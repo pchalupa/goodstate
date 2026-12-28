@@ -7,14 +7,16 @@ import { LinkCutError } from "./errors/link-cut-error";
 /** Direction of a batch on the link, seen from the replica. */
 export type LinkDirection = "sent" | "received";
 
-/** Connects a replica to a relay replica on the same page over a link that can be cut and restored. */
+/** Connector from a replica to a relay replica on the same page, over a link that can be cut and restored. */
 export class LinkConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	public readonly traffic = new Observable<[direction: LinkDirection, entries: Entries]>();
+	public readonly trafficObservable = new Observable<[direction: LinkDirection, entries: Entries]>();
 
 	readonly #relay: Replica;
+	/** Delay before each batch crosses the link, in milliseconds. */
 	readonly #latency = 300;
 	#controller = new AbortController();
+	/** Set while a sent batch merges into the relay, so that change isn't received back. */
 	#sending = false;
 
 	constructor(relay: Replica) {
@@ -39,7 +41,7 @@ export class LinkConnector implements Connector {
 
 					if (!signal.aborted) {
 						this.delegate?.connectorDidReceive(snapshot);
-						this.traffic.notify("received", snapshot);
+						this.trafficObservable.notify("received", snapshot);
 					}
 				}
 			}),
@@ -48,7 +50,7 @@ export class LinkConnector implements Connector {
 		const { data } = this.#relay.encode();
 
 		this.delegate?.connectorDidReceive(data);
-		this.traffic.notify("received", data);
+		this.trafficObservable.notify("received", data);
 	}
 
 	public async send(entries: Entries): Promise<void> {
@@ -66,14 +68,14 @@ export class LinkConnector implements Connector {
 			this.#sending = false;
 		}
 
-		this.traffic.notify("sent", entries);
+		this.trafficObservable.notify("sent", entries);
 	}
 
 	public close(): void {
 		this.#controller.abort();
 	}
 
-	/** Drops the connection as if the link went down. The engine has to retry to use the link again. */
+	/** Drops the connection as if the link went down, so the engine has to retry to use the link again. */
 	public cutLink(): void {
 		this.#controller.abort(new LinkCutError());
 		this.delegate?.connectorDidClose();

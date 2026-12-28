@@ -21,7 +21,7 @@ interface BoardProps {
 	onNewTicket: (status: TicketStatus) => void;
 }
 
-/** Renders one board: four status columns, scrolling sideways below `md` between the filters row and the New action bar. */
+/** Renders a board page: headers, the four status columns, and below `md` the filters row and New action bar. */
 export const Board = ({ boardId, search, onNewTicket }: BoardProps) => {
 	const { t } = useTranslation();
 	const { id: userId } = useUser();

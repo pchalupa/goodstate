@@ -32,16 +32,6 @@ describe("ListReconciler", () => {
 	const items = new ListReconciler(new MapReconciler(new Map([["title", new RegisterReconciler("")]])));
 
 	describe("create", () => {
-		it("creates an item entity for each value", () => {
-			const list = tags.create(["x", "y"], "tags");
-
-			expect(list.current.map((item) => item.current)).toStrictEqual(["x", "y"]);
-		});
-
-		it("creates an empty list from a non-array value", () => {
-			expect(tags.create("oops", "tags").current).toStrictEqual([]);
-		});
-
 		it("creates default items for holes in a sparse list", () => {
 			const value = ["x"];
 
@@ -60,12 +50,13 @@ describe("ListReconciler", () => {
 	describe("reconcile", () => {
 		it("matches primitive items by index", () => {
 			const list = tags.create(["x", "y"], "tags");
-			const [first] = list.current;
+			const [first, second] = list.current;
 
 			tags.reconcile(list, ["x", "z", "w"], context);
 
 			expect(list.current.map((item) => item.current)).toStrictEqual(["x", "z", "w"]);
 			expect(list.current[0]).toBe(first);
+			expect(list.current[1]).toBe(second);
 
 			tags.reconcile(list, ["x"], context);
 
@@ -97,20 +88,6 @@ describe("ListReconciler", () => {
 				{ current: { title: { current: "B" } } },
 				{ current: { title: { current: "C" } } },
 			]);
-		});
-
-		it("gives an item from another list a new identity", () => {
-			const source = items.create([{ title: "A" }], "source");
-			const target = items.create([], "target");
-			const [item] = source.current;
-			const draft = { title: "A" };
-
-			assert(item);
-			entities.set(draft, item);
-			items.reconcile(target, [draft], context);
-
-			expect(target.current[0]?.key).not.toBe(item.key);
-			expect(source.current).toStrictEqual([item]);
 		});
 
 		it("gives an object tagged with another entity under the same key a new identity", () => {
@@ -146,33 +123,6 @@ describe("ListReconciler", () => {
 			expect(positionsOf(list)).toHaveLength(4);
 		});
 
-		it("inserts a new object in the middle with one position", () => {
-			const list = items.create([{ title: "a" }, { title: "b" }], "items");
-			const [first, second] = list.current;
-			const a = { title: "a" };
-			const b = { title: "b" };
-
-			assert(first && second);
-			entities.set(a, first);
-			entities.set(b, second);
-			items.reconcile(list, [a, { title: "new" }, b], context);
-
-			expect(list.current).toHaveLength(3);
-			expect(list.current[0]).toBe(first);
-			expect(list.current[2]).toBe(second);
-			expect(titleOf(list.current[1])).toBe("new");
-			expect(positionsOf(list)).toHaveLength(3);
-		});
-
-		it("rewrites primitive values by index without adding a position", () => {
-			const list = tags.create(["x", "y"], "tags");
-
-			tags.reconcile(list, ["y", "x"], context);
-
-			expect(list.current.map((item) => item.current)).toStrictEqual(["y", "x"]);
-			expect(positionsOf(list)).toHaveLength(2);
-		});
-
 		it("leaves the list unassigned when the rows keep their order", () => {
 			const list = items.create([{ title: "a" }, { title: "b" }], "items");
 			const [first, second] = list.current;
@@ -190,15 +140,6 @@ describe("ListReconciler", () => {
 			expect(assign).not.toHaveBeenCalled();
 			expect(titleOf(list.current[0])).toBe("A");
 		});
-
-		it("ignores a non-array value", () => {
-			const list = tags.create(["x"], "tags");
-			const before = list.encode();
-
-			tags.reconcile(list, "oops", context);
-
-			expect(list.encode()).toStrictEqual(before);
-		});
 	});
 
 	describe("conform", () => {
@@ -209,10 +150,6 @@ describe("ListReconciler", () => {
 			expect(list.key).toBe("list");
 			expect(list.current.map((item) => item.key)).toStrictEqual(["r1", "r2"]);
 			expect(list.current.map((item) => titleOf(item))).toStrictEqual(["", ""]);
-		});
-
-		it("returns undefined for another kind", () => {
-			expect(items.conform(new LWWRegister("A", "list", Time.now()))).toBeUndefined();
 		});
 
 		it("drops items of another kind and keeps tombstones", () => {

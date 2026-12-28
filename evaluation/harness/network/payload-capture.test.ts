@@ -76,7 +76,7 @@ describe("parseResponses", () => {
 		expect(segments.reduce((total, segment) => total + segment.wireBytes, 0)).toBe(wire.length);
 	});
 
-	it("accounts every wire byte to a chunk, a head or a terminator", () => {
+	it("treats bytes without a head as the continuation of a chunked body and accounts every wire byte to a chunk", () => {
 		const frame = 'event: entries\ndata: {"c":3}\n\n';
 		const wire = Buffer.from(`${chunk(": ping\n\n")}${chunk(frame)}`);
 		const [segment] = parseResponses(wire);
@@ -85,20 +85,10 @@ describe("parseResponses", () => {
 			(entry) => entry.start < (parsed?.end ?? 0) && (parsed?.start ?? 0) < entry.end,
 		);
 
+		expect(segment?.headers).toBeNull();
+		expect(String(parsed?.data)).toBe('{"c":3}');
 		expect(segment?.wireBytes).toBe(wire.length);
 		expect(carrying?.map((entry) => entry.wireBytes)).toStrictEqual([Buffer.byteLength(chunk(frame))]);
-	});
-
-	it("treats bytes without a head as the continuation of a chunked body", () => {
-		const frame = 'event: entries\ndata: {"b":2}\n\n';
-		const [segment] = parseResponses(Buffer.from(chunk(frame)));
-
-		expect(segment?.headers).toBeNull();
-		expect(
-			parseFrames(segment?.body ?? Buffer.alloc(0))
-				.filter((candidate) => candidate.event === "entries")
-				.map((entry) => String(entry.data)),
-		).toStrictEqual(['{"b":2}']);
 	});
 });
 

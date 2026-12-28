@@ -19,7 +19,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm clutter:check
       - run: pnpm ts:check
-      - run: pnpm test
+      - run: pnpm test:coverage
   react-doctor:
     runs-on: ubuntu-latest
     timeout-minutes: 5

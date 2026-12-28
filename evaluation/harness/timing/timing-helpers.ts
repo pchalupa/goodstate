@@ -10,10 +10,10 @@ import type { ClockOffset } from "./clock-sync.ts";
 /** A priority the timing trials toggle between. */
 export type TimedPriority = "high" | "low";
 
-/** The card label text of each timed priority. */
+/** Name the app shows for each timed priority. */
 export const priorityLabels: Record<TimedPriority, string> = { high: "High", low: "Low" };
 
-/** Selects every ticket card on a board. */
+/** Selector of every ticket card on a board. */
 export const cardsSelector = 'main a[href*="/tickets/"]';
 
 const quietMs = 500;
@@ -32,7 +32,7 @@ export function trialsFromEnvironment(defaultTrials: number): number {
 	return trials;
 }
 
-/** Returns the trials per series at `size` tickets: `EVALUATION_TRIALS` when set, otherwise 100 below 1,000 tickets and 30 from 1,000 up. */
+/** Returns `EVALUATION_TRIALS`, or else 100 trials per series below 1,000 tickets and 30 from 1,000 up. */
 export function trialsForBoardSize(size: number): number {
 	let defaultTrials = 100;
 
@@ -41,7 +41,7 @@ export function trialsForBoardSize(size: number): number {
 	return trialsFromEnvironment(defaultTrials);
 }
 
-/** Tells whether `EVALUATION_SCENARIOS`, a comma-separated list of scenario ids, includes `scenario`; unset includes every scenario. */
+/** Tells whether `scenario` is among the comma-separated ids in `EVALUATION_SCENARIOS`, or the variable is unset. */
 export function includesScenario(scenario: string): boolean {
 	const filter = process.env.EVALUATION_SCENARIOS;
 	let included = true;
@@ -107,7 +107,7 @@ export function cardSelector(ticketId: string): string {
 	return `main a[href*="/tickets/${ticketId}"]`;
 }
 
-/** Returns the card label of a priority. */
+/** Returns the label of a card's priority icon, such as `Priority: High`. */
 export function priorityLabel(priority: TimedPriority): string {
 	return `Priority: ${priorityLabels[priority]}`;
 }
@@ -131,7 +131,7 @@ export function pickTimedTicket(remote: Remote, boardId: string): { id: string; 
 	return picked;
 }
 
-/** Reads a ticket's priority from a page's store, or null when the ticket is absent. */
+/** Reads a ticket's priority from a page's store, or `null` when the ticket is absent. */
 function readPriority(page: Page, ticketId: string): Promise<string | null> {
 	return page.evaluate<string | null>(`(() => {
 		const store = window.goodstate;
@@ -208,14 +208,17 @@ export async function waitForLanding(
 	await Promise.all(devices.map((device) => waitForQuiet(device.proxy, quietMs, boundMs)));
 }
 
-/** A session's clock in a timing record. */
+/** A session's clock as timing and stall records keep it. */
 export interface SessionClock {
+	/** Offset of the first estimate, which converts the session's marks. */
 	offsetMs: number;
+	/** Larger error bound of the two estimates. */
 	errorMs: number;
+	/** Change of the offset from the first estimate to the second. */
 	driftMs: number;
 }
 
-/** Describes a session's clock: the batch-start offset used for conversion, the larger error bound, and the drift since the start. */
+/** Returns a session's clock entry from the estimate that converts its marks and a later one. */
 export function clockEntry(start: ClockOffset, current: ClockOffset): SessionClock {
 	return {
 		offsetMs: start.offsetMs,

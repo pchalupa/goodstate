@@ -25,18 +25,7 @@ const record = (trial: number): PayloadRecord => ({
 });
 
 describe("createResultsWriter", () => {
-	it("writes each record as one line immediately", () => {
-		const directory = mkdtempSync(join(tmpdir(), "results-writer-"));
-		const writer = createResultsWriter(directory);
-
-		writer.write(record(1));
-		const written = readFileSync(join(directory, "records.jsonl"), "utf8").trim().split("\n");
-
-		expect(written).toHaveLength(1);
-		expect(JSON.parse(written[0] ?? "")).toStrictEqual(record(1));
-	});
-
-	it("appends without rewriting", () => {
+	it("creates the run folder and appends each record as one line", () => {
 		const directory = mkdtempSync(join(tmpdir(), "results-writer-"));
 		const writer = createResultsWriter(join(directory, "nested", "run"));
 

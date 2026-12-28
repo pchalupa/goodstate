@@ -5,18 +5,18 @@ import { useTranslation } from "react-i18next";
 
 import { BoardForm } from "./parts/board-form";
 
-/** Controls a board dialog from its parent. */
+/** Handle that lets a parent open the board dialog. */
 export interface BoardDialogHandle {
-	/** Opens the dialog. */
 	open: () => void;
 }
 
 interface BoardDialogProps {
 	ref?: Ref<BoardDialogHandle>;
+	/** Board to rename; without one the dialog creates a new board. */
 	board?: Pick<Board, "id" | "name" | "description">;
 }
 
-/** Shows the New board dialog, or the Rename board dialog for `board`, as a bottom sheet below `md`, once `open` is called through `ref`. */
+/** Shows the New board or Rename board dialog, a bottom sheet below `md`, once `open` is called through `ref`. */
 export const BoardDialog = ({ ref, board }: BoardDialogProps) => {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);

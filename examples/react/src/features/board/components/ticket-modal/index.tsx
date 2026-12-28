@@ -6,7 +6,7 @@ import { EditTicketDialog } from "./parts/edit-ticket-dialog";
 import type { TicketDraft } from "./parts/fields";
 import { NewTicketDialog } from "./parts/new-ticket-dialog";
 
-/** Controls a ticket modal from its parent. */
+/** Handle that lets a parent open the ticket modal. */
 export interface TicketModalHandle {
 	/** Opens the modal on a new ticket seeded from the draft. */
 	open: (initial?: Partial<TicketDraft>) => void;
@@ -15,11 +15,13 @@ export interface TicketModalHandle {
 interface TicketModalProps {
 	ref?: Ref<TicketModalHandle>;
 	boardId: string;
+	/** Id of the ticket to show; an id not on the board shows a new ticket form instead. */
 	id?: string;
+	/** Called when the modal closes, also when the shown ticket is deleted. */
 	onClose?: () => void;
 }
 
-/** Shows the ticket with `id` on board `boardId`, a new ticket form for an unknown `id`, or a new ticket once `open` is called through `ref`, until the modal closes or the shown ticket is deleted. */
+/** Shows a board's ticket in a dialog, or a new ticket form once `open` is called through `ref` without an `id`. */
 export const TicketModal = ({ ref, boardId, id, onClose }: TicketModalProps) => {
 	const [draft, setDraft] = useState<Partial<TicketDraft>>();
 	const [seen, setSeen] = useState(false);

@@ -4,9 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import { SidebarContent } from "@/features/navigation/components/sidebar/parts/sidebar-content";
 
-/** Controls the drawer from its parent. */
+/** Handle that lets a parent open the drawer. */
 export interface DrawerHandle {
-	/** Opens the drawer. */
 	open: () => void;
 }
 
@@ -14,7 +13,7 @@ interface DrawerProps {
 	ref?: Ref<DrawerHandle>;
 }
 
-/** Shows the sidebar content in a 300px left sheet over a scrim once `open` is called through `ref`, closing when a link navigates. */
+/** Shows the sidebar content in a 300px left sheet once `open` is called through `ref`, closing on navigation. */
 export const Drawer = ({ ref }: DrawerProps) => {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);

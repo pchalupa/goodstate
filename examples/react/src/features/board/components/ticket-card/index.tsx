@@ -18,6 +18,7 @@ export interface CardTicket {
 	id: string;
 	title: string;
 	priority: Priority;
+	/** User id of the assignee, or `""` when unassigned. */
 	assignee: string;
 	labels: readonly string[];
 	comments: readonly unknown[];

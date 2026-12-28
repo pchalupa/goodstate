@@ -8,7 +8,7 @@ interface LinkKindIconProps {
 	kind: LinkKind;
 }
 
-/** Renders the icon of a link kind. */
+/** Renders the 14px icon of a link kind, green for a pull request. */
 export const LinkKindIcon = ({ kind }: LinkKindIconProps) => {
 	if (kind === "pull-request") return <GitPullRequestIcon size={iconSize} color="var(--green-11)" />;
 

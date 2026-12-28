@@ -6,10 +6,11 @@ import { colorFor } from "@/modules/color/label-color";
 
 interface LabelProps {
 	name: string;
+	/** Called by the badge's remove button, which shows only when this is given. */
 	onRemove?: () => void;
 }
 
-/** Renders a label as a colored soft badge, removable when onRemove is given. */
+/** Renders a label as a colored soft badge. */
 export const Label = ({ name, onRemove }: LabelProps) => {
 	const { t } = useTranslation();
 	const color = colorFor(name);

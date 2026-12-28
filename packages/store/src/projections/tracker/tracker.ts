@@ -4,18 +4,26 @@ import { isObject } from "@goodstate/guards/is-object";
 import type { Projector } from "../projector";
 import type { Trackers } from "./trackers";
 
+/** Read-only view of a draft tracker, which reconcilers use to find what a recipe changed. */
 export interface ReadonlyTracker {
 	readonly entity: Entity;
 	readonly proxy: object;
+	/** Copy the proxy wraps: empty until `filled`, then holding unread children as their entities. */
 	readonly target: Record<string, unknown> | unknown[];
+	/** Child trackers that became dirty, in the order they did. */
 	readonly changed: readonly ReadonlyTracker[];
+	/** Whether `target` holds the entity's fields yet. */
 	readonly filled: boolean;
+	/** Whether the recipe wrote to this draft object itself. */
 	readonly written: boolean;
+	/** Whether the recipe wrote to this draft object or to anything below it. */
 	readonly dirty: boolean;
 }
 
+/** Key that makes a draft proxy return its tracker. */
 const self = Symbol("draft tracker");
 
+/** Proxy handler behind one draft object, which copies its entity lazily and records writes for reconcile. */
 export abstract class Tracker<
 	Source extends Entity = Entity,
 	Target extends Record<string, unknown> | unknown[] = Record<string, unknown> | unknown[],
@@ -96,6 +104,7 @@ export abstract class Tracker<
 		return Reflect.defineProperty(this.target, key, descriptor);
 	}
 
+	/** Seeds `target` from the entity on first call. */
 	public fill(): void {
 		if (this.filled) return;
 
@@ -103,12 +112,16 @@ export abstract class Tracker<
 		this.seed();
 	}
 
+	/** Copies the entity's fields into `target`, deferring child entities until they're read. */
 	protected abstract seed(): void;
 
+	/** Returns whether `value` at `key` is a child entity that still needs tracking. */
 	protected abstract deferred(key: string | symbol, value: unknown): value is Entity;
 
+	/** Returns the projector of the child at `key`, or `undefined` when `key` isn't a declared child. */
 	protected abstract child(key: string | symbol): Projector | undefined;
 
+	/** Returns the draft value of the child entity at `key`, or the entity itself when no projector declares it. */
 	protected track(entity: Entity, key: string | symbol): unknown {
 		const child = this.child(key);
 
@@ -117,6 +130,7 @@ export abstract class Tracker<
 		return entity;
 	}
 
+	/** Reads `key` from `target`, swapping a deferred child entity for its draft value. */
 	#settle(key: string | symbol): unknown {
 		this.fill();
 
@@ -137,6 +151,7 @@ export abstract class Tracker<
 		this.#mark();
 	}
 
+	/** Marks this tracker and its ancestors dirty, adding each to its parent's changes once. */
 	#mark(): void {
 		if (this.dirty) return;
 
@@ -152,6 +167,7 @@ export abstract class Tracker<
 		return value instanceof Tracker;
 	}
 
+	/** Returns the tracker behind a draft proxy, or `undefined` for any other value. */
 	public static of(value: unknown): Tracker | undefined {
 		if (isObject(value)) {
 			const tracker: unknown = Reflect.get(value, self);

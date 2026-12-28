@@ -5,9 +5,12 @@ import type { DurableObjectStorage } from "./durable-object-storage";
 export type { DurableObjectStorage } from "./durable-object-storage";
 
 /**
- * Persists a replica in a Durable Object's storage, one key per root.
+ * Connector that persists a replica in a Durable Object's storage, one key per root.
  *
  * @example
+ * import { DurableObjectConnector } from "@goodstate/durable-object-connector";
+ * import { SyncEngine } from "@goodstate/sync-engine";
+ *
  * const sync = new SyncEngine(store, new DurableObjectConnector(ctx.storage));
  *
  * sync.onError((error) => console.error(error));
@@ -15,6 +18,7 @@ export type { DurableObjectStorage } from "./durable-object-storage";
  * await sync.ready();
  */
 export class DurableObjectConnector implements Connector {
+	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 
 	#storage: DurableObjectStorage;
@@ -35,5 +39,6 @@ export class DurableObjectConnector implements Connector {
 		if (Object.keys(entries).length) await this.#storage.put({ ...entries });
 	}
 
+	/** Does nothing, since reading and writing storage needs no open connection. */
 	public close(): void {}
 }

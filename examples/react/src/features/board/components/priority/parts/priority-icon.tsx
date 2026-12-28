@@ -4,10 +4,11 @@ import type { Priority as TicketPriority } from "example-schema";
 interface PriorityIconProps {
 	priority: TicketPriority;
 	size: 12 | 14;
+	/** Accessible name for an icon without text beside it, which otherwise stays hidden from assistive tech. */
 	label?: string;
 }
 
-/** Renders the icon of a ticket priority in its priority color, named by `label` when no text sits beside it. */
+/** Renders the icon of a ticket priority in its priority color. */
 export const PriorityIcon = ({ priority, size, label }: PriorityIconProps) => {
 	let role: "img" | undefined;
 	let hidden: true | undefined = true;

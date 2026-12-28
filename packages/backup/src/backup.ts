@@ -9,14 +9,33 @@ import { BackupError } from "./errors/backup-error";
 import { BackupMalformedError } from "./errors/backup-malformed-error";
 import { BackupSchemaMismatchError } from "./errors/backup-schema-mismatch-error";
 
-/** The part of a store a backup reads and writes. */
+/**
+ * The part of a store a backup reads and writes.
+ *
+ * @example
+ * import { Backup, type BackupStore } from "@goodstate/backup";
+ *
+ * const toFile = (store: BackupStore) => new File([Backup.export(store)], "backup.json", { type: "application/json" });
+ */
 export interface BackupStore {
+	/** Schema an export records and an import checks the backup's schema against. */
 	readonly schema: Schema;
+	/** Returns every root's encoded entry in `data`, which an export writes as its `content`. */
 	encode(): { data: Readonly<Record<string, unknown>> };
+	/** Merges a backup's `content`, keyed by root name, in one change. */
 	merge(entries: Readonly<Record<string, unknown>>): void;
 }
 
-/** Exports a store to self-describing JSON and imports such JSON back by merging it. */
+/**
+ * Backups of a store as self-describing JSON, imported back by merging so an older backup never undoes later edits.
+ *
+ * @example
+ * import { Backup } from "@goodstate/backup";
+ *
+ * await saveFile("backup.json", Backup.export(store));
+ *
+ * Backup.import(store, await openFile());
+ */
 export class Backup {
 	static #formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
 	static #producer = { name: packageJson.name, version: packageJson.version };
@@ -37,7 +56,14 @@ export class Backup {
 		return JSON.stringify(file, null, "\t");
 	}
 
-	/** Imports backup JSON into the store by merging it. */
+	/**
+	 * Merges backup JSON into the store, keeping the newer edit wherever the two conflict.
+	 *
+	 * @throws {BackupMalformedError} When `json` isn't a backup this version can read, with the underlying error as its
+	 * `cause` if there is one. Nothing is merged then.
+	 * @throws {BackupSchemaMismatchError} When the store's schema can't hold the backup's, such as a property or an
+	 * enumeration literal it lacks or a changed type. Nothing is merged then.
+	 */
 	public static import(store: Pick<BackupStore, "schema" | "merge">, json: string): void {
 		try {
 			const file: unknown = JSON.parse(json);

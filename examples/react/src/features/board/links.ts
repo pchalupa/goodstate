@@ -1,10 +1,11 @@
 /** What a ticket link points to. */
 export type LinkKind = "pull-request" | "commit" | "document";
 
-/** How a link is shown: its kind, a short title and a secondary meta text. */
+/** How a ticket link is shown, derived from its URL. */
 export interface LinkDescription {
 	kind: LinkKind;
 	title: string;
+	/** Secondary text beside the title, such as a PR number, a short commit hash or a host, or `""` for none. */
 	meta: string;
 }
 
@@ -53,7 +54,7 @@ export function describeLink(url: string): LinkDescription {
 	return { kind: "document", title, meta: parsed.hostname };
 }
 
-/** Returns the trimmed input as a link URL when it is an http or https URL, otherwise undefined. */
+/** Returns the input as a normalized URL when it is an http or https URL, otherwise `undefined`. */
 export function parseLinkInput(input: string): string | undefined {
 	const text = input.trim();
 

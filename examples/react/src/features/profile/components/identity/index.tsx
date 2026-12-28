@@ -7,7 +7,7 @@ import { useQuery } from "@/store";
 
 import { Stat } from "./parts/stat";
 
-/** Shows the current user with the assigned count: beside the name from `md` up, in a divided row below it on mobile. */
+/** Shows the current user with the assigned count, under the name from `md` up and in a divided row on mobile. */
 export const Identity = () => {
 	const { t } = useTranslation();
 	const { id: userId, user } = useUser();

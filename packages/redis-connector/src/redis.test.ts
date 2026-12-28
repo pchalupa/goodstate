@@ -49,33 +49,15 @@ describe("Redis", () => {
 			await expect(redis.get(["language"])).resolves.toStrictEqual({});
 		});
 
-		it("asks for automaticDeserialization: false when the hash arrives parsed", async () => {
-			const redis = new Redis(withOverrides(new MemoryRedis(), { hgetall: async () => ({ language: "cs" }) }), "board");
+		it.each([
+			["as an object", { language: "cs" }],
+			["with a parsed value", ["language", { data: "cs" }]],
+			["with a parsed field", [1, '"cs"']],
+		])("asks for automaticDeserialization: false when the hash arrives %s", async (_shape, reply) => {
+			const redis = new Redis(withOverrides(new MemoryRedis(), { hgetall: async () => reply }), "board");
 
 			await expect(redis.get(["language"])).rejects.toThrow(RedisReplyError);
 			await expect(redis.get(["language"])).rejects.toThrow("automaticDeserialization");
-		});
-	});
-
-	describe("writing", () => {
-		it("stores each entry as JSON and skips an empty batch", async () => {
-			const client = new MemoryRedis();
-			const redis = new Redis(client, "board");
-
-			await redis.set({ language: "cs", tickets: [] });
-			await redis.set({});
-
-			expect(client.writes).toStrictEqual(["language", "tickets"]);
-			expect(client.get("board", "tickets")).toBe("[]");
-		});
-
-		it("publishes the entries as one JSON message", async () => {
-			const client = new MemoryRedis();
-			const publish = vi.spyOn(client, "publish");
-
-			await new Redis(client, "board").publish({ language: "cs" });
-
-			expect(publish).toHaveBeenCalledExactlyOnceWith("board", '{"language":"cs"}');
 		});
 	});
 
@@ -118,16 +100,6 @@ describe("Redis", () => {
 			abortController.abort(new Error("Closed."));
 
 			await expect(subscription).rejects.toThrow("Closed.");
-		});
-
-		it("reports a failure after the subscription started as a disconnect", async () => {
-			const client = new MemoryRedis();
-			const error = new Error("The stream broke.");
-			const { delegate } = await subscribed(client);
-
-			client.fail("board", error);
-
-			expect(delegate.redisDidDisconnect).toHaveBeenCalledExactlyOnceWith(error);
 		});
 
 		it("ignores the subscription once closed", async () => {

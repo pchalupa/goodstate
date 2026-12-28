@@ -1,6 +1,6 @@
 import UnderlyingEventSource from "react-native-sse";
 
-/** Carries an event stream message's `data`, as the WHATWG `MessageEvent` does. */
+/** Event that carries an event stream message's `data`, as the WHATWG `MessageEvent` does. */
 export class MessageEvent extends Event {
 	public readonly data: unknown;
 
@@ -10,7 +10,7 @@ export class MessageEvent extends Event {
 	}
 }
 
-/** WHATWG-shaped `EventSource` over `react-native-sse`, which closes on any error instead of retrying. */
+/** WHATWG-shaped `EventSource` that closes on any error instead of retrying, built on `react-native-sse`. */
 export class EventSource extends EventTarget {
 	public static readonly CONNECTING = 0;
 	public static readonly OPEN = 1;

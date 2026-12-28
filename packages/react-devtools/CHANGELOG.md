@@ -1,5 +1,13 @@
 # @goodstate/react-devtools
 
+## 14.0.0
+
+### Patch Changes
+
+- a58ae84: Rewrite the doc comments of every public export, so editor hovers explain what it does, which errors it throws and its defaults, and show an example that starts with its import.
+- Updated dependencies [a58ae84]
+  - @goodstate/guards@14.0.0
+
 ## 13.2.0
 
 ### Patch Changes

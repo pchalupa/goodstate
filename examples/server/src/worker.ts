@@ -43,7 +43,7 @@ export class StoreObject extends DurableObject<Env> {
 	}
 }
 
-/** Sends every request to the one `StoreObject`, so all clients share its store. */
+/** Worker handler that sends every request to the one {@link StoreObject}, so all clients share its store. */
 export default {
 	fetch(request, env) {
 		return env.STORE.getByName(STORE_NAME).fetch(request);

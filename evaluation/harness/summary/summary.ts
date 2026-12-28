@@ -17,7 +17,6 @@ function statusText(status: Status): string {
 	return written;
 }
 
-/** Writes a cell as plain text. */
 function cellText(cell: Cell): string {
 	let written: string;
 
@@ -65,7 +64,6 @@ function table(headers: string[], rows: Cell[][]): string {
 	return lines.join("\n");
 }
 
-/** Renders a block. */
 function block(content: Block): string {
 	let rendered: string;
 
@@ -97,7 +95,7 @@ function flag(content: Flag): string {
 	return rendered;
 }
 
-/** Renders `summary.md` for a run; `report` is undefined for a run without a Playwright report and null when it is missing. */
+/** Renders a run's `summary.md`, with `report` absent for a non-Playwright run and `null` when it can't be read. */
 export function renderSummary(
 	run: RunEnvironment,
 	records: EvaluationRecord[],

@@ -2,16 +2,20 @@
 export interface NetworkProfile {
 	name: string;
 	oneWayDelayMs: number;
+	/** Server-to-client bandwidth in Kbps of 1,024 bit/s, or `null` for unlimited. */
 	downKbps: number | null;
+	/** Client-to-server bandwidth in Kbps of 1,024 bit/s, or `null` for unlimited. */
 	upKbps: number | null;
+	/** URL that defines the preset the profile copies, or `null` for the harness's own. */
 	source: string | null;
+	/** Version of `source`, or `null` for the harness's own. */
 	version: string | null;
 }
 
 const lighthouseSource = "https://raw.githubusercontent.com/GoogleChrome/lighthouse/v12.0.0/core/config/constants.js";
 const lighthouseVersion = "v12.0.0";
 
-/** Loopback followed by Lighthouse's throttling presets from fast to slow, with half the preset RTT as one-way delay. */
+/** Loopback, then Lighthouse's throttling presets from fast to slow, with half the preset RTT as one-way delay. */
 export const profiles: readonly NetworkProfile[] = [
 	{ name: "loopback", oneWayDelayMs: 0, downKbps: null, upKbps: null, source: null, version: null },
 	{

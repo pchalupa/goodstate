@@ -71,14 +71,14 @@ const readText = (response: Response) => {
 /** `Accept-Encoding` headers that ask for no compression and for gzip. */
 const acceptEncodings: Array<Record<string, string>> = [{}, { "Accept-Encoding": "gzip, deflate, br" }];
 
-/** Events named `name` in a stream's text so far. */
+/** Returns the complete events named `name` in a stream's text so far. */
 const events = (text: string, name: string) =>
 	text
 		.split("\n\n")
 		.slice(0, -1)
 		.filter((event) => event.startsWith(`event: ${name}\n`));
 
-/** Data of an event, parsed as JSON. */
+/** Parses the data of an event as JSON. */
 const dataOf = (event: string | undefined) => JSON.parse(event?.split("\ndata: ")[1] ?? "null");
 
 /** Body of a push answered 400. */
@@ -116,8 +116,8 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
-	it("streams a push to other clients but not to the one that pushed", async () => {
-		const { app } = createApp();
+	it("streams a push to other clients but not to the one that pushed, which still gets later changes", async () => {
+		const { store, app } = createApp();
 		const a = readText(await app.request(`${url}?client=a`));
 		const b = readText(await app.request(`${url}?client=b`));
 
@@ -133,12 +133,21 @@ describe("createServer", () => {
 		expect(events(b.read.text, "entries")[0]).toContain('"cs"');
 		expect(events(a.read.text, "entries")).toHaveLength(0);
 
+		store.mutate((draft) => {
+			draft.language = "en";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(a.read.text, "entries")).toHaveLength(1);
+		});
+		expect(events(a.read.text, "entries")[0]).toContain('"en"');
+
 		await a.cancel();
 		await b.cancel();
 	});
 
-	it("streams a push without client and a change from the store itself to every stream", async () => {
-		const { store, app } = createApp();
+	it("streams a push without client to every stream", async () => {
+		const { app } = createApp();
 		const a = readText(await app.request(`${url}?client=a`));
 		const anonymous = readText(await app.request(url));
 
@@ -152,14 +161,6 @@ describe("createServer", () => {
 			expect(events(a.read.text, "entries")).toHaveLength(1);
 			expect(events(anonymous.read.text, "entries")).toHaveLength(1);
 		});
-		store.mutate((draft) => {
-			draft.language = "en";
-		});
-
-		await vi.waitFor(() => {
-			expect(events(a.read.text, "entries")).toHaveLength(2);
-			expect(events(anonymous.read.text, "entries")).toHaveLength(2);
-		});
 
 		await a.cancel();
 		await anonymous.cancel();
@@ -171,6 +172,7 @@ describe("createServer", () => {
 		const response = await app.request(url, { headers: { "Accept-Encoding": "GZIP, deflate, br" } });
 
 		expect(response.headers.get("Content-Encoding")).toBe("gzip");
+		expect(response.headers.get("Content-Type")).toBe("text/event-stream");
 		expect(response.headers.get("Vary")).toContain("Accept-Encoding");
 
 		const stream = readText(decoded(response));
@@ -191,25 +193,22 @@ describe("createServer", () => {
 		await stream.cancel();
 	});
 
-	it.each<Record<string, string>>([{ "Accept-Encoding": "br" }, {}])(
-		"streams plain text when the client sends %o",
-		async (headers) => {
-			const { app } = createApp();
+	it("streams plain text when the client accepts an encoding other than gzip", async () => {
+		const { app } = createApp();
 
-			const response = await app.request(url, { headers });
+		const response = await app.request(url, { headers: { "Accept-Encoding": "br" } });
 
-			expect(response.headers.get("Content-Encoding")).toBeNull();
+		expect(response.headers.get("Content-Encoding")).toBeNull();
 
-			const stream = readText(response);
+		const stream = readText(response);
 
-			await vi.waitFor(() => {
-				expect(stream.read.text).toContain("event: snapshot");
-			});
-			await stream.cancel();
-		},
-	);
+		await vi.waitFor(() => {
+			expect(stream.read.text).toContain("event: snapshot");
+		});
+		await stream.cancel();
+	});
 
-	it("sends a heartbeat every 5 s", async () => {
+	it("sends a heartbeat every 5 s until the stream ends", async () => {
 		vi.useFakeTimers();
 
 		const { app } = createApp();
@@ -224,6 +223,10 @@ describe("createServer", () => {
 		expect(stream.read.text).toContain(": ping\n\n");
 
 		await stream.cancel();
+
+		await vi.waitFor(() => {
+			expect(vi.getTimerCount()).toBe(0);
+		});
 	});
 
 	it.each(acceptEncodings)("ends a stream at its maximum duration when the client sends %o", async (headers) => {
@@ -266,6 +269,18 @@ describe("createServer", () => {
 		expect(unsubscribe).not.toHaveBeenCalled();
 
 		controller.abort();
+
+		await vi.waitFor(() => {
+			expect(unsubscribe).toHaveBeenCalledOnce();
+		});
+	});
+
+	it("stops listening to the store at once when the request had already aborted", async () => {
+		const { store, app } = createApp();
+		const unsubscribe = vi.fn();
+
+		vi.spyOn(store, "onChange").mockReturnValue(unsubscribe);
+		await app.request(url, { signal: AbortSignal.abort() });
 
 		await vi.waitFor(() => {
 			expect(unsubscribe).toHaveBeenCalledOnce();
@@ -323,6 +338,7 @@ describe("createServer", () => {
 		const response = await push(app, body);
 
 		expect(response.status).toBe(400);
+		expect(response.headers.get("Content-Type")).toBe("application/json");
 		expect(await response.json()).toStrictEqual(malformedPush);
 		expect(store.query((state) => state.language)).toBe("en");
 	});
@@ -356,6 +372,7 @@ describe("createServer", () => {
 		});
 
 		expect(response.status).toBe(413);
+		expect(response.headers.get("Content-Type")).toBe("application/json");
 		expect(await response.json()).toStrictEqual({ code: "push-too-large", message: expect.any(String), fatal: true });
 		expect(store.query((state) => state.language)).toBe("en");
 	});
@@ -427,6 +444,7 @@ describe("createServer", () => {
 		const response = await push(app, JSON.stringify(encodedLanguage("cs")));
 
 		expect(response.status).toBe(503);
+		expect(response.headers.get("Content-Type")).toBe("application/json");
 		expect(await response.json()).toStrictEqual({
 			code: "flush-failed",
 			message: "Error: Redis is unreachable.",

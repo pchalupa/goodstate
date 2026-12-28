@@ -8,7 +8,7 @@ import { applyToTickets, type Field, fields, newTicket, type Operation } from ".
 /** Id of the one board every replica works on. */
 const boardId = "board";
 
-/** The ticket fields the properties read, in board order. */
+/** The fields of a ticket that the properties read. */
 interface TicketView {
 	id: string;
 	title: string;
@@ -16,29 +16,37 @@ interface TicketView {
 	priority: string;
 }
 
-/** One encoded register: its value and timestamp. */
+/** A ticket field's last-writer-wins register, read from encoded state. */
 export interface Register {
 	data: unknown;
+	/** Encoded `Time` of the last write, as `<ISO time>+<counter>+<replica id>`. */
 	timestamp: string;
 }
 
 /** A replica of the Kanban store with its own module instance, clock and replica id. */
 export interface Replica {
+	/** Replica id that ends every timestamp the replica writes. */
 	id: string;
 	server: boolean;
+	/** Shift of the replica's `Date` from real time. */
 	offsetMs: number;
 	createBoard(ticketIds: readonly string[]): void;
+	/** Applies `operation` when its ticket is on the board, or isn't for a create, and tells whether it did. */
 	apply(operation: Operation): boolean;
+	/** Encodes the whole state as a JSON payload for another replica's {@link Replica.receive}. */
 	exchange(): string;
 	receive(payload: string): void;
+	/** Returns the decoded state, as the store's queries see it. */
 	snapshot(): unknown;
+	/** Returns the board's tickets in board order. */
 	tickets(): TicketView[];
+	/** Returns what {@link Replica.exchange} sends, parsed. */
 	encoded(): unknown;
 }
 
 const realNow = Date.now.bind(Date);
 
-/** Runs `work` with only `Date` faked, set to the real time shifted by `offsetMs`; timers and `performance` stay real. */
+/** Runs `work` with only `Date` faked, at the real time plus `offsetMs`; timers and `performance` stay real. */
 function withClock<Result>(offsetMs: number, work: () => Result): Result {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(realNow() + offsetMs);
@@ -54,7 +62,7 @@ function withClock<Result>(offsetMs: number, work: () => Result): Result {
 	return result;
 }
 
-/** Reads `data` of an encoded entity, or undefined for other shapes. */
+/** Reads `data` of an encoded entity, or `undefined` for other shapes. */
 function dataOf(encoded: unknown): unknown {
 	let data: unknown;
 
@@ -118,7 +126,7 @@ export function readRegisters(encoded: unknown): Map<string, Partial<Record<Fiel
 	return registers;
 }
 
-/** Creates a replica from fresh module instances of the store, the clock and the schema, so it has its own clock and replica id. */
+/** Creates a replica on fresh module instances of the store, clock and schema, with its own clock and replica id. */
 export async function createReplica(options: { offsetMs: number; server: boolean }): Promise<Replica> {
 	vi.resetModules();
 

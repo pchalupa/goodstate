@@ -26,7 +26,11 @@ describe("GMap", () => {
 
 	it("asserts a map", () => {
 		expect(() => GMap.assert(new GMap({ title: new LWWRegister("Ticket") }))).not.toThrow();
-		expect(() => GMap.assert(new LWWRegister("value"))).toThrow(EntityMismatchError);
+		expect(() => GMap.assert(new LWWRegister("value"))).toThrow(new EntityMismatchError("GMap"));
+	});
+
+	it("names itself in Object.prototype.toString", () => {
+		expect(new GMap({}).toString()).toBe("[object GMap]");
 	});
 
 	it("derives by replacing fields and leaving out the ones the transform drops", () => {
@@ -62,16 +66,14 @@ describe("GMap", () => {
 		expect(Object.isFrozen(fields)).toBe(false);
 	});
 
-	it("replaces a field by assigning current, returns new fields and reports the change", () => {
+	it("replaces a field by assigning current and reports the change", () => {
 		const next = new LWWRegister("Task");
 		const map = new GMap({ title: new LWWRegister("Ticket"), done: new LWWRegister(false) });
-		const fields = map.current;
 		const delegate = { entityDidChange: vi.fn() };
 
 		map.delegate = delegate;
 		map.current = { ...map.current, title: next };
 
-		expect(map.current).not.toBe(fields);
 		expect(Object.isFrozen(map.current)).toBe(true);
 		expect(map.get("title")).toBe(next);
 		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(map);
@@ -96,6 +98,16 @@ describe("GMap", () => {
 		expect(replaced.delegate).toBe(delegate);
 		expect(replacement.delegate).toBe(delegate);
 		expect(adopted.delegate).toBe(delegate);
+	});
+
+	it("keeps the other fields and adds a new one when assigning current", () => {
+		const title = new LWWRegister("Ticket");
+		const owner = new LWWRegister("Ada");
+		const map = new GMap<Record<string, Entity>>({ title });
+
+		map.current = { owner };
+
+		expect(map.current).toStrictEqual({ title, owner });
 	});
 
 	it("round-trips a __proto__ field as an own field", () => {
@@ -131,15 +143,18 @@ describe("GMap", () => {
 		expect(map.encode()).toStrictEqual({ key: "person", data: { name: name.encode() }, metadata: { kind: "GMap" } });
 	});
 
-	it("adopts remote-only fields and reports the adoption", () => {
+	it("adopts remote-only fields and reports the adoption once", () => {
 		const owner = new LWWRegister("Ada", "owner");
+		const reviewer = new LWWRegister("Bob", "reviewer");
 		const local = new GMap<Record<string, Entity>>({});
 		const delegate = { entityDidChange: vi.fn() };
 
 		local.delegate = delegate;
-		local.merge(new GMap({ owner }));
+		local.merge(new GMap({ owner, reviewer }));
 
 		expect(local.get("owner")).toBe(owner);
+		expect(local.get("reviewer")).toBe(reviewer);
+		expect(Object.isFrozen(local.current)).toBe(true);
 		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(local);
 	});
 
@@ -237,11 +252,11 @@ describe("GMap", () => {
 		expect(mapDelegate.entityDidChange).not.toHaveBeenCalled();
 	});
 
-	it("returns a field entity by name", () => {
+	it("returns a field entity by name and nothing for an inherited name", () => {
 		const title = new LWWRegister("Ticket", "title");
 		const map = new GMap({ title }, "item-1");
 
 		expect(map.get("title")).toBe(title);
-		expect(map.get("missing")).toBeUndefined();
+		expect(map.get("toString")).toBeUndefined();
 	});
 });

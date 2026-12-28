@@ -25,7 +25,10 @@ const cycleTitles = ["A", "B"]
 	)
 	.toSorted();
 
-/** Estimated lower bounds of one update's delay in ms (round trip plus the compressed push up and `entries` event down), by board size and profile. */
+/**
+ * Estimated lower bounds of one update's delay in ms, by board size and profile: the round trip plus the compressed
+ * push up and `entries` event down.
+ */
 const propagationLowerBoundMs = {
 	"10": { "dense-4g": 42, "slow-4g": 174, "regular-3g": 327 },
 	"1000": { "dense-4g": 204, "slow-4g": 1_773, "regular-3g": 2_701 },

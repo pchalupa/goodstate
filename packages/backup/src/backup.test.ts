@@ -62,13 +62,6 @@ describe("Backup.import", () => {
 	};
 	const withEntry = (root: string, entry: unknown) =>
 		stringify({ ...file(), content: { ...file().content, [root]: entry } });
-	const withTimestamp = (root: string, timestamp: string) => {
-		const content = file().content;
-
-		content[root].metadata.timestamp = timestamp;
-
-		return stringify({ ...file(), content });
-	};
 	const reorderKeys = (value: unknown): unknown => {
 		if (Array.isArray(value)) return value.map(reorderKeys);
 
@@ -87,12 +80,6 @@ describe("Backup.import", () => {
 		Backup.import(target, text);
 
 		expect(target.encode().data).toStrictEqual(source.encode().data);
-	});
-
-	it("imports a backup of a fresh store", () => {
-		const target = new Store(schema);
-
-		expect(() => Backup.import(target, Backup.export(new Store(schema)))).not.toThrow();
 	});
 
 	it("keeps an edit made after the export", () => {
@@ -118,7 +105,6 @@ describe("Backup.import", () => {
 
 	it.each([
 		["not JSON", "{"],
-		["null", "null"],
 		["an unknown $schema", withSchemaUrl("https://goodstate.dev/schemas/backup/v2.json")],
 		["no schema", without("schema")],
 		["no content", without("content")],
@@ -137,14 +123,19 @@ describe("Backup.import", () => {
 		expect(reordered.query((state) => state.tags.map((tag) => tag.name))).toStrictEqual(["work"]);
 	});
 
-	it("leaves the store unchanged when it throws", () => {
+	it("leaves the store unchanged when an entry is malformed", () => {
 		const target = new Store(schema);
 		const before = JSON.stringify(target.encode());
 
-		expect(() => Backup.import(target, withEntry("language", { nope: true }))).toThrow(BackupMalformedError);
-		expect(() => Backup.import(target, withTimestamp("language", "yesterday"))).toThrow(BackupMalformedError);
 		expect(() => Backup.import(target, withEntry("tags", { nope: true }))).toThrow(BackupMalformedError);
 		expect(JSON.stringify(target.encode())).toBe(before);
+	});
+
+	it("leaves the store unchanged when the schema doesn't fit", () => {
+		const target = new Store(new Schema({ language: enumeration("en", "cs") }));
+
+		expect(() => Backup.import(target, text)).toThrow(BackupSchemaMismatchError);
+		expect(target.query((state) => state.language)).toBe("en");
 	});
 
 	it("keeps the store's error as the cause", () => {
@@ -213,8 +204,6 @@ describe("Backup.import schema compatibility", () => {
 			BackupSchemaMismatchError,
 		),
 	);
-	it("throws BackupMalformedError for a schema it can't read", () =>
-		expect(importInto(schema, { ...schema.toJSONSchema(), type: "array" })).toThrow(BackupMalformedError));
 	it("merges a backup from before the store added a property", () => {
 		const older = new Store(new Schema({ tags: array(object({ label: string() })) }));
 

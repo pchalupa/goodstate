@@ -15,12 +15,14 @@ interface WorkerVersion {
 /** Running state of a page's activated service worker versions, tracked through CDP. */
 export interface ServiceWorkerWatch {
 	statuses(): RunningStatus[];
+	/** Waits until there are activated versions and all are in `status`, throwing after `timeoutMs`, 10 s by default. */
 	waitFor(status: RunningStatus, timeoutMs?: number): Promise<void>;
+	/** Stops every service worker, then waits like {@link ServiceWorkerWatch.waitFor} until they're `stopped`. */
 	stopAll(timeoutMs?: number): Promise<void>;
 	detach(): Promise<void>;
 }
 
-/** Opens a CDP session on `page` that tracks the running state of every activated service worker version in its context. */
+/** Opens a CDP session on `page` that tracks the running state of its context's activated service worker versions. */
 export async function watchServiceWorkers(page: Page): Promise<ServiceWorkerWatch> {
 	const session: CDPSession = await page.context().newCDPSession(page);
 	const versions = new Map<string, WorkerVersion>();

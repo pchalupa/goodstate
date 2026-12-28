@@ -50,7 +50,7 @@ function boundMs(size: number): number {
 	return 60_000 + size * 20;
 }
 
-/** Waits until both proxies are quiet together and no bytes moved while waiting, so neither count changes after it returns. */
+/** Waits until both proxies are quiet at once and moved no bytes meanwhile, so neither count changes afterward. */
 async function settle(a: Device, b: Device, size: number): Promise<void> {
 	let moving = true;
 

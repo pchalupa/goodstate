@@ -20,7 +20,7 @@
 	/** Tone of a log line, which picks its color. */
 	type Tone = SyncEngine["state"] | "error" | "traffic";
 
-	/** Shows what happens on the links, newest line first. */
+	/** Log of the engines' state changes, errors and link traffic, newest line first. */
 	class WireLog extends ContextElement {
 		static readonly #capacity = 60;
 
@@ -40,7 +40,7 @@
 					replica.engine.onError((error) =>
 						this.#write("×", `${replica.name}: ${error instanceof Error ? error.message : String(error)}`, "error"),
 					),
-					replica.engine.connector.traffic.subscribe((direction, entries) => {
+					replica.engine.connector.trafficObservable.subscribe((direction, entries) => {
 						if (direction === "sent") {
 							this.#write("→", `${replica.name} sent ${Object.keys(entries).join(", ")}`, "traffic");
 						} else {

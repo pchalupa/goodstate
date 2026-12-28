@@ -3,7 +3,7 @@ import type { Entity } from "@goodstate/entities/entity";
 import type { Projector } from "../projector";
 import type { Tracker } from "./tracker";
 
-/** Trackers of one draft, by entity */
+/** Trackers of one draft, by entity. */
 export class Trackers {
 	#entries = new Map<Entity, Tracker>();
 	#deferred = new WeakMap<Entity, Projector>();
@@ -12,7 +12,7 @@ export class Trackers {
 		return this.#entries.get(entity);
 	}
 
-	/** Returns the proxy of the entity's tracker, registering the one `create` returns when there's none */
+	/** Returns the proxy of the entity's tracker, registering the one `create` returns when there's none. */
 	public ensure(entity: Entity, create: () => Tracker): object {
 		const existing = this.#entries.get(entity);
 
@@ -25,7 +25,7 @@ export class Trackers {
 		return tracker.proxy;
 	}
 
-	/** Returns the proxy of the entity's tracker, or the entity itself, remembering `projector` to track it later */
+	/** Returns the proxy of the entity's tracker, or the entity itself, remembering `projector` to track it later. */
 	public defer(entity: Entity, projector: Projector): unknown {
 		const existing = this.#entries.get(entity);
 
@@ -36,7 +36,7 @@ export class Trackers {
 		return entity;
 	}
 
-	/** Fills the entity's tracker, creating it through its deferred projector when there's none */
+	/** Fills the entity's tracker, creating it through its deferred projector when there's none. */
 	public fill(entity: Entity): void {
 		if (!this.#entries.has(entity)) this.#deferred.get(entity)?.track(entity, this);
 

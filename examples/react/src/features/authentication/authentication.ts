@@ -23,6 +23,7 @@ interface Account {
 
 const createChallenge = () => crypto.getRandomValues(new Uint8Array(32));
 
+/** Registers a passkey for a new account and signs it in, returning the account for the caller to store. */
 export async function signUp({ name }: { name: string }): Promise<Account> {
 	const id = crypto.randomUUID();
 	const { id: credentialId, response } = await startRegistration({
@@ -53,6 +54,7 @@ export async function signUp({ name }: { name: string }): Promise<Account> {
 	throw new Error("Missing public key");
 }
 
+/** Signs in the account in `accounts` that owns the passkey the user picks, throwing for an unknown passkey. */
 export async function signIn(
 	accounts: ReadonlyArray<{ id: string; passkeys: ReadonlyArray<{ credentialId: string }> }>,
 ): Promise<void> {
@@ -82,6 +84,7 @@ export function useUser() {
 	return { id, user };
 }
 
+/** Tells whether a user is signed in on this device. */
 export function authenticated(): boolean {
 	return getSession() !== undefined;
 }

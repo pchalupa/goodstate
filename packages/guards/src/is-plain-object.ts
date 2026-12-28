@@ -1,6 +1,16 @@
 import { isObject } from "./is-object";
 
-/** Object with an `Object.prototype` or `null` prototype. Arrays and class instances don't pass. */
+/**
+ * Checks whether `value` is an object with `Object.prototype` or `null` as its prototype, unlike arrays and class
+ * instances.
+ *
+ * @example
+ * import { isPlainObject } from "@goodstate/guards/is-plain-object";
+ *
+ * isPlainObject({ a: 1 }); // true
+ * isPlainObject(Object.create(null)); // true
+ * isPlainObject(new Map()); // false
+ */
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
 	if (!isObject(value)) return false;
 

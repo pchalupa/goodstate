@@ -19,8 +19,9 @@ const CLOCK_BOUND_MS = 2;
 /** How an outcome reads: passed, failed, or neither. */
 type Tone = "pass" | "fail" | "caution";
 
-/** An outcome word with an optional name, such as a verdict. */
+/** An outcome word, such as `pass`. */
 export interface Status {
+	/** Name of what the outcome is for, such as a verdict, or `null`. */
 	label: string | null;
 	word: string;
 	tone: Tone;
@@ -45,8 +46,9 @@ interface Section {
 	blocks: Block[];
 }
 
-/** A problem with the run; a titled flag keeps the run from being cited. */
+/** A problem with the run. */
 export interface Flag {
+	/** Heading of a flag that keeps the run from being cited, or `null` for any other. */
 	title: string | null;
 	text: string;
 }
@@ -56,7 +58,7 @@ interface Readout {
 	label: string;
 	value: number;
 	total: number;
-	/** Names the rest, such as `failed` in "2 failed". */
+	/** Word for the rest, such as `failed` in "2 failed". */
 	shortfall: string;
 	/** How the rest reads when there is any. */
 	shortfallTone: Tone;
@@ -70,7 +72,7 @@ export interface SummaryDocument {
 	sections: Section[];
 }
 
-/** Formats a number for a table cell. */
+/** Formats a number for a table cell, `NaN` as `n/a` and a fraction to one decimal. */
 function format(value: number): string {
 	let formatted: string;
 
@@ -94,7 +96,6 @@ function optional(value: number | null, fallback: string): string {
 	return formatted;
 }
 
-/** Describes a boolean outcome. */
 function passStatus(passed: boolean, label: string | null = null): Status {
 	let status: Status;
 
@@ -107,12 +108,10 @@ function passStatus(passed: boolean, label: string | null = null): Status {
 	return status;
 }
 
-/** Builds a text block. */
 function text(...parts: Text): Block {
 	return { kind: "text", text: parts };
 }
 
-/** Builds a table block. */
 function table(headers: string[], rows: Cell[][], keyed = false): Block {
 	return { kind: "table", headers, rows, keyed };
 }
@@ -271,7 +270,6 @@ function environment(run: RunEnvironment): Block[] {
 	];
 }
 
-/** Describes a functional outcome. */
 function functionalStatus(outcome: FunctionalRecord["outcome"]): Status {
 	let status: Status;
 
@@ -346,7 +344,7 @@ function timingRow(first: TimingRecord, batch: TimingRecord[]): Cell[] {
 	];
 }
 
-/** Builds timing tables per series, direction, profile and board size. */
+/** Builds the timing table, one row per series, direction, profile and board size. */
 function timings(records: TimingRecord[]): Block[] {
 	let blocks: Block[];
 
@@ -585,7 +583,6 @@ function properties(records: PropertyRecord[]): Block[] {
 	return blocks;
 }
 
-/** Describes a test that did not pass. */
 function testStatus(status: TestReport["notPassed"][number]["status"]): Status {
 	let described: Status;
 
@@ -670,7 +667,7 @@ function collectReadouts(
 	return readouts;
 }
 
-/** Builds the summary of a run; `report` is undefined for a run without a Playwright report and null when it is missing. */
+/** Builds a run's summary, with `report` absent for a non-Playwright run and `null` when it can't be read. */
 export function buildSummary(
 	run: RunEnvironment,
 	records: EvaluationRecord[],

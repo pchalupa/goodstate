@@ -70,7 +70,7 @@ describe("Entity", () => {
 
 	it("asserts any entity type", () => {
 		expect(() => Entity.assert(new TestEntity("value"))).not.toThrow();
-		expect(() => Entity.assert({ key: "key", current: "value" })).toThrow(EntityMismatchError);
+		expect(() => Entity.assert({ key: "key", current: "value" })).toThrow(new EntityMismatchError("Entity"));
 	});
 
 	it("infers entity values", () => {
