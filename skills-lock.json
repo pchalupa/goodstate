@@ -1,42 +1,67 @@
 {
-	"version": 1,
-	"skills": {
-		"adr-authoring": {
-			"source": "pchalupa/skills",
-			"sourceType": "github",
-			"skillPath": "skills/docs/adr-authoring/SKILL.md",
-			"computedHash": "36965625957ccddfba1ef161711e696cfa7913dfbadde53812eef1a6843554c1"
-		},
-		"chakra-ui-builder": {
-			"source": "chakra-ui/chakra-ui",
-			"ref": "main",
-			"sourceType": "github",
-			"skillPath": "skills/chakra-ui-builder/SKILL.md",
-			"computedHash": "b60b9f098afb4464df10f625bb8635e9567969d99f8b10012e1305ca988906bb"
-		},
-		"chakra-ui-refactor": {
-			"source": "chakra-ui/chakra-ui",
-			"ref": "main",
-			"sourceType": "github",
-			"skillPath": "skills/chakra-ui-refactor/SKILL.md",
-			"computedHash": "3ff3aa78fdff4ea9f1b5e950e64c49c2cf428d78b4304bcc769898dd10db668b"
-		},
-		"changeset-authoring": {
-			"source": "../skills",
-			"sourceType": "local",
-			"computedHash": "557d12cf2d543bb1f3b86b868a821492f6f2f80533560824fc4bd32cb6632e12"
-		},
-		"codspeed-write-benchmarks": {
-			"source": "CodSpeedHQ/codspeed",
-			"sourceType": "github",
-			"skillPath": "skills/codspeed-write-benchmarks/SKILL.md",
-			"computedHash": "b40c5a4a45b45723037580d24c77620d36b7f8d45f39169f7180f526c8609134"
-		},
-		"research": {
-			"source": "mattpocock/skills",
-			"sourceType": "github",
-			"skillPath": "skills/engineering/research/SKILL.md",
-			"computedHash": "5d85b64ecceed6b3f6d5996dc8af07180be8d1ff11ef3d26eda2acff078fbd39"
-		}
-	}
+  "version": 1,
+  "skills": {
+    "adr-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/docs/adr-authoring/SKILL.md",
+      "computedHash": "36965625957ccddfba1ef161711e696cfa7913dfbadde53812eef1a6843554c1"
+    },
+    "chakra-ui-builder": {
+      "source": "chakra-ui/chakra-ui",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "skills/chakra-ui-builder/SKILL.md",
+      "computedHash": "b60b9f098afb4464df10f625bb8635e9567969d99f8b10012e1305ca988906bb"
+    },
+    "chakra-ui-refactor": {
+      "source": "chakra-ui/chakra-ui",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "skills/chakra-ui-refactor/SKILL.md",
+      "computedHash": "3ff3aa78fdff4ea9f1b5e950e64c49c2cf428d78b4304bcc769898dd10db668b"
+    },
+    "changeset-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/development/changeset-authoring/SKILL.md",
+      "computedHash": "557d12cf2d543bb1f3b86b868a821492f6f2f80533560824fc4bd32cb6632e12"
+    },
+    "codspeed-write-benchmarks": {
+      "source": "CodSpeedHQ/codspeed",
+      "sourceType": "github",
+      "skillPath": "skills/codspeed-write-benchmarks/SKILL.md",
+      "computedHash": "b40c5a4a45b45723037580d24c77620d36b7f8d45f39169f7180f526c8609134"
+    },
+    "commit-message-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/development/commit-message-authoring/SKILL.md",
+      "computedHash": "93005ba848a1d951961900cee73315c451641acea7f45b67204d5f59c74557ba"
+    },
+    "jsdoc-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/development/jsdoc-authoring/SKILL.md",
+      "computedHash": "914cda10245fa5d7c1c179399f23f1cd9bf96ce5737beff53db467977a368b30"
+    },
+    "pull-request-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/development/pull-request-authoring/SKILL.md",
+      "computedHash": "9a4bb516ff48a482723f3baf880b1f1274116f09727663018ab95ed02c9a8979"
+    },
+    "readme-authoring": {
+      "source": "pchalupa/skills",
+      "sourceType": "github",
+      "skillPath": "skills/docs/readme-authoring/SKILL.md",
+      "computedHash": "50fab1777dca85fe9b8c5ea08018c231b7e494845c745f42a64a13d7faf0fb58"
+    },
+    "research": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/research/SKILL.md",
+      "computedHash": "5d85b64ecceed6b3f6d5996dc8af07180be8d1ff11ef3d26eda2acff078fbd39"
+    }
+  }
 }
