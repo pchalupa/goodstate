@@ -134,7 +134,7 @@ export class SseCodec {
 		try {
 			assertString(data);
 
-			const value = JSON.parse(data);
+			const value: unknown = JSON.parse(data);
 
 			if ((kind === "snapshot" || kind === "entries") && isPlainObject(value)) return { kind, entries: value };
 			else if (
