@@ -14,7 +14,7 @@ export interface OutboxDelegate {
 export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 
-	#pending: Map<string, unknown> = new Map();
+	readonly #pending: Map<string, unknown> = new Map();
 	#draining?: Promise<void>;
 
 	/** Queues entries, replacing pending ones for the same roots, and starts sending. */

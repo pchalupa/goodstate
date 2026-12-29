@@ -5,8 +5,8 @@ import type { Tracker } from "./tracker";
 
 /** Trackers of one draft, by entity. */
 export class Trackers {
-	#entries = new Map<Entity, Tracker>();
-	#deferred = new WeakMap<Entity, Projector>();
+	readonly #entries = new Map<Entity, Tracker>();
+	readonly #deferred = new WeakMap<Entity, Projector>();
 
 	public get(entity: Entity): Tracker | undefined {
 		return this.#entries.get(entity);

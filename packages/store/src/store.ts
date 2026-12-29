@@ -40,12 +40,12 @@ export class Store<StateSchema extends Schema = Schema> {
 	/** Schema that defines the store's roots, their types and their defaults. */
 	public readonly schema: StateSchema;
 
-	#codec = new Codec();
-	#changeObservable = new Observable<[Readonly<Record<string, Encoded>>]>();
-	#reconciler: MapReconciler;
-	#projector: MapProjector;
+	readonly #codec = new Codec();
+	readonly #changeObservable = new Observable<[Readonly<Record<string, Encoded>>]>();
+	readonly #reconciler: MapReconciler;
+	readonly #projector: MapProjector;
 	/** Map entity whose fields are the roots. */
-	#root: GMap<Record<string, Entity>>;
+	readonly #root: GMap<Record<string, Entity>>;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;

@@ -1,5 +1,5 @@
 import { Time } from "@goodstate/time";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { Codec } from "../codec";
 import type { Entity } from "../entity";
@@ -118,6 +118,13 @@ describe("RGA", () => {
 		insertAfter(rga, new LWWRegister("4", "d"), "b");
 
 		expect(rga.encode().data.map((item) => item.key)).toStrictEqual(["b", "d", "c", "a"]);
+	});
+
+	it("types its kind as a literal", () => {
+		const rga = new RGA([new LWWRegister("value")]);
+
+		expectTypeOf(rga.kind).toEqualTypeOf<"RGA">();
+		expectTypeOf(rga.encode().metadata.kind).toEqualTypeOf<"RGA">();
 	});
 
 	it("round-trips order, superseded positions and tombstones", () => {

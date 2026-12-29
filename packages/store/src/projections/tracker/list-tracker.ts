@@ -7,7 +7,7 @@ import type { Trackers } from "./trackers";
 
 /** Tracker of a list in a draft, which answers `length` and item reads before filling the whole list. */
 export class ListTracker extends Tracker<RGA<Entity>, unknown[]> {
-	#item: Projector;
+	readonly #item: Projector;
 	/** Rows of the entity as this tracker first read them. */
 	#items: readonly Entity[] | undefined;
 

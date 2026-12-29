@@ -19,7 +19,7 @@ export class GlobalTime {
 	/** Identity of the replica this process stamps onto every time it mints, generated on first use. */
 	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
 
-	static #cachedISOString = new InvalidatableCache<string>();
+	static readonly #cachedISOString = new InvalidatableCache<string>();
 
 	/** Catches up with the wall clock, or bumps the counter while it lags, throwing once the counter is full. */
 	protected static tick(): void {

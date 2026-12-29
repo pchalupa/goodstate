@@ -9,8 +9,8 @@ import type { Trackers } from "./tracker/trackers";
 
 /** Projector of an object shape, which reads only the declared fields of a `GMap` entity. */
 export class MapProjector implements Projector {
-	#fields: ReadonlyMap<string, Projector>;
-	#cache: ProjectionCache;
+	readonly #fields: ReadonlyMap<string, Projector>;
+	readonly #cache: ProjectionCache;
 
 	constructor(fields: ReadonlyMap<string, Projector>, cache: ProjectionCache) {
 		this.#fields = fields;
