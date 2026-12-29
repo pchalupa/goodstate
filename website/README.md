@@ -16,9 +16,9 @@ Write pages in MDX under [`src/content/docs`](src/content/docs). Each file's pat
 
 Keep samples in [`src/samples`](src/samples), with a folder for each page and a subfolder for each step. Import each file with `?raw` and pass it to Starlight's `Code` component. This lets `pnpm ts:check` check the code the page shows.
 
-When a file grows over several steps, show it in full at each step. Pass `ins={insertedLines(previous, current)}` to `Code` with the two raw imports so [`insertedLines`](src/inserted-lines.ts) marks the new lines. Test which steps only add lines.
-
 Put each sample's tests next to it as `*.test.ts`. Run them with `pnpm test` from the repository root.
+
+Keep a page's diagram in [`src/diagrams`](src/diagrams) as an Astro component with an inline SVG, so its colors follow the theme. [`src/components`](src/components) is for generic components.
 
 ## Theme
 

@@ -32,11 +32,6 @@ test.describe("Start", () => {
 		await expect(sources.filter({ hasText: "src/todo-list.tsx" }).first()).toContainText("useQuery(");
 		await expect(sources.filter({ hasText: "src/server.ts" }).first()).toContainText("streamSSE(");
 		await expect(sources.filter({ hasText: "src/store.ts" }).last()).toContainText("new SseConnector(");
-
-		const stepThree = sources.filter({ hasText: "src/store.ts" }).nth(1);
-
-		await expect(stepThree.locator(".ec-line.ins").filter({ hasText: "new BroadcastConnector(" })).toBeVisible();
-		await expect(stepThree.locator(".ec-line:not(.ins)").filter({ hasText: "new Store(schema)" })).toBeVisible();
 	});
 
 	test("explains how it works", async ({ page }) => {
