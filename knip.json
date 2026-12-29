@@ -1,6 +1,7 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"workspaces": {
+		"website": { "entry": ["src/samples/**/*.{ts,tsx}"] },
 		"evaluation": {
 			"entry": ["next-schema/index.ts"]
 		},
