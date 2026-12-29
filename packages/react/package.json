@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/react",
-	"version": "14.0.0",
+	"version": "15.0.0",
 	"description": "React hook that reads a store and re-renders on change",
 	"keywords": [
 		"crdt",

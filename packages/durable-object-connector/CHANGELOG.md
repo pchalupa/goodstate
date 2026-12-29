@@ -1,5 +1,11 @@
 # @goodstate/durable-object-connector
 
+## 15.0.0
+
+### Patch Changes
+
+- @goodstate/sync-engine@15.0.0
+
 ## 14.0.0
 
 ### Major Changes
