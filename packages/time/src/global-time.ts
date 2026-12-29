@@ -6,7 +6,7 @@ import { CounterOverflowError } from "./errors/counter-overflow-error";
 import type { Time } from "./time";
 
 /** Hex digits of the logical counter in a timestamp, which caps the counter at `0xfffff`. */
-export const COUNTER_DIGITS = 5;
+export const COUNTER_DIGITS = 5 as const;
 
 const MAX_COUNTER = 16 ** COUNTER_DIGITS - 1;
 
