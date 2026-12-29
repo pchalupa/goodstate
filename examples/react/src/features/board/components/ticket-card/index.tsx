@@ -1,4 +1,5 @@
 import type { DraggableSyntheticListeners } from "@dnd-kit/core";
+import { useQuery } from "@goodstate/react";
 import { ChatCircleIcon, LinkIcon } from "@phosphor-icons/react";
 import { Card, Flex, Text } from "@radix-ui/themes";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { Label } from "@/features/board/components/label-badge";
 import { PriorityIcon } from "@/features/board/components/priority/parts/priority-icon";
 import { ticketKey } from "@/features/board/ticket-key";
 import { priorityLabels } from "@/i18n";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 /** Ticket fields a board card shows. */
 export interface CardTicket {
@@ -36,7 +37,7 @@ interface TicketCardProps {
 /** Renders a board card linking to the ticket, keeping the current board filters. */
 export const TicketCard = ({ boardId, ticket, ref, dragListeners, dragDescribedBy }: TicketCardProps) => {
 	const { t } = useTranslation();
-	const assignee = useQuery((data) => data.users.find((user) => user.id === ticket.assignee));
+	const assignee = useQuery(store, (data) => data.users.find((user) => user.id === ticket.assignee));
 
 	return (
 		<Card asChild size="1">

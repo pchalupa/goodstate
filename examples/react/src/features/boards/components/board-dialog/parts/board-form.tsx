@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { Field } from "@/components/field";
-import { useMutation } from "@/store";
+import { store } from "@/store";
 
 interface BoardFormProps {
 	board?: Pick<Board, "id" | "name" | "description">;
@@ -21,7 +21,6 @@ interface BoardTexts {
 /** Renders the board's name and description fields and creates or updates the board on submit. */
 export const BoardForm = ({ board, onDone }: BoardFormProps) => {
 	const { t } = useTranslation();
-	const mutate = useMutation();
 	const form = useForm<BoardTexts>({
 		defaultValues: { name: board?.name ?? "", description: board?.description ?? "" },
 	});
@@ -31,7 +30,7 @@ export const BoardForm = ({ board, onDone }: BoardFormProps) => {
 		const name = texts.name.trim();
 		const description = texts.description.trim();
 
-		mutate((data) => {
+		store.mutate((data) => {
 			if (board) {
 				const entry = data.boards.find((item) => item.id === board.id);
 

@@ -1,6 +1,7 @@
+import { useQuery } from "@goodstate/react";
 import { type Ref, useEffect, useEffectEvent, useImperativeHandle, useState } from "react";
 
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 import { EditTicketDialog } from "./parts/edit-ticket-dialog";
 import type { TicketDraft } from "./parts/fields";
@@ -25,8 +26,9 @@ interface TicketModalProps {
 export const TicketModal = ({ ref, boardId, id, onClose }: TicketModalProps) => {
 	const [draft, setDraft] = useState<Partial<TicketDraft>>();
 	const [seen, setSeen] = useState(false);
-	const boardName = useQuery((data) => data.boards.find((board) => board.id === boardId)?.name ?? "");
+	const boardName = useQuery(store, (data) => data.boards.find((board) => board.id === boardId)?.name ?? "");
 	const exists = useQuery(
+		store,
 		(data) => data.boards.find((board) => board.id === boardId)?.tickets.some((ticket) => ticket.id === id) ?? false,
 	);
 	const deleted = seen && !exists;

@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import { Flex, Text, TextArea } from "@radix-ui/themes";
 import { useFormatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
 import { type ChangeEvent, useId, useRef, useState } from "react";
@@ -5,7 +6,7 @@ import { useTranslation } from "react-i18next";
 
 import { Caption } from "@/components/caption";
 import { useUser } from "@/features/authentication/authentication";
-import { useMutation, useQuery } from "@/store";
+import { store } from "@/store";
 
 import { CommentItem } from "./comment-item";
 
@@ -18,11 +19,11 @@ interface CommentsProps {
 export const Comments = ({ boardId, ticketId }: CommentsProps) => {
 	const { t } = useTranslation();
 	const comments = useQuery(
+		store,
 		(data) =>
 			data.boards.find((board) => board.id === boardId)?.tickets.find((ticket) => ticket.id === ticketId)?.comments ??
 			[],
 	);
-	const mutate = useMutation();
 	const { id: userId } = useUser();
 	const [body, setBody] = useState("");
 	const hintId = useId();
@@ -36,7 +37,7 @@ export const Comments = ({ boardId, ticketId }: CommentsProps) => {
 
 		if (text === "") return;
 
-		mutate((data) => {
+		store.mutate((data) => {
 			const ticket = data.boards.find((board) => board.id === boardId)?.tickets.find((entry) => entry.id === ticketId);
 
 			ticket?.comments.push({

@@ -1,15 +1,16 @@
+import { useQuery } from "@goodstate/react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useForm, useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { authenticated, signIn } from "@/features/authentication/authentication";
 import { AuthCard } from "@/features/authentication/components/auth-card";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 const SignIn = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const accounts = useQuery((data) => data.users);
+	const accounts = useQuery(store, (data) => data.users);
 	const form = useForm();
 	const { errors, isSubmitting } = useFormState({ control: form.control });
 
