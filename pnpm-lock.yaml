@@ -454,6 +454,9 @@ importers:
       '@goodstate/sse-connector':
         specifier: workspace:^
         version: link:../../packages/sse-connector
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../../packages/store
       '@goodstate/sync-engine':
         specifier: workspace:^
         version: link:../../packages/sync-engine
@@ -552,6 +555,9 @@ importers:
       '@goodstate/sse-connector':
         specifier: workspace:^
         version: link:../../packages/sse-connector
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../../packages/store
       '@goodstate/sync-engine':
         specifier: workspace:^
         version: link:../../packages/sync-engine
@@ -595,9 +601,6 @@ importers:
       '@babel/core':
         specifier: 'catalog:'
         version: 8.1.8
-      '@goodstate/store':
-        specifier: workspace:^
-        version: link:../../packages/store
       '@goodstate/typescript-config':
         specifier: workspace:^
         version: link:../../packages/typescript-config
@@ -1058,12 +1061,6 @@ importers:
       '@goodstate/guards':
         specifier: workspace:^
         version: link:../guards
-      '@goodstate/schema':
-        specifier: workspace:^
-        version: link:../schema
-      '@goodstate/store':
-        specifier: workspace:^
-        version: link:../store
       use-sync-external-store:
         specifier: ^1.7.0
         version: 1.7.0(react@19.3.1)
@@ -1071,6 +1068,12 @@ importers:
       '@goodstate/build-config':
         specifier: workspace:^
         version: link:../build-config
+      '@goodstate/schema':
+        specifier: workspace:^
+        version: link:../schema
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../store
       '@goodstate/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config

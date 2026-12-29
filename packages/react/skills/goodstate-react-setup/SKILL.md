@@ -1,6 +1,6 @@
 ---
 name: goodstate-react-setup
-description: Use when adding Goodstate to a React app with `createStore` from `@goodstate/react`, such as creating the store module, connecting its sync engines, or deciding where engines connect.
+description: Use when adding Goodstate to a React app with `@goodstate/react`, such as creating the store module, connecting its sync engines, or deciding where engines connect.
 ---
 
 # Setting up Goodstate in a React app
@@ -9,27 +9,27 @@ This skill sets up the one module that owns the store and its sync engines. To w
 
 ## Mental model
 
-- **`createStore(schema)` returns the store and its hooks together.** `store` is the `Store` from `goodstate`, `useQuery` reads it and `useMutation` writes it. The hooks belong to that one store, so the app creates it once and every component imports the hooks from its module.
-- **The store lives outside React.** The module body runs once, when the app first imports it, so the store exists before the first render and after the last unmount. There is no provider: rendering any component that imports the hooks is enough.
+- **The app creates one store, and every component imports it.** `new Store(schema)` from `@goodstate/store` creates it. Components read it with `useQuery(store, selector)` from `@goodstate/react` and write it with `store.mutate`.
+- **The store lives outside React.** The module body runs once, when the app first imports it, so the store exists before the first render and after the last unmount. There is no provider: rendering any component that imports the store is enough.
 - **Engines attach to the store, not to components.** The store never refers to them, and neither do components. Engines live at module scope for as long as the page.
 - **An engine syncs every root of its store.** It loads and pushes the whole store, so it can't sync part of one, such as only the project on screen.
 
 ## Step 1: Create the store module
 
-Put the schema, the store, its engines and the hook exports in one module, such as `store.ts`. A schema shared with a server can live in its own module and be imported here.
+Put the schema, the store and its engines in one module, such as `store.ts`. A schema shared with a server can live in its own module and be imported here.
 
 ```ts
 import { BroadcastConnector } from "@goodstate/broadcast-connector";
 import { IndexDbConnector } from "@goodstate/indexdb-connector";
-import { createStore } from "@goodstate/react";
 import { array, boolean, object, Schema, string } from "@goodstate/schema";
+import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 
 const schema = new Schema({
 	todos: array(object({ id: string(), title: string(), done: boolean() })),
 });
 
-export const { store, useQuery, useMutation } = createStore(schema);
+export const store = new Store(schema);
 
 const persistence = new SyncEngine(store, new IndexDbConnector("my-app"));
 const broadcast = new SyncEngine(store, new BroadcastConnector("my-app"));
@@ -51,12 +51,12 @@ persistence.connect();
 
 ```tsx
 function App() {
-	const { useQuery } = createStore(schema);
-	return <TodoList useQuery={useQuery} />;
+	const store = new Store(schema);
+	return <TodoList store={store} />;
 }
 ```
 
-Every render creates a new, empty store, so the app shows no state and drops its edits. Call `createStore` once at module scope, as in Step 1.
+Every render creates a new, empty store, so the app shows no state and drops its edits. Create the store once at module scope, as in Step 1.
 
 **Connecting engines in render.**
 
@@ -87,7 +87,7 @@ StrictMode runs the effect twice on mount in development, so two engines connect
 </GoodstateProvider>
 ```
 
-No provider exists, and none is needed: components import the hooks from the store module.
+No provider exists, and none is needed: components import the store from its module.
 
 ## Full API
 

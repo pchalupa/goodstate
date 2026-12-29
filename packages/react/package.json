@@ -1,7 +1,7 @@
 {
 	"name": "@goodstate/react",
 	"version": "14.0.0",
-	"description": "React hooks for reading and updating a store",
+	"description": "React hook that reads a store and re-renders on change",
 	"keywords": [
 		"crdt",
 		"hooks",
@@ -44,12 +44,12 @@
 	},
 	"dependencies": {
 		"@goodstate/guards": "workspace:^",
-		"@goodstate/schema": "workspace:^",
-		"@goodstate/store": "workspace:^",
 		"use-sync-external-store": "^1.7.0"
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@goodstate/store": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
 		"@testing-library/react": "^16.3.3",
 		"@types/react": "catalog:",

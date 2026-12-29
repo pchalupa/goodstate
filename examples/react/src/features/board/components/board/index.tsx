@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import { KanbanIcon, ListIcon, PlusIcon } from "@phosphor-icons/react";
 import { Box, Button, Flex, Text } from "@radix-ui/themes";
 import type { Status as TicketStatus } from "example-schema";
@@ -13,7 +14,7 @@ import { type BoardSearch, matchesBoardSearch } from "@/features/board/board-sea
 import { BoardFilters } from "@/features/board/components/board-filters";
 import { BoardGrid } from "@/features/board/components/board/parts/board-grid";
 import { Drawer, type DrawerHandle } from "@/features/navigation/components/drawer";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 interface BoardProps {
 	boardId: string;
@@ -25,8 +26,9 @@ interface BoardProps {
 export const Board = ({ boardId, search, onNewTicket }: BoardProps) => {
 	const { t } = useTranslation();
 	const { id: userId } = useUser();
-	const name = useQuery((data) => data.boards.find((board) => board.id === boardId)?.name ?? "");
+	const name = useQuery(store, (data) => data.boards.find((board) => board.id === boardId)?.name ?? "");
 	const count = useQuery(
+		store,
 		(data) =>
 			data.boards
 				.find((board) => board.id === boardId)

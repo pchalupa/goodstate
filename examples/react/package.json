@@ -28,6 +28,7 @@
 		"@goodstate/react": "workspace:^",
 		"@goodstate/react-devtools": "workspace:^",
 		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/store": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",
 		"@phosphor-icons/react": "^2.1.10",
 		"@radix-ui/themes": "^3.3.0",
@@ -44,7 +45,6 @@
 	},
 	"devDependencies": {
 		"@babel/core": "catalog:",
-		"@goodstate/store": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
 		"@hono/node-server": "catalog:",
 		"@playwright/test": "catalog:",

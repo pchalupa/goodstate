@@ -1,9 +1,10 @@
+import { useQuery } from "@goodstate/react";
 import type { Link, Ticket } from "example-schema";
 import { type SubmitEvent, useEffect, useEffectEvent } from "react";
 import { useForm } from "react-hook-form";
 
 import { ticketKey } from "@/features/board/ticket-key";
-import { useMutation, useQuery } from "@/store";
+import { store } from "@/store";
 
 import { Comments } from "./comments";
 import { type PropertyChange, type TextFieldName, TicketFields, type TicketDraft } from "./fields";
@@ -18,7 +19,7 @@ interface EditTicketDialogProps {
 
 /** Shows a saved ticket in a dialog that saves each edit as it happens. */
 export const EditTicketDialog = ({ id, boardId, boardName, onClose }: EditTicketDialogProps) => {
-	const ticket = useQuery((data) => {
+	const ticket = useQuery(store, (data) => {
 		const entry = data.boards.find((board) => board.id === boardId)?.tickets.find((item) => item.id === id);
 
 		if (entry) {
@@ -33,17 +34,17 @@ export const EditTicketDialog = ({ id, boardId, boardName, onClose }: EditTicket
 		}
 	});
 	const links = useQuery(
+		store,
 		(data) =>
 			data.boards
 				.find((board) => board.id === boardId)
 				?.tickets.find((item) => item.id === id)
 				?.links.map((link) => ({ id: link.id, url: link.url, title: link.title })) ?? [],
 	);
-	const mutate = useMutation();
 	const form = useForm<TicketDraft>({ values: ticket, resetOptions: { keepDirtyValues: true } });
 
 	const update = (change: (item: Ticket) => void) =>
-		mutate((data) => {
+		store.mutate((data) => {
 			const item = data.boards.find((board) => board.id === boardId)?.tickets.find((entry) => entry.id === id);
 
 			if (item) change(item);
@@ -99,7 +100,7 @@ export const EditTicketDialog = ({ id, boardId, boardName, onClose }: EditTicket
 		});
 
 	const handleDelete = () =>
-		mutate((data) => {
+		store.mutate((data) => {
 			const board = data.boards.find((entry) => entry.id === boardId);
 
 			if (board) board.tickets = board.tickets.filter((entry) => entry.id !== id);
