@@ -30,6 +30,6 @@ store.mutate((draft) => {
 });
 ```
 
-Selectors return the same results and components re-render exactly as often. Call `mutate` on the store: `const { mutate } = store` compiles but throws when you call it.
+Selectors return the same results and components re-render exactly as often.
 
 A component can now take its store as a prop. Type the prop as `Store<typeof schema>`, or as the new `Queryable<State>` when the component needs only part of the state.
