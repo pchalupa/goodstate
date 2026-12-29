@@ -1,3 +1,4 @@
+import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
@@ -7,9 +8,21 @@ import { assertObject } from "@goodstate/guards/assert-object";
 import { array, boolean, object, type Shape, string } from "@goodstate/schema";
 import { describe, expect, it } from "vitest";
 
+import { ChangePublisher } from "../observation/change-publisher";
+import { ContainerDelegate } from "../observation/container-delegate";
 import { createProjector } from "./create-projector";
+import { ProjectionCache } from "./projection-cache";
 
 const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
+
+/** A projector over a tree whose delegates drop the stale projections, the way `Store` sets up its root */
+const watch = (schema: Shape, entity: Entity) => {
+	const cache = new ProjectionCache();
+
+	entity.delegate = new ContainerDelegate(entity, new ChangePublisher(new Codec()), cache);
+
+	return createProjector(schema, cache);
+};
 
 describe("Projector", () => {
 	it("shows only the fields the schema declares at every level", () => {
@@ -82,7 +95,7 @@ describe("Projector", () => {
 	it("rebuilds after a change and leaves earlier values intact", () => {
 		const title = new LWWRegister("First");
 		const item = new GMap({ title });
-		const projector = createProjector(object({ title: string() }));
+		const projector = watch(object({ title: string() }), item);
 		const before = projector.read(item);
 
 		title.current = "Changed";
@@ -104,11 +117,12 @@ describe("Projector", () => {
 		const settings = new GMap({ theme: new LWWRegister("dark") });
 		const tickets = new RGA([new GMap({ title, assignee }), second]);
 		const root = new GMap({ tickets, settings });
-		const projector = createProjector(
+		const projector = watch(
 			object({
 				tickets: array(object({ title: string(), assignee: object({ name: string() }) })),
 				settings: object({ theme: string() }),
 			}),
+			root,
 		);
 		const before = projector.read(root);
 
@@ -138,7 +152,7 @@ describe("Projector", () => {
 	it("reuses surviving items at their new positions", () => {
 		const first = new GMap({ title: new LWWRegister("First") }, "first");
 		const items = new RGA([first, new GMap({ title: new LWWRegister("Second") })]);
-		const projector = createProjector(array(object({ title: string() })));
+		const projector = watch(array(object({ title: string() })), items);
 		const before = projector.read(items);
 
 		items.current = [
