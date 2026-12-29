@@ -1,0 +1,9 @@
+| State          | What happens                                                                        |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `idle`         | A new engine waits for `connect()`. Nothing loads or saves.                         |
+| `connecting`   | The connector opens and loads the initial state.                                    |
+| `connected`    | The engine merges incoming entries and sends changes.                               |
+| `disconnected` | The connection attempt failed or the connector gave up. Local edits stay in memory. |
+| `disposed`     | The engine has stopped permanently.                                                 |
+
+The engine won't retry on its own. Call `retry()` from `disconnected` to try again. Register an `onError` listener before connecting. Without one, the engine drops errors.
