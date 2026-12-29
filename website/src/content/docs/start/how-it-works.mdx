@@ -1,0 +1,62 @@
+---
+title: How it works
+description: See how stores merge local edits and exchange state across tabs, devices and a server.
+---
+
+import ReplicasDiagram from "../../../components/replicas-diagram.astro";
+
+The store applies each edit to your local replica immediately. Saving the edit on the device and sharing it with other replicas are separate steps.
+
+You edit plain TypeScript objects and arrays. The store uses conflict-free replicated data types (CRDTs) to merge those edits.
+
+In the [playground](/#playground), cut a link and edit both replicas. Restore the link to watch them merge.
+
+## Every replica holds the whole state
+
+A store is a replica. It holds a complete copy of the state in memory. It applies local edits, merges entries from other replicas and reports what changed. The store itself does no I/O.
+
+Each tab, device and server runs its own store. When they exchange and merge the same entries, they reach the same state.
+
+## How values merge
+
+| Value        | When two replicas edit at the same time                                                |
+| ------------ | -------------------------------------------------------------------------------------- |
+| Single value | The later write wins.                                                                  |
+| Object       | Objects merge field by field. Edits to different fields both survive.                  |
+| Array        | A row added on one replica appears on all replicas. They settle on the same row order. |
+
+“Later” means the write with the greater timestamp, which starts from the device's clock.
+
+## Sync engines attach from outside
+
+To persist or sync state, create a sync engine with the store and one connector. The connector moves entries between the store and a database, a channel or a server.
+
+The store has no reference to its sync engines. You can therefore attach an engine later without changing the code that reads and edits the state.
+
+Several engines can share a store. They work independently, so you can connect them in any order.
+
+Here, two tabs share changes through BroadcastChannel and save them to IndexedDB. The second device can still edit its copy while its link to the server is down.
+
+<ReplicasDiagram />
+
+## The sync engine's states
+
+| State          | What happens                                                                        |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `idle`         | A new engine waits for `connect()`. Nothing loads or saves.                         |
+| `connecting`   | The connector opens and loads the initial state.                                    |
+| `connected`    | The engine merges incoming entries and sends changes.                               |
+| `disconnected` | The connection attempt failed or the connector gave up. Local edits stay in memory. |
+| `disposed`     | The engine has stopped permanently.                                                 |
+
+The engine won't retry on its own. Call `retry()` from `disconnected` to try again. Register an `onError` listener before connecting. Without one, the engine drops errors.
+
+## The server is a replica
+
+The server holds a store with the same schema as its clients. It merges each push into that store and streams changes to the other clients. A client that connects later gets a snapshot of the merged state.
+
+You can add the two sync routes to your existing backend. There's no separate server package.
+
+## Where to go next
+
+Build a synced todo list in the [Quick start](/start/quick-start/).
