@@ -36,7 +36,7 @@ export class LocalStorage implements Delegatable<LocalStorageDelegate> {
 			({ key, newValue: value, storageArea }) => {
 				if (storageArea === localStorage && key && value && key.startsWith(this.#prefix)) {
 					try {
-						const entry = JSON.parse(value);
+						const entry: unknown = JSON.parse(value);
 
 						this.delegate?.localStorageDidChange(key.slice(this.#prefix.length), entry);
 					} catch (error) {
