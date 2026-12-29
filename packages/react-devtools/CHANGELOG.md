@@ -1,5 +1,15 @@
 # @goodstate/react-devtools
 
+## 15.0.0
+
+### Minor Changes
+
+- bc77dd5: `Inspectable` accepts a type argument for its state, so on an `Inspectable<State>` the selector you pass to `query` receives a `State` instead of `unknown`. Without the argument the state stays `unknown`, so existing code works as before.
+
+### Patch Changes
+
+- @goodstate/guards@15.0.0
+
 ## 14.0.0
 
 ### Patch Changes
