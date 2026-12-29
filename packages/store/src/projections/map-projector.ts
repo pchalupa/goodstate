@@ -17,7 +17,7 @@ export class MapProjector implements Projector {
 		this.#cache = cache;
 	}
 
-	public read(entity: Entity): unknown {
+	public read(entity: Entity): object {
 		GMap.assert(entity);
 
 		return this.#cache.ensure(entity, () => {
@@ -48,13 +48,13 @@ export class MapProjector implements Projector {
 		return this.#cache.identify(value);
 	}
 
-	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {
+	public track(entity: Entity, trackers: Trackers, parent?: Tracker): object {
 		GMap.assert(entity);
 
 		return trackers.ensure(entity, () => new MapTracker(entity, parent, trackers, this.#fields));
 	}
 
-	public defer(entity: Entity, trackers: Trackers): unknown {
+	public defer(entity: Entity, trackers: Trackers): object {
 		GMap.assert(entity);
 
 		return trackers.defer(entity, this);

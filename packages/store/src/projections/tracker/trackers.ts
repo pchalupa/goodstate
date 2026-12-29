@@ -26,7 +26,7 @@ export class Trackers {
 	}
 
 	/** Returns the proxy of the entity's tracker, or the entity itself, remembering `projector` to track it later. */
-	public defer(entity: Entity, projector: Projector): unknown {
+	public defer(entity: Entity, projector: Projector): object {
 		const existing = this.#entries.get(entity);
 
 		if (existing) return existing.proxy;

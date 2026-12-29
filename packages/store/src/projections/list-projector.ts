@@ -17,7 +17,7 @@ export class ListProjector implements Projector {
 		this.#cache = cache;
 	}
 
-	public read(entity: Entity): unknown {
+	public read(entity: Entity): object {
 		RGA.assert(entity);
 
 		return this.#cache.ensure(entity, () => entity.current.map((row) => this.#item.read(row)));
@@ -27,13 +27,13 @@ export class ListProjector implements Projector {
 		return this.#cache.identify(value);
 	}
 
-	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {
+	public track(entity: Entity, trackers: Trackers, parent?: Tracker): object {
 		RGA.assert(entity);
 
 		return trackers.ensure(entity, () => new ListTracker(entity, parent, trackers, this.#item));
 	}
 
-	public defer(entity: Entity, trackers: Trackers): unknown {
+	public defer(entity: Entity, trackers: Trackers): object {
 		RGA.assert(entity);
 
 		return trackers.defer(entity, this);
