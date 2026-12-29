@@ -1,3 +1,4 @@
+import { FifoQueue } from "@goodstate/queue/fifo-queue";
 import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
@@ -33,8 +34,10 @@ if (!store.query((state) => state.users.some(({ id }) => id === agentId))) {
 	});
 }
 
-store.onChange(() => void review());
-void review();
+const reviews = new FifoQueue();
+
+store.onChange(() => void reviews.add(review));
+void reviews.add(review);
 
 /** Posts a review comment on each ticket assigned to the agent and clears the ticket's assignee. */
 async function review() {

@@ -47,6 +47,7 @@
 	},
 	"dependencies": {
 		"@goodstate/guards": "workspace:^",
+		"@goodstate/queue": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^"
 	},
 	"devDependencies": {

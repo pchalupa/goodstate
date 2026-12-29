@@ -365,6 +365,9 @@ importers:
 
   examples/agent:
     dependencies:
+      '@goodstate/queue':
+        specifier: workspace:^
+        version: link:../../packages/queue
       '@goodstate/sse-connector':
         specifier: workspace:^
         version: link:../../packages/sse-connector
@@ -908,6 +911,9 @@ importers:
       '@goodstate/guards':
         specifier: workspace:^
         version: link:../guards
+      '@goodstate/queue':
+        specifier: workspace:^
+        version: link:../queue
       '@goodstate/sync-engine':
         specifier: workspace:^
         version: link:../sync-engine
@@ -1080,6 +1086,24 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/queue:
+    devDependencies:
+      '@goodstate/build-config':
+        specifier: workspace:^
+        version: link:../build-config
+      '@goodstate/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.10(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(tsx@4.23.16)(typescript@7.0.2)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -1329,6 +1353,9 @@ importers:
       '@goodstate/observable':
         specifier: workspace:^
         version: link:../observable
+      '@goodstate/queue':
+        specifier: workspace:^
+        version: link:../queue
     devDependencies:
       '@goodstate/build-config':
         specifier: workspace:^
