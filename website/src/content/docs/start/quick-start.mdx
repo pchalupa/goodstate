@@ -5,7 +5,6 @@ description: Build a todo list that keeps working offline, saves on the device a
 
 import { Code } from "@astrojs/starlight/components";
 
-import { insertedLines } from "../../../inserted-lines";
 import addTodo from "../../../samples/quick-start/step-1/add-todo.ts?raw";
 import schemaSample from "../../../samples/quick-start/step-1/schema.ts?raw";
 import plainStore from "../../../samples/quick-start/step-1/store.ts?raw";
@@ -66,7 +65,7 @@ Add two sync engines to `src/store.ts`. Each sync engine links the store to one 
 
 Name the database and channel after your app. Apps on the same origin share the default name. Engines start `idle`, so register listeners before calling `connect()` to catch errors from the start.
 
-<Code code={localStore} lang="ts" title="src/store.ts" ins={insertedLines(plainStore, localStore)} />
+<Code code={localStore} lang="ts" title="src/store.ts" />
 
 Add a todo and reload the page. The todo is still there. Open the same URL in a second tab. Add a todo in one tab and watch it appear in the other.
 
@@ -91,7 +90,7 @@ Run `npx tsx src/start-server.ts` in a second terminal. It prints `Serving http:
 
 In `src/store.ts`, add a sync engine with `SseConnector` to connect the app. The connector can reopen a dropped stream. If the engine reaches `disconnected`, it won't retry on its own. The listener calls `retry()` after five seconds.
 
-<Code code={remoteStore} lang="ts" title="src/store.ts" ins={insertedLines(localStore, remoteStore)} />
+<Code code={remoteStore} lang="ts" title="src/store.ts" />
 
 Open the app in a private window as well. The two windows now share changes only through the server. Add a todo in each window and check that both lists show both todos.
 
