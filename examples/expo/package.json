@@ -11,6 +11,7 @@
 		"@expo/ui": "catalog:expo",
 		"@goodstate/react": "workspace:^",
 		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/store": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",
 		"example-schema": "workspace:^",
 		"expo": "catalog:expo",

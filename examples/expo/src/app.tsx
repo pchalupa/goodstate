@@ -1,14 +1,14 @@
 import { ContentUnavailableView, Host, List, Section, Text, Toggle } from "@expo/ui/swift-ui";
+import { useQuery } from "@goodstate/react";
 
-import { useMutation, useQuery } from "./store";
+import { store } from "./store";
 
 /** Lists the synced boards with a done toggle on each ticket. */
 export function App() {
-	const boards = useQuery((state) => state.boards);
-	const mutate = useMutation();
+	const boards = useQuery(store, (state) => state.boards);
 
 	const setDone = (boardId: string, ticketId: string, done: boolean) =>
-		mutate((draft) => {
+		store.mutate((draft) => {
 			const ticket = draft.boards.find((board) => board.id === boardId)?.tickets.find((entry) => entry.id === ticketId);
 
 			if (ticket) {

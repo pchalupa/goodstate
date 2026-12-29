@@ -1,14 +1,14 @@
 import { BroadcastConnector } from "@goodstate/broadcast-connector";
 import { IndexDbConnector } from "@goodstate/indexdb-connector";
-import { createStore } from "@goodstate/react";
 import { SseConnector } from "@goodstate/sse-connector";
+import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
 import { reconnectWithBackoff } from "@/modules/sync/reconnect-with-backoff";
 
-/** Store and React hooks of the app, persisted in IndexedDB and synced with other tabs and the sync server. */
-const { store, useQuery, useMutation } = createStore(schema);
+/** Store of the app, persisted in IndexedDB and synced with other tabs and the sync server. */
+export const store = new Store(schema);
 
 // @ts-expect-error required for the evaluation harness
 globalThis.goodstate = store;
@@ -32,5 +32,3 @@ document.addEventListener("visibilitychange", () => {
 remote.connect();
 broadcast.connect();
 persistence.connect();
-
-export { store, useQuery, useMutation };

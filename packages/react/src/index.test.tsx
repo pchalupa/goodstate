@@ -1,22 +1,20 @@
 // @vitest-environment jsdom
-import { array, type Infer, object, Schema, string } from "@goodstate/schema";
+import { array, object, Schema, string } from "@goodstate/schema";
+import { Store } from "@goodstate/store";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { startTransition, Suspense, useState, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { createStore } from "./index";
+import { useQuery } from "./index";
 
 const schema = new Schema({
 	tickets: array(object({ id: string(), title: string(), status: string() })),
 	language: string(),
 });
 
-type Data = Infer<typeof schema>;
-
 const setup = () => {
-	const result = createStore(schema);
-	const { store } = result;
+	const store = new Store(schema);
 
 	store.mutate((draft) => {
 		draft.tickets.push(
@@ -27,7 +25,7 @@ const setup = () => {
 		draft.language = "en";
 	});
 
-	return result;
+	return store;
 };
 
 const mount = async (ui: ReactNode) => {
@@ -46,10 +44,10 @@ describe("@goodstate/react", () => {
 
 	describe("useQuery", () => {
 		it("renders selected items and updates only when their data changes", async () => {
-			const { store, useQuery } = setup();
+			const store = setup();
 			const rendered = vi.fn();
 			const Column = () => {
-				const tickets = useQuery((data) => data.tickets.filter((ticket) => ticket.status === "todo"));
+				const tickets = useQuery(store, (data) => data.tickets.filter((ticket) => ticket.status === "todo"));
 
 				rendered();
 
@@ -84,10 +82,10 @@ describe("@goodstate/react", () => {
 		});
 
 		it("returns the previous object when a rerender selects an equal result", async () => {
-			const { useQuery } = setup();
+			const store = setup();
 			const results: unknown[] = [];
 			const Column = ({ pass }: { pass: number }) => {
-				results.push(useQuery((data) => data.tickets.filter((ticket) => ticket.status === "done")));
+				results.push(useQuery(store, (data) => data.tickets.filter((ticket) => ticket.status === "done")));
 
 				return <span>{pass}</span>;
 			};
@@ -100,9 +98,9 @@ describe("@goodstate/react", () => {
 		});
 
 		it("uses a changed captured prop without requiring a store mutation", async () => {
-			const { useQuery } = setup();
+			const store = setup();
 			const Column = ({ status }: { status: string }) => {
-				const titles = useQuery((data) =>
+				const titles = useQuery(store, (data) =>
 					data.tickets.filter((ticket) => ticket.status === status).map((ticket) => ticket.title),
 				);
 
@@ -116,10 +114,10 @@ describe("@goodstate/react", () => {
 		});
 
 		it("keeps the committed subscription's selector when a concurrent render suspends", async () => {
-			const { store, useQuery } = setup();
+			const store = setup();
 			const evaluated: string[] = [];
 			const Column = ({ status }: { status: string }) => {
-				const titles = useQuery((data) => {
+				const titles = useQuery(store, (data) => {
 					evaluated.push(status);
 
 					return data.tickets.filter((ticket) => ticket.status === status).map((ticket) => ticket.title);
@@ -157,13 +155,12 @@ describe("@goodstate/react", () => {
 		});
 
 		it("infers scalar, derived, optional and readonly collection selections", async () => {
-			const { useQuery, useMutation } = setup();
+			const store = setup();
 			const Typed = () => {
-				const language = useQuery((data) => data.language);
-				const count = useQuery((data) => data.tickets.length);
-				const tickets = useQuery((data) => data.tickets);
-				const ticket = useQuery((data) => data.tickets.find((item) => item.id === "missing"));
-				const mutate = useMutation();
+				const language = useQuery(store, (data) => data.language);
+				const count = useQuery(store, (data) => data.tickets.length);
+				const tickets = useQuery(store, (data) => data.tickets);
+				const ticket = useQuery(store, (data) => data.tickets.find((item) => item.id === "missing"));
 
 				expectTypeOf(language).toEqualTypeOf<string>();
 				expectTypeOf(count).toEqualTypeOf<number>();
@@ -173,7 +170,6 @@ describe("@goodstate/react", () => {
 				expectTypeOf(ticket).toEqualTypeOf<
 					{ readonly id: string; readonly title: string; readonly status: string } | undefined
 				>();
-				expectTypeOf(mutate).toEqualTypeOf<(recipe: (draft: Data) => void) => void>();
 
 				return <span>{`${language}:${count}:${ticket?.title ?? "missing"}`}</span>;
 			};
@@ -183,18 +179,18 @@ describe("@goodstate/react", () => {
 		});
 
 		it("renders on the server", () => {
-			const { useQuery } = setup();
-			const Language = () => <span>{useQuery((data) => data.language)}</span>;
+			const store = setup();
+			const Language = () => <span>{useQuery(store, (data) => data.language)}</span>;
 
 			expect(renderToString(<Language />)).toBe("<span>en</span>");
 		});
 
 		it("keeps a stable selector's result without rerunning it when rerendered without a store change", async () => {
-			const { useQuery } = setup();
+			const store = setup();
 			const selector = vi.fn((data: { readonly language: string }) => new Map([["language", data.language]]));
 			const results: unknown[] = [];
 			const Language = ({ pass }: { pass: number }) => {
-				results.push(useQuery(selector));
+				results.push(useQuery(store, selector));
 
 				return <span>{pass}</span>;
 			};
@@ -210,9 +206,9 @@ describe("@goodstate/react", () => {
 		});
 
 		it("stops selecting once the component unmounts", async () => {
-			const { store, useQuery } = setup();
+			const store = setup();
 			const selector = vi.fn((data: { readonly language: string }) => data.language);
-			const Language = () => <span>{useQuery(selector)}</span>;
+			const Language = () => <span>{useQuery(store, selector)}</span>;
 			const { unmount } = await mount(<Language />);
 
 			await unmount();
@@ -225,46 +221,22 @@ describe("@goodstate/react", () => {
 
 			expect(selector).not.toHaveBeenCalled();
 		});
-	});
 
-	describe("useMutation", () => {
-		it("keeps its identity across rerenders", async () => {
-			const { useMutation } = setup();
-			const mutations: unknown[] = [];
-			const Writer = () => {
-				mutations.push(useMutation());
-
-				return null;
-			};
-			const { rerender } = await mount(<Writer />);
-
-			await rerender(<Writer />);
-			expect(mutations.length).toBeGreaterThan(1);
-			expect(new Set(mutations).size).toBe(1);
-		});
-
-		it("updates a reading sibling without a suspense boundary or rerendering the writer", async () => {
-			const { useQuery, useMutation } = createStore(schema);
-			const rendered = vi.fn();
-			const Writer = () => {
-				const mutate = useMutation();
-
-				rendered();
-
-				return (
-					<button
-						type="button"
-						onClick={() =>
-							mutate((draft) => {
-								draft.language = "cs";
-							})
-						}
-					>
-						Switch
-					</button>
-				);
-			};
-			const Label = () => <span>{useQuery((data) => data.language) || "empty"}</span>;
+		it("updates without a suspense boundary when another component mutates the store", async () => {
+			const store = new Store(schema);
+			const Writer = () => (
+				<button
+					type="button"
+					onClick={() =>
+						store.mutate((draft) => {
+							draft.language = "cs";
+						})
+					}
+				>
+					Switch
+				</button>
+			);
+			const Label = () => <span>{useQuery(store, (data) => data.language) || "empty"}</span>;
 
 			render(
 				<>
@@ -275,7 +247,44 @@ describe("@goodstate/react", () => {
 			expect(screen.getByText("empty")).toBeDefined();
 			await act(async () => screen.getByRole("button").click());
 			expect(screen.getByText("cs")).toBeDefined();
-			expect(rendered).toHaveBeenCalledTimes(1);
+		});
+
+		it("keeps one subscription across rerenders with an inline selector", async () => {
+			const store = setup();
+			const subscribe = vi.spyOn(store, "onChange");
+			const Language = ({ pass }: { pass: number }) => (
+				<span>{`${pass}:${useQuery(store, (data) => data.language)}`}</span>
+			);
+			const { rerender } = await mount(<Language pass={0} />);
+
+			await rerender(<Language pass={1} />);
+			await rerender(<Language pass={2} />);
+
+			expect(screen.getByText("2:en")).toBeDefined();
+			expect(subscribe).toHaveBeenCalledTimes(1);
+		});
+
+		it("reads and follows another store once it receives it", async () => {
+			const first = setup();
+			const second = new Store(schema);
+			const Language = ({ store }: { store: Store<typeof schema> }) => (
+				<span>{useQuery(store, (data) => data.language) || "empty"}</span>
+			);
+			const { rerender } = await mount(<Language store={first} />);
+
+			expect(screen.getByText("en")).toBeDefined();
+			await rerender(<Language store={second} />);
+			expect(screen.getByText("empty")).toBeDefined();
+
+			await act(async () => {
+				first.mutate((draft) => {
+					draft.language = "de";
+				});
+				second.mutate((draft) => {
+					draft.language = "cs";
+				});
+			});
+			expect(screen.getByText("cs")).toBeDefined();
 		});
 	});
 });
