@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { array, object, Schema, string } from "@goodstate/schema";
+import { array, type Infer, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { startTransition, Suspense, useState, type ReactNode } from "react";
@@ -176,6 +176,22 @@ describe("@goodstate/react", () => {
 
 			await mount(<Typed />);
 			expect(screen.getByText("en:3:missing")).toBeDefined();
+		});
+
+		it("reports a mistyped selector on the selector instead of the store", () => {
+			const store = setup();
+			const selectTickets = (data: Infer<typeof schema>) => data.tickets;
+			const Count = () => {
+				const tickets = useQuery(
+					store,
+					// @ts-expect-error Query results are readonly.
+					selectTickets,
+				);
+
+				return <span>{tickets.length}</span>;
+			};
+
+			expect(renderToString(<Count />)).toBe("<span>3</span>");
 		});
 
 		it("renders on the server", () => {
