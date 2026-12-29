@@ -16,8 +16,8 @@ export type Observer<Arguments extends unknown[] = []> = (...args: Arguments) =>
  * @example
  * import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
  *
- * const changes = new Observable();
- * const unsubscribe: Unsubscribe = changes.subscribe(() => render());
+ * const changeObservable = new Observable();
+ * const unsubscribe: Unsubscribe = changeObservable.subscribe(() => render());
  *
  * unsubscribe(); // render no longer runs on changes
  */
@@ -29,14 +29,14 @@ export type Unsubscribe = () => void;
  * @example
  * import { Observable } from "@goodstate/observable/observable";
  *
- * const changes = new Observable<[state: string]>();
- * const unsubscribe = changes.subscribe((state) => console.log(state));
+ * const stateChangeObservable = new Observable<[state: string]>();
+ * const unsubscribe = stateChangeObservable.subscribe((state) => console.log(state));
  *
- * changes.notify("connected"); // logs "connected"
+ * stateChangeObservable.notify("connected"); // logs "connected"
  * unsubscribe();
  */
 export class Observable<Arguments extends unknown[] = []> {
-	#observers = new Set<Observer<Arguments>>();
+	readonly #observers = new Set<Observer<Arguments>>();
 
 	/**
 	 * Calls `observer` on every notification until the returned function runs or `signal` aborts.
@@ -47,7 +47,7 @@ export class Observable<Arguments extends unknown[] = []> {
 	 * @example
 	 * const controller = new AbortController();
 	 *
-	 * changes.subscribe((state) => console.log(state), { signal: controller.signal });
+	 * stateChangeObservable.subscribe((state) => console.log(state), { signal: controller.signal });
 	 * controller.abort(); // unsubscribes
 	 */
 	public subscribe(observer: Observer<Arguments>, { signal }: { signal?: AbortSignal } = {}): Unsubscribe {
@@ -69,7 +69,7 @@ export class Observable<Arguments extends unknown[] = []> {
 	 * Subscribes an observer to the next notification only and returns a function to cancel it.
 	 *
 	 * @example
-	 * const next = new Promise<string>((resolve) => changes.once(resolve));
+	 * const next = new Promise<string>((resolve) => stateChangeObservable.once(resolve));
 	 */
 	public once(observer: Observer<Arguments>): Unsubscribe {
 		const unsubscribe = this.subscribe((...args) => {

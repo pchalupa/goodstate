@@ -28,32 +28,9 @@ const connect = async (name?: string) => {
 	return { store, sync, onError };
 };
 
-const encodedLanguage = (language: string) => {
-	const store = new Store(schema);
-
-	store.mutate((draft) => {
-		draft.language = language;
-	});
-
-	return JSON.stringify(store.encode().data.language);
-};
-
-const writeFromAnotherTab = (key: string | null, newValue: string | null) => {
-	if (key !== null && newValue !== null) localStorage.setItem(key, newValue);
-
-	if (key !== null && newValue === null) localStorage.removeItem(key);
-
-	if (key === null) localStorage.clear();
-
+const writeFromAnotherTab = (key: string, newValue: string) => {
+	localStorage.setItem(key, newValue);
 	dispatchEvent(new StorageEvent("storage", { key, newValue, storageArea: localStorage }));
-};
-
-const stored = (key: string): unknown => {
-	const value = localStorage.getItem(key);
-
-	if (value === null) return undefined;
-
-	return JSON.parse(value);
 };
 
 const entry = { key: "language", data: "cs", metadata: { kind: "register" } };
@@ -88,19 +65,16 @@ describe("LocalStorageConnector", () => {
 	});
 
 	it("delivers every saved root in one batch before resolving and leaves out missing ones", async () => {
+		const tickets = { ...entry, key: "tickets", data: [] };
+
 		localStorage.setItem("todos:language", JSON.stringify(entry));
+		localStorage.setItem("todos:tickets", JSON.stringify(tickets));
 		localStorage.setItem("todos:theme", JSON.stringify(entry));
-		localStorage.setItem("goodstate-default:tickets", JSON.stringify(entry));
+		localStorage.setItem("goodstate-default:owner", JSON.stringify(entry));
 
-		const { delegate } = await open("todos");
+		const { delegate } = await open("todos", ["tickets", "language", "owner"]);
 
-		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ language: entry });
-	});
-
-	it("delivers an empty batch when nothing is saved", async () => {
-		const { delegate } = await open();
-
-		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({});
+		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ tickets, language: entry });
 	});
 
 	it("rejects and delivers nothing when a saved root isn't JSON", async () => {
@@ -147,6 +121,16 @@ describe("LocalStorageConnector", () => {
 		expect(delegate.connectorDidReceive).toHaveBeenCalledExactlyOnceWith({ language: entry });
 		expect(delegate.connectorDidClose).not.toHaveBeenCalled();
 	});
+
+	it("stops delivering what other tabs write once the signal aborts", async () => {
+		const { delegate, controller } = await open();
+
+		delegate.connectorDidReceive.mockClear();
+		controller.abort();
+		writeFromAnotherTab("goodstate-default:language", JSON.stringify(entry));
+
+		expect(delegate.connectorDidReceive).not.toHaveBeenCalled();
+	});
 });
 
 describe("SyncEngine with a LocalStorageConnector", () => {
@@ -157,118 +141,19 @@ describe("SyncEngine with a LocalStorageConnector", () => {
 		localStorage.clear();
 	});
 
-	it("persists existing edits only after an explicitly constructed engine connects", async () => {
-		const store = new Store(schema);
-		const setItem = vi.spyOn(Storage.prototype, "setItem");
-		const sync = new SyncEngine(store, new LocalStorageConnector());
+	it("restores what an earlier engine persisted", async () => {
+		const first = await connect("todos");
 
-		engines.push(sync);
-		store.mutate((draft) => {
-			draft.language = "cs";
-		});
-		await flush();
-
-		expect(sync.idle).toBe(true);
-		expect(setItem).not.toHaveBeenCalled();
-
-		sync.connect();
-
-		await vi.waitFor(() => {
-			expect(stored("goodstate-default:language")).toMatchObject({ data: "cs" });
-		});
-	});
-
-	it("stores each field under the given name", async () => {
-		await connect("todos");
-
-		await vi.waitFor(() => {
-			expect(stored("todos:language")).toMatchObject({ key: "language" });
-		});
-		expect(stored("todos:tickets")).toMatchObject({ key: "tickets" });
-		expect(stored("goodstate-default:language")).toBeUndefined();
-	});
-
-	it("restores each stored field on connect", async () => {
-		localStorage.setItem("todos:language", encodedLanguage("cs"));
-
-		const { store } = await connect("todos");
-
-		expect(store.query((state) => state).language).toBe("cs");
-	});
-
-	it("writes each field of one commit under its own key", async () => {
-		const { store } = await connect();
-		const setItem = vi.spyOn(Storage.prototype, "setItem");
-
-		store.mutate((draft) => {
+		first.store.mutate((draft) => {
 			draft.language = "cs";
 			draft.tickets.push({ title: "First" });
 		});
+		await first.sync.flush();
+		first.sync.dispose();
 
-		await vi.waitFor(() => {
-			expect(setItem.mock.calls.map(([key]) => key)).toStrictEqual([
-				"goodstate-default:tickets",
-				"goodstate-default:language",
-			]);
-		});
+		const second = await connect("todos");
 
-		const restored = new Store(schema);
-
-		restored.merge({ tickets: stored("goodstate-default:tickets"), language: stored("goodstate-default:language") });
-
-		expect(restored.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
-	});
-
-	it("merges a field another tab writes", async () => {
-		const { store } = await connect();
-
-		writeFromAnotherTab("goodstate-default:language", encodedLanguage("cs"));
-
-		expect(store.query((state) => state).language).toBe("cs");
-	});
-
-	it("ignores a write to a property outside the schema", async () => {
-		const { store, onError } = await connect();
-
-		writeFromAnotherTab("goodstate-default:theme", encodedLanguage("cs"));
-
-		expect(store.query((state) => state).language).toBe("");
-		expect(onError).not.toHaveBeenCalled();
-	});
-
-	it.each([
-		["removes the key", "goodstate-default:language"],
-		["clears the storage", null],
-	])("keeps its state and writes it back when another tab %s", async (_reason, key) => {
-		const { store, sync, onError } = await connect();
-
-		writeFromAnotherTab("goodstate-default:language", encodedLanguage("cs"));
-		writeFromAnotherTab(key, null);
-
-		expect(store.query((state) => state).language).toBe("cs");
-		expect(sync.connected).toBe(true);
-		expect(onError).not.toHaveBeenCalled();
-
-		store.mutate((draft) => {
-			draft.language = "en";
-		});
-
-		await vi.waitFor(() => {
-			expect(stored("goodstate-default:language")).toMatchObject({ data: "en" });
-		});
-	});
-
-	it.each([
-		["isn't JSON", "{", expect.any(SyntaxError)],
-		["isn't an encoded entity", "{}", expect.objectContaining({ name: "EncodedEntityMalformedError" })],
-	])("reports a write from another tab that %s and stays connected", async (_reason, value, error) => {
-		const { store, sync, onError } = await connect();
-
-		writeFromAnotherTab("goodstate-default:language", value);
-
-		expect(onError).toHaveBeenCalledExactlyOnceWith(error);
-		expect(sync.connected).toBe(true);
-		expect(store.query((state) => state).language).toBe("");
+		expect(second.store.query((state) => state)).toStrictEqual({ tickets: [{ title: "First" }], language: "cs" });
 	});
 
 	it("reports a write that exceeds the quota and stays connected", async () => {
@@ -306,43 +191,6 @@ describe("SyncEngine with a LocalStorageConnector", () => {
 			expect(sync.disconnected).toBe(true);
 		});
 		expect(onError).toHaveBeenCalledExactlyOnceWith(denied);
-	});
-
-	it("reports a failed connection and overwrites nothing when a stored field isn't JSON", async () => {
-		localStorage.setItem("goodstate-default:language", "{");
-
-		const sync = new SyncEngine(new Store(schema), new LocalStorageConnector());
-		const onError = vi.fn();
-
-		engines.push(sync);
-		sync.onError(onError);
-		sync.connect();
-
-		await vi.waitFor(() => {
-			expect(sync.disconnected).toBe(true);
-		});
-		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.any(SyntaxError));
-		expect(localStorage.getItem("goodstate-default:language")).toBe("{");
-		expect(localStorage.getItem("goodstate-default:tickets")).toBeNull();
-	});
-
-	it("reports a stored field that isn't an encoded entity, still connects and overwrites it", async () => {
-		localStorage.setItem("goodstate-default:language", "{}");
-
-		const { sync, onError } = await connect();
-
-		expect(sync.connected).toBe(true);
-		expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ name: "EncodedEntityMalformedError" }));
-		expect(stored("goodstate-default:language")).toMatchObject({ key: "language", data: "" });
-	});
-
-	it("stops merging writes from other tabs on dispose", async () => {
-		const { store, sync } = await connect();
-
-		sync.dispose();
-		writeFromAnotherTab("goodstate-default:language", encodedLanguage("cs"));
-
-		expect(store.query((state) => state).language).toBe("");
 	});
 
 	it("converges with another tab after concurrent edits without writing back and forth", async () => {

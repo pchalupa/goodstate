@@ -985,18 +985,12 @@ importers:
       '@goodstate/build-config':
         specifier: workspace:^
         version: link:../build-config
-      '@goodstate/entities':
-        specifier: workspace:^
-        version: link:../entities
       '@goodstate/schema':
         specifier: workspace:^
         version: link:../schema
       '@goodstate/store':
         specifier: workspace:^
         version: link:../store
-      '@goodstate/time':
-        specifier: workspace:^
-        version: link:../time
       '@goodstate/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config

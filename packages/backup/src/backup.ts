@@ -37,8 +37,8 @@ export interface BackupStore {
  * Backup.import(store, await openFile());
  */
 export class Backup {
-	static #formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
-	static #producer = { name: packageJson.name, version: packageJson.version };
+	static readonly #formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
+	static readonly #producer = { name: packageJson.name, version: packageJson.version };
 
 	/** Returns the store as backup JSON. */
 	public static export(store: Pick<BackupStore, "schema" | "encode">): string {

@@ -15,11 +15,11 @@ npm install @goodstate/observable
 ```ts
 import { Observable } from "@goodstate/observable/observable";
 
-const changes = new Observable<[string]>();
+const changeObservable = new Observable<[string]>();
 
-const unsubscribe = changes.subscribe((value) => console.log(value));
+const unsubscribe = changeObservable.subscribe((value) => console.log(value));
 
-changes.notify("changed");
+changeObservable.notify("changed");
 unsubscribe();
 ```
 
@@ -28,8 +28,8 @@ Pass a `signal` to unsubscribe when it aborts, so one `AbortController` can clea
 ```ts
 const controller = new AbortController();
 
-changes.subscribe((value) => console.log(value), { signal: controller.signal });
-addEventListener("online", () => changes.notify("online"), { signal: controller.signal });
+changeObservable.subscribe((value) => console.log(value), { signal: controller.signal });
+addEventListener("online", () => changeObservable.notify("online"), { signal: controller.signal });
 
 controller.abort(); // removes both
 ```
@@ -37,10 +37,10 @@ controller.abort(); // removes both
 Use `once` to receive only the next notification. It returns a function you can call to cancel before that notification.
 
 ```ts
-changes.once((value) => console.log(value));
+changeObservable.once((value) => console.log(value));
 
-changes.notify("first"); // logs "first"
-changes.notify("second"); // no output
+changeObservable.notify("first"); // logs "first"
+changeObservable.notify("second"); // no output
 ```
 
 ### Delegates

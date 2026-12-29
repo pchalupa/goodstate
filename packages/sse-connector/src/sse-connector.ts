@@ -4,7 +4,7 @@ import { SsePushError } from "./errors/sse-push-error";
 import { SseStreamError } from "./errors/sse-stream-error";
 import { SseSubscribeError } from "./errors/sse-subscribe-error";
 import { EventStream } from "./event-stream";
-import { SseCodec, type SseFailure } from "./sse-codec";
+import { SseCodec, type SseFailure, type SseMessageKind } from "./sse-codec";
 
 /**
  * Connector that moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST`
@@ -27,7 +27,7 @@ export class SseConnector implements Connector {
 	/** `url` with this connector's random `client` id, which every stream and push uses. */
 	readonly #sessionUrl: URL;
 	readonly #codec = new SseCodec();
-	#stream?: EventStream;
+	#stream?: EventStream<SseMessageKind>;
 	#signal?: AbortSignal;
 
 	/**

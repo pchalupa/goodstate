@@ -8,9 +8,9 @@
  * 	return <Devtools store={store} />;
  * }
  */
-export interface Inspectable {
+export interface Inspectable<State = unknown> {
 	/** Runs `selector` on the current state, which must stay the same object until the next change. */
-	query<Result>(selector: (state: unknown) => Result): Result;
+	query<Result>(selector: (state: State) => Result): Result;
 	/** Calls `listener` after each state change and returns the function that stops it. */
 	onChange(listener: () => void): () => void;
 }

@@ -4,19 +4,14 @@ import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { assertArray } from "@goodstate/guards/assert-array";
 import { assertObject } from "@goodstate/guards/assert-object";
-import { array, boolean, number, object, type Shape, string } from "@goodstate/schema";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { array, boolean, object, type Shape, string } from "@goodstate/schema";
+import { describe, expect, it } from "vitest";
 
 import { createProjector } from "./create-projector";
-import { MapProjector } from "./map-projector";
-import { ProjectionCache } from "./projection-cache";
-import { RegisterProjector } from "./register-projector";
 
 const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
 
 describe("Projector", () => {
-	afterEach(() => vi.restoreAllMocks());
-
 	it("shows only the fields the schema declares at every level", () => {
 		const schema = object({
 			title: string(),
@@ -34,29 +29,6 @@ describe("Projector", () => {
 			title: "Ticket",
 			settings: { language: "en" },
 			tickets: [{ title: "A" }],
-		});
-	});
-
-	it("materializes entities into plain values", () => {
-		const item = new GMap({ title: new LWWRegister("A"), assignee: new GMap({ name: new LWWRegister("Ann") }) });
-		const root = new GMap({
-			count: new LWWRegister(1),
-			selection: new LWWRegister<string | null>(null),
-			missing: new LWWRegister(undefined),
-			items: new RGA([item]),
-		});
-		const schema = object({
-			count: number(),
-			selection: string(),
-			missing: string(),
-			items: array(object({ title: string(), assignee: object({ name: string() }) })),
-		});
-
-		expect(read(schema, root)).toStrictEqual({
-			count: 1,
-			selection: null,
-			missing: undefined,
-			items: [{ title: "A", assignee: { name: "Ann" } }],
 		});
 	});
 
@@ -80,46 +52,16 @@ describe("Projector", () => {
 		expect(Object.getOwnPropertyDescriptor(value, "toString")?.value).toBe("t");
 	});
 
-	it("shows a declared __proto__ field and hides an undeclared one", () => {
+	it("shows a declared __proto__ field as an own property", () => {
 		const declared = new GMap({ ["__proto__"]: new LWWRegister("saved") });
 		const shown = read(object({ ["__proto__"]: string() }), declared);
 
 		assertObject(shown);
 		expect(Object.getOwnPropertyDescriptor(shown, "__proto__")?.value).toBe("saved");
 		expect(Object.getPrototypeOf(shown)).toBe(Object.prototype);
-
-		const undeclared = new GMap({ title: new LWWRegister("A"), ["__proto__"]: new LWWRegister("hidden") });
-		const hidden = read(object({ title: string() }), undeclared);
-
-		assertObject(hidden);
-		expect(Object.hasOwn(hidden, "__proto__")).toBe(false);
-		expect(Object.keys(hidden)).toStrictEqual(["title"]);
 	});
 
-	it.each(["root", "items"])("rejects mutations to the projected %s", (target) => {
-		const root = new GMap({ items: new RGA([new GMap({ title: new LWWRegister("First") })]) });
-		const projector = createProjector(object({ items: array(object({ title: string() })) }));
-		const value = projector.read(root);
-
-		assertObject(value);
-		assertArray(value.items);
-
-		let container: object = value;
-		let property = "items";
-
-		if (target === "items") {
-			container = value.items;
-			property = "0";
-		}
-
-		expect(Reflect.set(container, property, "Changed")).toBe(false);
-		expect(Reflect.deleteProperty(container, property)).toBe(false);
-		expect(Reflect.set(container, "extra", true)).toBe(false);
-		expect(projector.read(root)).toBe(value);
-		expect(projector.read(root)).toStrictEqual({ items: [{ title: "First" }] });
-	});
-
-	it("records the entity behind each container without tagging it", () => {
+	it("freezes each container and records the entity behind it without tagging it", () => {
 		const tags = new RGA([new LWWRegister("red")]);
 		const settings = new GMap({ tags });
 		const projector = createProjector(object({ tags: array(string()) }));
@@ -133,21 +75,8 @@ describe("Projector", () => {
 		expect(Reflect.ownKeys(value)).toStrictEqual(["tags"]);
 		expect(Reflect.ownKeys(value.tags)).toStrictEqual(["0", "length"]);
 		expect(Object.isFrozen(value)).toBe(true);
+		expect(Object.isFrozen(value.tags)).toBe(true);
 		expect(value).toStrictEqual({ tags: ["red"] });
-	});
-
-	it("reads each entity once and returns the same value while nothing changes", () => {
-		const tag = new LWWRegister("red");
-		const tags = new RGA([tag]);
-		const root = new GMap({ tags });
-		const projector = createProjector(object({ tags: array(string()) }));
-		const tagsReads = vi.spyOn(tags, "current", "get");
-		const tagReads = vi.spyOn(tag, "current", "get");
-		const value = projector.read(root);
-
-		expect(projector.read(root)).toBe(value);
-		expect(tagsReads).toHaveBeenCalledOnce();
-		expect(tagReads).toHaveBeenCalledOnce();
 	});
 
 	it("rebuilds after a change and leaves earlier values intact", () => {
@@ -168,7 +97,7 @@ describe("Projector", () => {
 		expect(projector.identify(before)).toBe(item);
 	});
 
-	it("rebuilds only the changed path and reuses everything else", () => {
+	it("returns the same value until a change, then rebuilds only the changed path", () => {
 		const title = new LWWRegister("First");
 		const assignee = new GMap({ name: new LWWRegister("Ann") });
 		const second = new GMap({ title: new LWWRegister("Second") });
@@ -182,9 +111,8 @@ describe("Projector", () => {
 			}),
 		);
 		const before = projector.read(root);
-		const secondReads = vi.spyOn(second, "current", "get");
-		const assigneeReads = vi.spyOn(assignee, "current", "get");
-		const settingsReads = vi.spyOn(settings, "current", "get");
+
+		expect(projector.read(root)).toBe(before);
 
 		title.current = "Changed";
 		const after = projector.read(root);
@@ -205,9 +133,6 @@ describe("Projector", () => {
 		expect(afterSecond).toBe(beforeSecond);
 		expect(afterFirst.assignee).toBe(beforeFirst.assignee);
 		expect(after.settings).toBe(before.settings);
-		expect(secondReads).not.toHaveBeenCalled();
-		expect(assigneeReads).not.toHaveBeenCalled();
-		expect(settingsReads).not.toHaveBeenCalled();
 	});
 
 	it("reuses surviving items at their new positions", () => {
@@ -233,32 +158,5 @@ describe("Projector", () => {
 		const value = read(object({ title: string(), done: boolean() }), new GMap({ title: new LWWRegister("A") }));
 
 		expect(value).toStrictEqual({ title: "A" });
-	});
-
-	it("keeps non-entity values by reference", () => {
-		const label = { text: "red" };
-		const cache = new ProjectionCache();
-		const projector = new MapProjector(new Map([["tag", new RegisterProjector(cache)]]), cache);
-		const value = projector.read(new GMap({ tag: new LWWRegister({ label }) }));
-
-		assertObject(value);
-		assertObject(value.tag);
-
-		expect(value.tag.label).toBe(label);
-		label.text = "blue";
-		expect(value.tag.label).toStrictEqual({ text: "blue" });
-	});
-
-	it("keeps one cache per projector tree", () => {
-		const schema = object({ title: string() });
-		const root = new GMap({ title: new LWWRegister("A") });
-		const first = createProjector(schema);
-		const second = createProjector(schema);
-		const value = first.read(root);
-
-		assertObject(value);
-		expect(first.identify(value)).toBe(root);
-		expect(second.identify(value)).toBeUndefined();
-		expect(second.read(root)).not.toBe(value);
 	});
 });

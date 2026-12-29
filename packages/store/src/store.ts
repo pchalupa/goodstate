@@ -40,12 +40,12 @@ export class Store<StateSchema extends Schema = Schema> {
 	/** Schema that defines the store's roots, their types and their defaults. */
 	public readonly schema: StateSchema;
 
-	#codec = new Codec();
-	#changes = new Observable<[Readonly<Record<string, Encoded>>]>();
-	#reconciler: MapReconciler;
-	#projector: MapProjector;
+	readonly #codec = new Codec();
+	readonly #changeObservable = new Observable<[Readonly<Record<string, Encoded>>]>();
+	readonly #reconciler: MapReconciler;
+	readonly #projector: MapProjector;
 	/** Map entity whose fields are the roots. */
-	#root: GMap<Record<string, Entity>>;
+	readonly #root: GMap<Record<string, Entity>>;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;
@@ -162,7 +162,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * });
 	 */
 	public onChange(listener: (changes: Readonly<Record<string, Encoded>>) => void): Unsubscribe {
-		return this.#changes.subscribe(listener);
+		return this.#changeObservable.subscribe(listener);
 	}
 
 	/** Runs `work` and notifies listeners of the roots it changed, even if it throws, encoding each on first read. */
@@ -193,7 +193,7 @@ export class Store<StateSchema extends Schema = Schema> {
 					});
 				}
 
-				this.#changes.notify(changes);
+				this.#changeObservable.notify(changes);
 			}
 		}
 	}

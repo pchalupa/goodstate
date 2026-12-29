@@ -10,7 +10,7 @@ export type LinkDirection = "sent" | "received";
 /** Connector from a replica to a relay replica on the same page, over a link that can be cut and restored. */
 export class LinkConnector implements Connector {
 	public delegate?: ConnectorDelegate;
-	public readonly traffic = new Observable<[direction: LinkDirection, entries: Entries]>();
+	public readonly trafficObservable = new Observable<[direction: LinkDirection, entries: Entries]>();
 
 	readonly #relay: Replica;
 	/** Delay before each batch crosses the link, in milliseconds. */
@@ -41,7 +41,7 @@ export class LinkConnector implements Connector {
 
 					if (!signal.aborted) {
 						this.delegate?.connectorDidReceive(snapshot);
-						this.traffic.notify("received", snapshot);
+						this.trafficObservable.notify("received", snapshot);
 					}
 				}
 			}),
@@ -50,7 +50,7 @@ export class LinkConnector implements Connector {
 		const { data } = this.#relay.encode();
 
 		this.delegate?.connectorDidReceive(data);
-		this.traffic.notify("received", data);
+		this.trafficObservable.notify("received", data);
 	}
 
 	public async send(entries: Entries): Promise<void> {
@@ -68,7 +68,7 @@ export class LinkConnector implements Connector {
 			this.#sending = false;
 		}
 
-		this.traffic.notify("sent", entries);
+		this.trafficObservable.notify("sent", entries);
 	}
 
 	public close(): void {

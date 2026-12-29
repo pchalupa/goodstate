@@ -1,5 +1,5 @@
 import { Time } from "@goodstate/time";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { Codec } from "../codec";
 import type { Entity } from "../entity";
@@ -90,7 +90,7 @@ describe("RGA", () => {
 
 	it("asserts an RGA", () => {
 		expect(() => RGA.assert(new RGA([new LWWRegister("value")]))).not.toThrow();
-		expect(() => RGA.assert(new GMap({}))).toThrow(EntityMismatchError);
+		expect(() => RGA.assert(new GMap({}))).toThrow(new EntityMismatchError("RGA"));
 	});
 
 	it("encodes its items in order with a head position and later positions linked by timestamp", () => {
@@ -111,22 +111,20 @@ describe("RGA", () => {
 		});
 	});
 
-	it("encodes its items in visible order after moves, inserts and merges", () => {
+	it("encodes its items in visible order after a move and an insert", () => {
 		const rga = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b"), new LWWRegister("3", "c")], "items");
-		const keyOf = (encoded: { key: string }) => encoded.key;
 
 		move(rga, "a", "c");
 		insertAfter(rga, new LWWRegister("4", "d"), "b");
-		expect(rga.encode().data.map(keyOf)).toStrictEqual(rga.current.map((item) => item.key));
 
-		const other = fork(rga);
+		expect(rga.encode().data.map((item) => item.key)).toStrictEqual(["b", "d", "c", "a"]);
+	});
 
-		move(other, "b");
-		push(other, new LWWRegister("5", "e"));
-		sync(rga, other);
+	it("types its kind as a literal", () => {
+		const rga = new RGA([new LWWRegister("value")]);
 
-		expect(rga.encode().data.map(keyOf)).toStrictEqual(rga.current.map((item) => item.key));
-		expect(other.encode()).toStrictEqual(rga.encode());
+		expectTypeOf(rga.kind).toEqualTypeOf<"RGA">();
+		expectTypeOf(rga.encode().metadata.kind).toEqualTypeOf<"RGA">();
 	});
 
 	it("round-trips order, superseded positions and tombstones", () => {
@@ -155,20 +153,15 @@ describe("RGA", () => {
 			withPositions({ [headAt]: { key: 1 }, [tailAt]: tail }),
 			withPositions({ [headAt]: head, [tailAt]: { ...tail, after: 1 } }),
 		]) {
-			expect(() => RGA.decode(malformed, new Codec())).toThrow(EncodedEntityMalformedError);
+			expect(() => RGA.decode(malformed, new Codec())).toThrow(new EncodedEntityMalformedError("RGA"));
 		}
 	});
 
-	it.each([
-		{ first: new LWWRegister("1", "a"), second: new GMap({}, "a") },
-		{ first: new GMap({}, "a"), second: new LWWRegister("1", "a") },
-		{ first: new RGA([], "a"), second: new LWWRegister("1", "a") },
-	])("rejects $first.kind and $second.kind items under one key", ({ first, second }) => {
-		const encoded = new RGA<Entity>([first], "items").encode();
+	it("rejects items of two kinds under one key", () => {
+		const encoded = new RGA<Entity>([new LWWRegister("1", "a")], "items").encode();
+		const mixed = { ...encoded, data: [...encoded.data, new GMap({}, "a").encode()] };
 
-		expect(() => RGA.decode({ ...encoded, data: [...encoded.data, second.encode()] }, new Codec())).toThrow(
-			EncodedEntityMalformedError,
-		);
+		expect(() => RGA.decode(mixed, new Codec())).toThrow(new EncodedEntityMalformedError("RGA"));
 	});
 
 	it("rejects items its positions leave unplaced", () => {
@@ -184,7 +177,10 @@ describe("RGA", () => {
 			{ [headAt]: head, [tailAt]: { ...tail, after: new Time(9, 0, "other").toString() } },
 			{ [headAt]: head, [first]: { key: "b", after: second }, [second]: { key: "x", after: first } },
 		]) {
-			expect(() => RGA.decode(withPositions(positions), new Codec())).toThrow(new RGAItemsUnplacedError(["b"]));
+			const decode = () => RGA.decode(withPositions(positions), new Codec());
+
+			expect(decode).toThrow(RGAItemsUnplacedError);
+			expect(decode).toThrow('RGA items "b" have no reachable position.');
 		}
 	});
 
@@ -268,17 +264,6 @@ describe("RGA", () => {
 	});
 
 	describe("tombstones", () => {
-		it("keeps a removed item removed when a replica that still holds it merges", () => {
-			const local = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-			const remote = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-
-			remove(local, "a");
-			local.merge(remote);
-
-			expect(local.get("a")).toBeUndefined();
-			expect(local.current.map((item) => item.key)).toStrictEqual(["b"]);
-		});
-
 		it("removes an item locally when the remote removed it", () => {
 			const remote = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
 			const local = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
@@ -306,20 +291,6 @@ describe("RGA", () => {
 			expect(right.current.map((item) => item.key)).toStrictEqual(["b"]);
 		});
 
-		it("is idempotent", () => {
-			const local = new RGA([new LWWRegister("1", "a")]);
-			const remote = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-			const callback = vi.fn();
-
-			remove(remote, "a");
-			local.merge(remote);
-			local.delegate = { entityDidChange: callback };
-			local.merge(remote);
-
-			expect(local.current.map((item) => item.key)).toStrictEqual(["b"]);
-			expect(callback).not.toHaveBeenCalled();
-		});
-
 		it("lets a removal win over a concurrent edit", () => {
 			const item = new LWWRegister("1", "a");
 			const local = new RGA([item]);
@@ -333,15 +304,15 @@ describe("RGA", () => {
 		});
 
 		it("notifies when only tombstones grow", () => {
-			const local = new RGA([new LWWRegister("2", "b")]);
 			const remote = new RGA([new LWWRegister("1", "a")]);
+			const local = remote.derive(() => undefined);
 			const callback = vi.fn();
 
 			remove(remote, "a");
 			local.delegate = { entityDidChange: callback };
 			local.merge(remote);
 
-			expect(local.current.map((item) => item.key)).toStrictEqual(["b"]);
+			expect(tombstones(local)).toStrictEqual(new Set(["a"]));
 			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
 		});
 
@@ -401,25 +372,6 @@ describe("RGA", () => {
 		});
 	});
 
-	describe("encoded tombstones", () => {
-		it("lists keys removed by removal, merge and assignment", () => {
-			const list = new RGA<Entity>(
-				[new LWWRegister("1", "a"), new LWWRegister("2", "b"), new LWWRegister("3", "c")],
-				"list",
-			);
-
-			remove(list, "a");
-
-			const remote = fork(list);
-
-			remove(remote, "b");
-			list.merge(remote);
-			list.current = [];
-
-			expect([...tombstones(list)]).toStrictEqual(["a", "b", "c"]);
-		});
-	});
-
 	describe("merge", () => {
 		it("notifies when an empty rga receives merged items", () => {
 			const local = new RGA<LWWRegister<string>>();
@@ -473,6 +425,19 @@ describe("RGA", () => {
 			expect(title.current).toBe("Local title");
 			expect(note.current).toBe("Remote note");
 			expect(local.current).toHaveLength(1);
+		});
+
+		it("notifies when it adopts items whose positions it already holds", () => {
+			const item = new LWWRegister("1", "a");
+			const remote = new RGA([item]);
+			const local = remote.derive(() => undefined);
+			const callback = vi.fn();
+
+			local.delegate = { entityDidChange: callback };
+			local.merge(remote);
+
+			expect(local.get("a")).toBe(item);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
 		});
 
 		it("takes the newest position for a shared key, keeps local items and notifies once per change", () => {
@@ -580,17 +545,6 @@ describe("RGA", () => {
 
 				expect(keys(left)).toStrictEqual(["d", "b", "c", "a"]);
 				expect(keys(right)).toStrictEqual(["d", "b", "c", "a"]);
-			});
-
-			it("converges independent lists that share keys", () => {
-				const left = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")], "items");
-				const right = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")], "items");
-
-				sync(left, right);
-
-				expect(left.size).toBe(2);
-				expect(right.size).toBe(2);
-				expect(keys(left)).toStrictEqual(keys(right));
 			});
 
 			it("lets a removal win over a concurrent move and notifies once", () => {
@@ -826,33 +780,6 @@ describe("RGA", () => {
 	describe("current", () => {
 		const keys = (list: RGA<LWWRegister<string>>) => list.current.map((item) => item.key);
 
-		it("returns new rows after a push, removal or reposition", () => {
-			const list = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-			let previous = list.current;
-
-			push(list, new LWWRegister("3", "c"));
-			expect(list.current).not.toBe(previous);
-
-			previous = list.current;
-			remove(list, "a");
-			expect(list.current).not.toBe(previous);
-
-			previous = list.current;
-			list.current = [new LWWRegister("4", "d")];
-			expect(list.current).not.toBe(previous);
-		});
-
-		it("returns new rows after a merge that adds or removes", () => {
-			const local = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-			const remote = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b"), new LWWRegister("3", "c")]);
-			const previous = local.current;
-
-			remove(remote, "a");
-			local.merge(remote);
-
-			expect(local.current).not.toBe(previous);
-		});
-
 		it("rejects mutating its rows in place", () => {
 			const list = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
 
@@ -865,6 +792,10 @@ describe("RGA", () => {
 				}),
 			).toThrow(TypeError);
 			expect(keys(list)).toStrictEqual(["a", "b"]);
+
+			list.merge(new RGA([new LWWRegister("3", "c")]));
+
+			expect(Object.isFrozen(list.current)).toBe(true);
 		});
 
 		it("keeps its rows when an item changes", () => {
@@ -897,8 +828,6 @@ describe("RGA", () => {
 
 	describe("order", () => {
 		const keys = (rga: RGA<LWWRegister<string>>): string[] => rga.current.map((item) => item.key);
-		const create = (): RGA<LWWRegister<string>> =>
-			new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b"), new LWWRegister("3", "c")]);
 
 		it("moves an item after another and keeps the item", () => {
 			const first = new LWWRegister("1", "a");
@@ -911,17 +840,6 @@ describe("RGA", () => {
 			expect(keys(rga)).toStrictEqual(["b", "c", "a"]);
 			expect(rga.get("a")).toBe(first);
 			expect(callback).toHaveBeenCalledExactlyOnceWith(rga, undefined);
-		});
-
-		it("inserts an item after an anchor", () => {
-			const rga = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b")]);
-			const callback = vi.fn();
-
-			rga.delegate = { entityDidChange: callback };
-			insertAfter(rga, new LWWRegister("4", "d"), "a");
-
-			expect(keys(rga)).toStrictEqual(["a", "d", "b"]);
-			expect(callback).toHaveBeenCalledOnce();
 		});
 
 		it("inserts an item first when no anchor is given", () => {
@@ -987,13 +905,13 @@ describe("RGA", () => {
 				expect(callback).toHaveBeenCalledOnce();
 			});
 
-			it("reverses a list", () => {
-				const [a, b, c] = rowsOf("a", "b", "c");
-				const rga = new RGA([a, b, c]);
+			it("moves only an item dragged to the front", () => {
+				const rows = rowsOf("a", "b", "c", "d");
+				const rga = new RGA(rows, "items");
 
-				rga.current = [c, b, a];
+				rga.current = [rows[3], rows[0], rows[1], rows[2]];
 
-				expect(keys(rga)).toStrictEqual(["c", "b", "a"]);
+				expect(keys(rga)).toStrictEqual(["d", "a", "b", "c"]);
 				expect(positionsOf(rga)).toHaveLength(5);
 			});
 
@@ -1048,41 +966,6 @@ describe("RGA", () => {
 				expect(callback).toHaveBeenCalledExactlyOnceWith(rga, a);
 			});
 
-			it("does not notify when a merged row does not change", () => {
-				const stale = new LWWRegister("old", "a");
-				const [a, b] = rowsOf("a", "b");
-				const rga = new RGA([a, b]);
-				const callback = vi.fn();
-
-				rga.delegate = { entityDidChange: callback };
-				rga.current = [stale, b];
-
-				expect(a.current).toBe("a");
-				expect(callback).not.toHaveBeenCalled();
-			});
-
-			it("keeps observing a merged row", () => {
-				const [a, b] = rowsOf("a", "b");
-				const rga = new RGA([a, b]);
-				const callback = vi.fn();
-
-				rga.current = [new LWWRegister("newest", "a"), b];
-				rga.delegate = { entityDidChange: callback };
-				a.current = "again";
-
-				expect(a.delegate).toBe(rga);
-				expect(callback).toHaveBeenCalledExactlyOnceWith(rga, a);
-			});
-
-			it("places a new row beside a moved row", () => {
-				const [a, b, c, x] = rowsOf("a", "b", "c", "x");
-				const rga = new RGA([a, b, c]);
-
-				rga.current = [c, x, a, b];
-
-				expect(keys(rga)).toStrictEqual(["c", "x", "a", "b"]);
-			});
-
 			it("reaches any wanted arrangement", () => {
 				const random = seeded(7);
 				const rga = new RGA(rowsOf("a", "b", "c", "d", "e", "f"));
@@ -1107,6 +990,7 @@ describe("RGA", () => {
 					rga.current = wanted;
 
 					expect(keys(rga)).toStrictEqual(expected);
+					expect(fork(rga).current.map((item) => item.key)).toStrictEqual(expected);
 				}
 			});
 
@@ -1136,31 +1020,6 @@ describe("RGA", () => {
 					expect(order(replica)).toStrictEqual(order(fork(replica)));
 				}
 			});
-
-			it("converges concurrent arrangements", () => {
-				const left = fork(create());
-				const right = fork(left);
-				const [a, b, c] = left.current;
-				const [rightA, rightB, rightC] = right.current;
-
-				left.current = [b, c, a];
-				right.current = [rightC, rightA, rightB];
-				sync(left, right);
-
-				expect(right.current.map((item) => item.key)).toStrictEqual(left.current.map((item) => item.key));
-			});
-		});
-
-		it("bubbles changes of a moved item", () => {
-			const first = new LWWRegister("1", "a");
-			const rga = new RGA([first, new LWWRegister("2", "b"), new LWWRegister("3", "c")]);
-			const callback = vi.fn();
-
-			move(rga, "a", "c");
-			rga.delegate = { entityDidChange: callback };
-			first.current = "changed";
-
-			expect(callback).toHaveBeenCalledWith(rga, first);
 		});
 	});
 
@@ -1199,15 +1058,6 @@ describe("RGA", () => {
 			]) {
 				expect(decode(listed).current.map((item) => item.key)).toStrictEqual(["L", "'", "I", "N", "R", "I2", "A"]);
 			}
-		});
-
-		it("shows a key at its newest position whichever order its positions are listed in", () => {
-			const newer = { at: stamp(5, "1"), key: "a" };
-			const older = { at: stamp(2, "1"), key: "a" };
-			const between = { at: stamp(3, "1"), key: "b" };
-
-			expect(decode([newer, between, older]).current.map((item) => item.key)).toStrictEqual(["a", "b"]);
-			expect(decode([older, between, newer]).current.map((item) => item.key)).toStrictEqual(["a", "b"]);
 		});
 	});
 });

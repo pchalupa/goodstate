@@ -10,8 +10,8 @@ export class Draft {
 	/** Proxy of the root entity that the recipe edits. */
 	public readonly value: unknown;
 
-	#trackers = new Trackers();
-	#projector: Projector;
+	readonly #trackers = new Trackers();
+	readonly #projector: Projector;
 
 	constructor(entity: Entity, projector: Projector) {
 		this.#projector = projector;

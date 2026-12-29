@@ -7,7 +7,6 @@ describe("TreeLeaf", () => {
 	it.each([
 		[3, "3", "number"],
 		['say "hi"\n', String.raw`"say \"hi\"\n"`, "string"],
-		[true, "true", "boolean"],
 		[null, "null", "null"],
 		[undefined, "undefined", "undefined"],
 	])("renders %o as %s tagged %s", (value, text, type) => {

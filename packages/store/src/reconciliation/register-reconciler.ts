@@ -6,7 +6,7 @@ import type { Reconciler } from "./reconciler";
 
 /** Reconciler of a scalar shape, which writes its value into an `LWWRegister` entity. */
 export class RegisterReconciler implements Reconciler {
-	#defaultValue: unknown;
+	readonly #defaultValue: unknown;
 
 	constructor(defaultValue: unknown) {
 		this.#defaultValue = defaultValue;

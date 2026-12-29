@@ -21,7 +21,7 @@ export class DurableObjectConnector implements Connector {
 	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
 	public delegate?: ConnectorDelegate;
 
-	#storage: DurableObjectStorage;
+	readonly #storage: DurableObjectStorage;
 
 	constructor(storage: DurableObjectStorage) {
 		this.#storage = storage;

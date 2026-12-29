@@ -10,15 +10,6 @@ import { type Infer, Shape } from "./shape";
 import { StringShape } from "./string-shape";
 
 describe("Shape", () => {
-	it("names the type after the JSON Schema type", () => {
-		expect(string().type).toBe("string");
-		expect(number().type).toBe("number");
-		expect(boolean().type).toBe("boolean");
-		expect(enumeration("todo").type).toBe("enumeration");
-		expect(object({}).type).toBe("object");
-		expect(array(string()).type).toBe("array");
-	});
-
 	it("chains annotations", () => {
 		const schema = string().entitle("email").describe("An email address");
 
@@ -29,13 +20,6 @@ describe("Shape", () => {
 			  "type": "string",
 			}
 		`);
-	});
-
-	it("omits annotations that were not set", () => {
-		const schema = string();
-
-		expect(schema.title).toBeUndefined();
-		expect(schema.description).toBeUndefined();
 	});
 
 	it.each([

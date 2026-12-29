@@ -9,7 +9,7 @@ import type { ReconcileContext, Reconciler } from "./reconciler";
 
 /** Reconciler of an array shape, which writes its items into an `RGA` entity. */
 export class ListReconciler implements Reconciler {
-	#items: Reconciler;
+	readonly #items: Reconciler;
 
 	constructor(items: Reconciler) {
 		this.#items = items;

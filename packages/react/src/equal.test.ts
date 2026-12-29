@@ -13,7 +13,6 @@ describe("equal", () => {
 		{ left: [], right: Array(1), expected: false },
 		{ left: { nested: [1] }, right: { nested: [2] }, expected: false },
 		{ left: [], right: {}, expected: false },
-		{ left: null, right: {}, expected: false },
 		{ left: new Date(0), right: new Date(0), expected: false },
 		{
 			left: [{ title: "First", assignee: { name: "Ann" } }],

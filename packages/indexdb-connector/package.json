@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/indexdb-connector",
-	"version": "13.2.0",
+	"version": "14.0.0",
 	"description": "Connector that persists a store to IndexedDB",
 	"keywords": [
 		"indexeddb",
@@ -51,10 +51,8 @@
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",
-		"@goodstate/entities": "workspace:^",
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/store": "workspace:^",
-		"@goodstate/time": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
 		"fake-indexeddb": "catalog:",
 		"tsdown": "catalog:",

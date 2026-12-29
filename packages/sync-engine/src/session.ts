@@ -21,10 +21,10 @@ export interface SessionDelegate {
  * dispatched during a state change.
  */
 export class Session implements Delegatable<SessionDelegate> {
-	public readonly changes: Observable<[SessionState]> = new Observable();
+	public readonly stateChangeObservable: Observable<[SessionState]> = new Observable();
 	public delegate?: SessionDelegate;
 
-	#queue: SessionEvent[] = [];
+	readonly #queue: SessionEvent[] = [];
 	#state: SessionState = "idle";
 	#controller?: AbortController;
 
@@ -117,7 +117,7 @@ export class Session implements Delegatable<SessionDelegate> {
 								this.#close();
 						}
 
-						this.changes.notify(to);
+						this.stateChangeObservable.notify(to);
 					}
 				}
 			} finally {

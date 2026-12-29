@@ -1,5 +1,5 @@
 /** The JSON Schema dialect every exported document declares. */
-export const JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema";
+export const JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema" as const;
 
 /** A JSON Schema 2020-12 document describing a store's whole state, one property per root. */
 export interface JSONSchemaDocument {
