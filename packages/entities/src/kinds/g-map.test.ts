@@ -1,5 +1,5 @@
 import { Time } from "@goodstate/time";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { Codec } from "../codec";
 import type { Entity } from "../entity";
@@ -130,6 +130,13 @@ describe("GMap", () => {
 		const map = new GMap({ name }, "person");
 
 		expect(map.encode()).toStrictEqual({ key: "person", data: { name: name.encode() }, metadata: { kind: "GMap" } });
+	});
+
+	it("types its kind as a literal", () => {
+		const map = new GMap({ name: new LWWRegister("John") });
+
+		expectTypeOf(map.kind).toEqualTypeOf<"GMap">();
+		expectTypeOf(map.encode().metadata.kind).toEqualTypeOf<"GMap">();
 	});
 
 	it("adopts remote-only fields, notifies once and reports their later changes", () => {

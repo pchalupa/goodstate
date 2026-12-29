@@ -11,7 +11,7 @@
  * json.ensure(entity, entity.revision, () => JSON.stringify(entity)); // cached until the entity changes
  */
 export class VersionedCache<Key extends object, Value> {
-	#entries = new WeakMap<Key, { value: Value; version: number }>();
+	readonly #entries = new WeakMap<Key, { value: Value; version: number }>();
 
 	/** Returns the value cached for `key`, recomputing it with `load` when `version` differs from the cached one. */
 	public ensure(key: Key, version: number, load: (key: Key) => Value): Value {

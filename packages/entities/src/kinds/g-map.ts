@@ -26,7 +26,7 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * GMap.assert(remote);
  * settings.merge(remote);
  */
-export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
+export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, "GMap"> implements EntityDelegate {
 	#fields: Fields;
 
 	/**
@@ -151,7 +151,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	 * @example
 	 * localStorage.setItem("settings", JSON.stringify(settings.encode()));
 	 */
-	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
+	public encode(): Encoded<Record<string, Encoded>, { kind: "GMap" }> {
 		const data: Record<string, Encoded> = {};
 
 		for (const key in this.#fields) {

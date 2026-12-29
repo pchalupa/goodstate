@@ -36,7 +36,7 @@ export type Unsubscribe = () => void;
  * unsubscribe();
  */
 export class Observable<Arguments extends unknown[] = []> {
-	#observers = new Set<Observer<Arguments>>();
+	readonly #observers = new Set<Observer<Arguments>>();
 
 	/**
 	 * Calls `observer` on every notification until the returned function runs or `signal` aborts.

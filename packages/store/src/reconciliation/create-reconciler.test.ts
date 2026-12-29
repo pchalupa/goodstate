@@ -1,4 +1,4 @@
-import { array, boolean, enumeration, number, object, string } from "@goodstate/schema";
+import { array, boolean, enumeration, number, object, Schema, string } from "@goodstate/schema";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SchemaUnsupportedError } from "../errors/schema-unsupported-error";
@@ -21,6 +21,7 @@ describe("createReconciler", () => {
 	});
 
 	it("types the reconciler by the schema kind", () => {
+		expectTypeOf(createReconciler(new Schema({ title: string() }))).toEqualTypeOf<MapReconciler>();
 		expectTypeOf(createReconciler(object({ title: string() }))).toEqualTypeOf<MapReconciler>();
 		expectTypeOf(createReconciler(array(object({ title: string() })))).toEqualTypeOf<ListReconciler>();
 		expectTypeOf(createReconciler(string())).toEqualTypeOf<RegisterReconciler>();

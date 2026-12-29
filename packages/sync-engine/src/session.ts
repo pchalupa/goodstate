@@ -24,7 +24,7 @@ export class Session implements Delegatable<SessionDelegate> {
 	public readonly stateChangeObservable: Observable<[SessionState]> = new Observable();
 	public delegate?: SessionDelegate;
 
-	#queue: SessionEvent[] = [];
+	readonly #queue: SessionEvent[] = [];
 	#state: SessionState = "idle";
 	#controller?: AbortController;
 

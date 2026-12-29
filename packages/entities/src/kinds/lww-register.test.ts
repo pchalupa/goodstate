@@ -1,6 +1,6 @@
 import { Time } from "@goodstate/time";
 import { TimestampMalformedError } from "@goodstate/time/errors/timestamp-malformed-error";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { GMap } from "./g-map";
@@ -42,6 +42,13 @@ describe("LWWRegister", () => {
 			data: "value",
 			metadata: { kind: "LWWRegister", timestamp: timestamp.toString() },
 		});
+	});
+
+	it("types its kind as a literal", () => {
+		const register = new LWWRegister("value");
+
+		expectTypeOf(register.kind).toEqualTypeOf<"LWWRegister">();
+		expectTypeOf(register.encode().metadata.kind).toEqualTypeOf<"LWWRegister">();
 	});
 
 	describe("initial defaults", () => {

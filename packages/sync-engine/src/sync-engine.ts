@@ -29,10 +29,10 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 */
 	public readonly connector: Wire;
 
-	#outbox: Outbox = new Outbox();
-	#session: Session = new Session();
-	#errorObservable: Observable<[unknown]> = new Observable();
-	#replica: Replica;
+	readonly #outbox: Outbox = new Outbox();
+	readonly #session: Session = new Session();
+	readonly #errorObservable: Observable<[unknown]> = new Observable();
+	readonly #replica: Replica;
 
 	/**
 	 * Creates an idle engine, which loads and saves nothing until `connect()`.

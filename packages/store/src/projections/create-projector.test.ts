@@ -1,7 +1,7 @@
 import { EntityMismatchError } from "@goodstate/entities/errors/entity-mismatch-error";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { RGA } from "@goodstate/entities/kinds/rga";
-import { array, enumeration, object, string } from "@goodstate/schema";
+import { array, enumeration, object, Schema, string } from "@goodstate/schema";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { SchemaUnsupportedError } from "../errors/schema-unsupported-error";
@@ -36,9 +36,20 @@ describe("createProjector", () => {
 	});
 
 	it("types the projector by the schema kind", () => {
+		expectTypeOf(createProjector(new Schema({ title: string() }))).toEqualTypeOf<MapProjector>();
 		expectTypeOf(createProjector(object({ title: string() }))).toEqualTypeOf<MapProjector>();
 		expectTypeOf(createProjector(array(string()))).toEqualTypeOf<ListProjector>();
 		expectTypeOf(createProjector(string())).toEqualTypeOf<RegisterProjector>();
 		expectTypeOf(createProjector(enumeration("todo", "done"))).toEqualTypeOf<RegisterProjector>();
+	});
+
+	it("types container projections and deferred trackers as objects", () => {
+		expectTypeOf<ReturnType<MapProjector["read"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<MapProjector["track"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<MapProjector["defer"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<ListProjector["read"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<ListProjector["track"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<ListProjector["defer"]>>().toEqualTypeOf<object>();
+		expectTypeOf<ReturnType<Trackers["defer"]>>().toEqualTypeOf<object>();
 	});
 });

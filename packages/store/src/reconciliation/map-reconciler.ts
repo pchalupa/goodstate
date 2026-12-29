@@ -7,7 +7,7 @@ import type { ReconcileContext, Reconciler } from "./reconciler";
 
 /** Reconciler of an object shape, which writes its declared fields into a `GMap` entity. */
 export class MapReconciler implements Reconciler {
-	#fields: ReadonlyMap<string, Reconciler>;
+	readonly #fields: ReadonlyMap<string, Reconciler>;
 
 	constructor(fields: ReadonlyMap<string, Reconciler>) {
 		this.#fields = fields;

@@ -6,7 +6,7 @@ import { CounterOverflowError } from "./errors/counter-overflow-error";
 import type { Time } from "./time";
 
 /** Hex digits of the logical counter in a timestamp, which caps the counter at `0xfffff`. */
-export const COUNTER_DIGITS = 5;
+export const COUNTER_DIGITS = 5 as const;
 
 const MAX_COUNTER = 16 ** COUNTER_DIGITS - 1;
 
@@ -19,7 +19,7 @@ export class GlobalTime {
 	/** Identity of the replica this process stamps onto every time it mints, generated on first use. */
 	protected static readonly replicaId: Lazy<string> = new Lazy(() => ID.create());
 
-	static #cachedISOString = new InvalidatableCache<string>();
+	static readonly #cachedISOString = new InvalidatableCache<string>();
 
 	/** Catches up with the wall clock, or bumps the counter while it lags, throwing once the counter is full. */
 	protected static tick(): void {
