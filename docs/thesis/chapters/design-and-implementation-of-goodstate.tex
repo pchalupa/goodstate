@@ -128,8 +128,9 @@ A C4 component diagram (level~3) describes the components inside one container \
 Figure~\ref{fig:goodstate-browser-components} takes the browser client from Figure~\ref{fig:goodstate-kanban-containers} as that container.
 It shows which components accept a local edit and which carry that edit to storage, another tab or the server.
 
-The board calls the store through the React bindings in \verb|@goodstate/react|.
-These bindings create a store with query and mutation hooks so that a component can read a column and update when its contents change.
+The board reads the store through the React bindings in \verb|@goodstate/react|.
+These bindings provide a query hook that takes the store so that a component can read a column and update when its contents change.
+To change the board, a component calls the store directly.
 The underlying store does not depend on React.
 For example, the same mutation can run in a TypeScript program with no view at all.
 In both cases the store owns the entity tree and uses the schema to decide how to reconcile a draft with it.

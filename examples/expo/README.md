@@ -1,6 +1,6 @@
 # example-expo
 
-Expo Go app that shows the boards from the sync server in one native SwiftUI list, built with [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/). Each ticket has a toggle that marks it done, so changes flow both ways. It uses `@goodstate/react`, `@goodstate/sync-engine` and `@goodstate/sse-connector`, and checks that they run on React Native.
+Expo Go app that shows the boards from the sync server in one native SwiftUI list, built with [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/). Each ticket has a toggle that marks it done, so changes flow both ways. It uses `@goodstate/store`, `@goodstate/react`, `@goodstate/sync-engine` and `@goodstate/sse-connector`, and checks that they run on React Native.
 
 React Native has no `EventSource`, `MessageEvent` or `crypto.randomUUID`, so [`src/polyfills.ts`](src/polyfills.ts) provides them before the store loads. `EventSource` wraps [`react-native-sse`](https://github.com/binaryminds/react-native-sse) in the WHATWG shape that `@goodstate/sse-connector` expects.
 

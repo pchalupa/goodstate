@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import { KanbanIcon, SquaresFourIcon, TrayIcon } from "@phosphor-icons/react";
 import { Box, Flex, Link as ThemeLink } from "@radix-ui/themes";
 import { Link, useMatch } from "@tanstack/react-router";
@@ -7,7 +8,7 @@ import { Brand } from "@/components/brand";
 import { NavItem, type NavItemSize } from "@/components/nav-item";
 import { NavSection } from "@/components/nav-section";
 import { useUser } from "@/features/authentication/authentication";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 import { AccountRow } from "./account-row";
 import { LabelDot } from "./label-dot";
@@ -25,8 +26,8 @@ export const SidebarContent = ({ size, onNavigate }: SidebarContentProps) => {
 	const match = useMatch({ from: "/_app/boards/$boardId", shouldThrow: false });
 	const boardId = match?.params.boardId;
 	const search = match?.search;
-	const boardCount = useQuery((data) => data.boards.length);
-	const board = useQuery((data) => {
+	const boardCount = useQuery(store, (data) => data.boards.length);
+	const board = useQuery(store, (data) => {
 		const entry = data.boards.find((item) => item.id === boardId);
 
 		if (!entry) return undefined;

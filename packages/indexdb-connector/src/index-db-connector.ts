@@ -37,15 +37,22 @@ export class IndexDbConnector implements Connector {
 		};
 	}
 
-	/** Creates a store for every missing root, then hands every stored entry to `connectorDidReceive` in one batch. */
+	/**
+	 * Waits for a reopen in progress, creates a store for every missing root, then hands every stored entry to
+	 * `connectorDidReceive` in one batch.
+	 */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		this.#roots = roots;
 		this.#signal = signal;
 
-		const entries = await this.#load();
+		if (this.#reopening) await this.#reopening;
 
-		if (signal.aborted) this.#indexDb.close();
-		else this.delegate?.connectorDidReceive(entries);
+		if (!signal.aborted) {
+			const entries = await this.#load();
+
+			if (signal.aborted) this.#indexDb.close();
+			else this.delegate?.connectorDidReceive(entries);
+		}
 	}
 
 	/** Writes the batch in one transaction, after a reopen in progress. */
