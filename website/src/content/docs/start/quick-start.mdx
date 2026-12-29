@@ -1,0 +1,105 @@
+---
+title: Quick start
+description: Build a todo list that keeps working offline, saves on the device and syncs with a server you run.
+---
+
+import { Code } from "@astrojs/starlight/components";
+
+import addTodo from "../../../samples/quick-start/step-1/add-todo.ts?raw";
+import schemaSample from "../../../samples/quick-start/step-1/schema.ts?raw";
+import plainStore from "../../../samples/quick-start/step-1/store.ts?raw";
+import todoList from "../../../samples/quick-start/step-2/todo-list.tsx?raw";
+import localStore from "../../../samples/quick-start/step-3/store.ts?raw";
+
+import server from "../../../samples/quick-start/step-4/server.ts?raw";
+import startServer from "../../../samples/quick-start/step-4/start-server.ts?raw";
+import remoteStore from "../../../samples/quick-start/step-4/store.ts?raw";
+
+Build a todo list you can edit offline. Start with a TypeScript store, display it in React, then share changes between tabs and sync with a server you run.
+
+Use a React app with TypeScript. To start a new one, run these commands. Put every file below in `src/`.
+
+```sh
+npm create vite@latest my-app -- --template react-ts
+cd my-app
+npm install
+```
+
+## 1. Describe the state
+
+```sh
+npm install @goodstate/store @goodstate/schema
+```
+
+The schema describes a list of todos. Every property is required and starts at a default. The list starts empty.
+
+<Code code={schemaSample} lang="ts" title="src/schema.ts" />
+
+Create a store and listen for changes. The function you pass to `mutate` edits a draft.
+
+<Code code={plainStore} lang="ts" title="src/store.ts" />
+
+<Code code={addTodo} lang="ts" title="src/add-todo.ts" />
+
+Run `npx tsx src/add-todo.ts`. It prints an array with one todo, “Write the docs”.
+
+## 2. Read and write it from React
+
+```sh
+npm install @goodstate/react
+```
+
+Add this component. Each new todo gets a unique ID. To toggle a todo, find it by ID in the draft and edit it in place.
+
+<Code code={todoList} lang="tsx" title="src/todo-list.tsx" />
+
+In `src/App.tsx`, import `{ TodoList }` from `"./todo-list"` and return `<TodoList />` from `App`. Run `npm run dev` and open the URL it prints. Add a todo and check it off.
+
+## 3. Keep it on the device and in every tab
+
+```sh
+npm install @goodstate/sync-engine @goodstate/indexdb-connector @goodstate/broadcast-connector
+```
+
+Add two sync engines to `src/store.ts`. Each sync engine links the store to one connector. IndexedDB saves the list on this device. BroadcastChannel shares edits between tabs on the same origin.
+
+Name the database and channel after your app. Apps on the same origin share the default name. Engines start `idle`, so register listeners before calling `connect()` to catch errors from the start.
+
+<Code code={localStore} lang="ts" title="src/store.ts" />
+
+Add a todo and reload the page. The todo is still there. Open the same URL in a second tab. Add a todo in one tab and watch it appear in the other.
+
+## 4. Sync it with a server
+
+```sh
+npm install @goodstate/sse-connector hono @hono/node-server
+```
+
+The Vite React template includes `@types/node`. In `tsconfig.app.json`, change `"types": ["vite/client"]` to `"types": ["vite/client", "node"]` so TypeScript can check the server files in `src/`.
+
+Create the two server files. `src/server.ts` defines these two routes.
+
+- `GET /sync` opens a stream of server-sent events. It sends a `snapshot` of every root, then an `entries` event for each change.
+- `POST /sync` accepts a batch as gzipped or plain JSON and merges it into the store. The connector tags both requests with the same `client` ID so the server can skip sending a push back to its sender.
+
+<Code code={server} lang="ts" title="src/server.ts" />
+
+<Code code={startServer} lang="ts" title="src/start-server.ts" />
+
+Run `npx tsx src/start-server.ts` in a second terminal. It prints `Serving http://localhost:3001/sync`. Keep this example on your machine. It accepts requests from any origin without authentication.
+
+In `src/store.ts`, add a sync engine with `SseConnector` to connect the app. The connector can reopen a dropped stream. If the engine reaches `disconnected`, it won't retry on its own. The listener calls `retry()` after five seconds.
+
+<Code code={remoteStore} lang="ts" title="src/store.ts" />
+
+Open the app in a private window as well. The two windows now share changes only through the server. Add a todo in each window and check that both lists show both todos.
+
+Stop the server and add another todo in each window. Restart the server. Its in-memory store starts empty. Each window sends its full state again when it reconnects, and both lists show the edits you made while the server was stopped.
+
+See [Server endpoints](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector#server-endpoints) for the protocol. To keep the server's state across restarts, use [Redis](https://github.com/pchalupa/goodstate/tree/main/packages/redis-connector) or a [Durable Object](https://github.com/pchalupa/goodstate/tree/main/packages/durable-object-connector).
+
+## Where to go next
+
+Read [How it works](/start/how-it-works/).
+
+Try the [playground](/#playground) or read the package documentation for the [store](https://github.com/pchalupa/goodstate/tree/main/packages/store), [schema](https://github.com/pchalupa/goodstate/tree/main/packages/schema), [React hook](https://github.com/pchalupa/goodstate/tree/main/packages/react) and [sync engine](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine).
