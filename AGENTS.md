@@ -15,5 +15,6 @@
 - Express intent through names and structure; reserve comments for JSDoc.
 - Add a Changeset for consumer-visible changes to public `@goodstate/*` packages. `example-react` is ignored by Changesets.
 - Skills in `packages/*/skills` ship with their package: change a skill in the same PR as the API it describes.
+- Pages in `website/src/content/docs` document the public API for people, with their code in `website/src/samples`: change them in the same PR as the API they describe.
 - Never run `git commit` or post replies to PR comments unless the user explicitly asks for it.
 - `evaluation/` is the private `evaluation` workspace package: the harness that collects the thesis evaluation data (Playwright scenarios against production builds of `examples/react`, and convergence property tests); run its commands from that folder. Start with [`evaluation/README.md`](evaluation/README.md).
