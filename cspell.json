@@ -93,7 +93,9 @@
 		"kanbanová",
 		"preg",
 		"sreg",
-		"unhold"
+		"unhold",
+		"modelcontextprotocol",
+		"Streamable"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true

@@ -1,0 +1,62 @@
+{
+	"name": "@goodstate/mcp-server",
+	"version": "14.0.0",
+	"description": "Model Context Protocol server that lets AI agents read and edit a store",
+	"keywords": [
+		"agents",
+		"ai",
+		"local-first",
+		"mcp",
+		"model-context-protocol"
+	],
+	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/mcp-server#readme",
+	"bugs": {
+		"url": "https://github.com/pchalupa/goodstate/issues"
+	},
+	"license": "MIT",
+	"author": "pchalupa <chalupa.petr93@gmail.com> (https://github.com/pchalupa)",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/pchalupa/goodstate.git",
+		"directory": "packages/mcp-server"
+	},
+	"files": [
+		"dist"
+	],
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/mcp-server.ts",
+		"./package.json": "./package.json"
+	},
+	"publishConfig": {
+		"exports": {
+			".": "./dist/index.js",
+			"./package.json": "./package.json"
+		}
+	},
+	"scripts": {
+		"build": "tsdown",
+		"ts:check": "tsc --noEmit",
+		"test": "vitest run",
+		"test:watch": "vitest watch"
+	},
+	"dependencies": {
+		"@goodstate/guards": "workspace:^",
+		"@goodstate/id": "workspace:^",
+		"@goodstate/schema": "workspace:^",
+		"@modelcontextprotocol/server": "^2.6.0",
+		"json-p3": "^3.1.0"
+	},
+	"devDependencies": {
+		"@goodstate/build-config": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/typescript-config": "workspace:^",
+		"@modelcontextprotocol/client": "^2.6.0",
+		"@types/node": "catalog:",
+		"tsdown": "catalog:",
+		"tsx": "catalog:",
+		"typescript": "catalog:",
+		"vitest": "catalog:"
+	}
+}
