@@ -1,0 +1,26 @@
+{
+	"name": "example-mcp-server",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"start": "tsx --experimental-eventsource src/index.ts",
+		"ts:check": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@goodstate/mcp-server": "workspace:^",
+		"@goodstate/sse-connector": "workspace:^",
+		"@goodstate/store": "workspace:^",
+		"@goodstate/sync-engine": "workspace:^",
+		"example-schema": "workspace:^"
+	},
+	"devDependencies": {
+		"@goodstate/typescript-config": "workspace:^",
+		"@types/node": "catalog:",
+		"tsx": "catalog:",
+		"typescript": "catalog:"
+	},
+	"engines": {
+		"node": ">=24"
+	}
+}

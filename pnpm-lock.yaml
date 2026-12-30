@@ -489,6 +489,37 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  examples/mcp-server:
+    dependencies:
+      '@goodstate/mcp-server':
+        specifier: workspace:^
+        version: link:../../packages/mcp-server
+      '@goodstate/sse-connector':
+        specifier: workspace:^
+        version: link:../../packages/sse-connector
+      '@goodstate/store':
+        specifier: workspace:^
+        version: link:../../packages/store
+      '@goodstate/sync-engine':
+        specifier: workspace:^
+        version: link:../../packages/sync-engine
+      example-schema:
+        specifier: workspace:^
+        version: link:../schema
+    devDependencies:
+      '@goodstate/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.16
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   examples/node:
     dependencies:
       '@goodstate/sse-connector':
