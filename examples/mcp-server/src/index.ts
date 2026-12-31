@@ -15,7 +15,6 @@ sync.onStateChange((state) => {
 });
 
 sync.connect();
-await sync.ready();
 
 process.stdin.once("close", async () => {
 	try {
