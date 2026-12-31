@@ -5,16 +5,16 @@ import { FifoQueue } from "./fifo-queue";
 const failure = new Error("The disk is gone.");
 
 describe("FifoQueue", () => {
-	it("runs one piece of work at a time in the order it was added", async () => {
+	it("runs one task at a time in the order they were added", async () => {
 		const queue = new FifoQueue();
 		const log: string[] = [];
-		const work = (name: string) => async () => {
+		const task = (name: string) => async () => {
 			log.push(`${name} starts`);
 			await new Promise((resolve) => setTimeout(resolve));
 			log.push(`${name} ends`);
 		};
 
-		await Promise.all([queue.add(work("first")), queue.add(work("second")), queue.add(work("third"))]);
+		await Promise.all([queue.add(task("first")), queue.add(task("second")), queue.add(task("third"))]);
 
 		expect(log).toStrictEqual([
 			"first starts",
@@ -26,7 +26,7 @@ describe("FifoQueue", () => {
 		]);
 	});
 
-	it("resolves with the result of the work", async () => {
+	it("resolves with the result of the task", async () => {
 		const queue = new FifoQueue();
 		const first = queue.add(async () => 1);
 		const second = queue.add(async () => "two");
@@ -43,16 +43,16 @@ describe("FifoQueue", () => {
 				throw failure;
 			},
 		],
-	])("rejects with the error of work that %s and runs the work after it", async (_label, work) => {
+	])("rejects with the error of a task that %s and runs the task after it", async (_label, task) => {
 		const queue = new FifoQueue();
-		const failing = queue.add(work);
+		const failing = queue.add(task);
 		const next = queue.add(async () => "next");
 
 		await expect(failing).rejects.toBe(failure);
 		await expect(next).resolves.toBe("next");
 	});
 
-	it("doesn't wait for work in another queue", async () => {
+	it("doesn't wait for tasks in another queue", async () => {
 		const outer = new FifoQueue();
 		const inner = new FifoQueue();
 
