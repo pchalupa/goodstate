@@ -1,9 +1,15 @@
+import type { Schema } from "@goodstate/schema";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 
 import { Tool, type ToolDefinition } from "./tool";
 
+/** What the `schema` tool needs of a store. */
+interface SchemaContext {
+	readonly schema: Schema;
+}
+
 /** Tool that returns the schema of the state. */
-export class SchemaTool extends Tool {
+export class SchemaTool extends Tool<SchemaContext> {
 	public override readonly name = "schema";
 	public override readonly definition: ToolDefinition = {
 		title: "Read the schema",
@@ -13,7 +19,7 @@ export class SchemaTool extends Tool {
 		annotations: { readOnlyHint: true, openWorldHint: false },
 	};
 
-	readonly #document = this.store.schema.toJSONSchema();
+	readonly #document = this.context.schema.toJSONSchema();
 
 	protected override run(): object {
 		return this.#document;

@@ -1,11 +1,12 @@
 import type { Schema } from "@goodstate/schema";
-import { type CallToolResult, McpServer as SdkMcpServer } from "@modelcontextprotocol/server";
+import { McpServer as SdkMcpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 
 import packageJson from "../package.json" with { type: "json" };
-import { type AppliedOperation, applyPatch, parsePatch } from "./patch";
-import { parseQuery, runQuery } from "./query";
-import { mutateTool, queryTool, schemaTool } from "./tool-definitions";
+import { MutateTool } from "./tools/mutate-tool";
+import { QueryTool } from "./tools/query-tool";
+import { SchemaTool } from "./tools/schema-tool";
+import type { Tool } from "./tools/tool";
 
 /**
  * The part of a store an MCP server reads and edits.
@@ -54,8 +55,7 @@ export interface McpServerConnection {
 export class McpServer {
 	static #identity = { name: packageJson.name, version: packageJson.version };
 
-	readonly #store: McpServerStore;
-	readonly #document: ReturnType<Schema["toJSONSchema"]>;
+	readonly #tools: readonly Tool[];
 
 	/**
 	 * Reads the store's schema, which the tools hand to agents as JSON Schema.
@@ -63,8 +63,13 @@ export class McpServer {
 	 * @throws {ShapeUnsupportedError} When the schema has a shape that isn't one of the built-in shapes.
 	 */
 	constructor(store: McpServerStore) {
-		this.#store = store;
-		this.#document = store.schema.toJSONSchema();
+		const { schema } = store;
+
+		this.#tools = [
+			new SchemaTool({ schema }),
+			new QueryTool({ query: (selector) => store.query(selector) }),
+			new MutateTool({ schema, mutate: (recipe) => store.mutate(recipe) }),
+		];
 	}
 
 	/**
@@ -90,37 +95,8 @@ export class McpServer {
 	#createSdkServer(): SdkMcpServer {
 		const server = new SdkMcpServer(McpServer.#identity);
 
-		server.registerTool("schema", schemaTool, () => this.#schema());
-		server.registerTool("query", queryTool, (input) => this.#query(input));
-		server.registerTool("mutate", mutateTool, (input) => this.#mutate(input));
+		for (const tool of this.#tools) server.registerTool(tool.name, tool.definition, (input) => tool.call(input));
 
 		return server;
-	}
-
-	/** Returns the store's JSON Schema for a `schema` call. */
-	#schema(): CallToolResult {
-		return { content: [{ type: "text", text: JSON.stringify(this.#document) }], structuredContent: this.#document };
-	}
-
-	/** Reads what a `query` call asks for from the current state. */
-	#query(input: unknown): CallToolResult {
-		const jsonpath = parseQuery(input);
-		const result = this.#store.query((state) => runQuery(state, jsonpath));
-
-		return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
-	}
-
-	/** Applies the patch of a `mutate` call as one change, and returns what each operation did. */
-	#mutate(input: unknown): CallToolResult {
-		const patch = parsePatch(input);
-		let applied: AppliedOperation[] = [];
-
-		this.#store.mutate((draft) => {
-			applied = applyPatch(this.#store.schema, draft, patch);
-		});
-
-		const result = { operations: applied };
-
-		return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
 	}
 }

@@ -1,7 +1,5 @@
 import type { CallToolResult, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 
-import type { McpServerStore } from "../mcp-server";
-
 /** Hints that tell an MCP client how a tool behaves. */
 interface ToolHints {
 	readonly readOnlyHint: boolean;
@@ -18,15 +16,15 @@ export interface ToolDefinition {
 	readonly annotations: ToolHints;
 }
 
-/** Base class of the tools an agent can call on a store. */
-export abstract class Tool {
+/** Base class of the tools an agent can call, each given only the part of a store it needs. */
+export abstract class Tool<Context = unknown> {
 	public abstract readonly name: string;
 	public abstract readonly definition: ToolDefinition;
 
-	protected readonly store: McpServerStore;
+	protected readonly context: Context;
 
-	constructor(store: McpServerStore) {
-		this.store = store;
+	constructor(context: Context) {
+		this.context = context;
 	}
 
 	/** Answers one call, with the result as structured content and as the same JSON in a text block. */
