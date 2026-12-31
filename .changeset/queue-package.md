@@ -4,7 +4,7 @@
 
 Adds `@goodstate/queue` with two queues for async work that must not overlap.
 
-`FifoQueue` runs every piece of work, one at a time, in the order it was added:
+`FifoQueue` runs tasks one at a time, in the order they were added:
 
 ```ts
 import { FifoQueue } from "@goodstate/queue/fifo-queue";
@@ -15,9 +15,9 @@ const save = (note: string) => requests.add(() => fetch("/note", { method: "PUT"
 await Promise.all([save("Buy milk"), save("Buy milk and bread")]);
 ```
 
-`add` returns a promise with the result of the work, or rejects with its error. Work that fails doesn't stop the work after it.
+`add` returns a promise with the result of the task, or rejects with its error. A task that fails doesn't stop the next one.
 
-`BatchQueue` merges the values that wait and runs its work on one batch at a time, with only the newest value of every key:
+`BatchQueue` merges the values that wait and processes one batch at a time, with only the newest value of every key:
 
 ```ts
 import { BatchQueue } from "@goodstate/queue/batch-queue";
