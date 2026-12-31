@@ -1,5 +1,18 @@
 # @goodstate/store
 
+## 15.0.0
+
+### Patch Changes
+
+- Updated dependencies [bc77dd5]
+  - @goodstate/entities@15.0.0
+  - @goodstate/cache@15.0.0
+  - @goodstate/guards@15.0.0
+  - @goodstate/id@15.0.0
+  - @goodstate/observable@15.0.0
+  - @goodstate/schema@15.0.0
+  - @goodstate/time@15.0.0
+
 ## 14.0.0
 
 ### Major Changes

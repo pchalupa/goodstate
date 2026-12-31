@@ -28,6 +28,8 @@ Read the `goodstate` skill first, and `goodstate-sync` for how an engine drives 
 
 ## Step 1: Write the connector
 
+To persist a store to a file in Node, use `FileSystemConnector` from `@goodstate/file-system-connector`. The connector below is a worked example of the contract.
+
 This one persists each root as a JSON file in a directory and delivers what other processes write there. Use it as `new SyncEngine(store, new FileConnector("./data"))`. Its errors are its own classes: a base class, one subclass per failure a caller can handle, and typed data in fields. If you publish it as a package, give each error its own subpath export, as Goodstate's packages do ([ADR-41](https://github.com/pchalupa/goodstate/blob/main/docs/decisions/ADR-41-give-each-package-its-own-error-classes.md)).
 
 ```ts

@@ -1,0 +1,40 @@
+---
+title: Introduction
+description: Learn what Goodstate is and how to adopt it in stages, from state in one tab to sync across devices.
+---
+
+Goodstate is a local-first state management library for TypeScript. Your app reads and edits a local copy of its state, even when it can't reach the server.
+
+When devices reconnect, Goodstate merges concurrent changes.
+
+## The parts
+
+- A **schema** describes the shape of your state.
+- A **store** holds that state in memory and applies edits.
+- A **sync engine** keeps the store in sync with one destination, such as storage on the device, another tab or a server. Its **connector** reads from and writes to that destination.
+
+## Adopt Goodstate in stages
+
+You can stop at any stage and add the next when your app needs it. At each stage after the first, attach one more sync engine with its own connector to the same store.
+
+1. **One tab.** Start with a schema and a store. Your app reads and edits the state in memory without a sync engine, a connector or a server.
+2. **Across reloads.** Add a connector for storage on the device. The saved state survives a reload.
+3. **Between tabs.** Add a connector for other tabs. An edit in one tab appears in the others.
+4. **Across devices.** Add a connector for a server you run. Two routes in your backend share the state with other devices.
+
+In the [Quick start](/start/quick-start/), you build a todo list in four steps. You describe the state, read and write it from React, keep it on the device and in every tab, then sync it with a server. Each step works without the next.
+
+## See it running
+
+In the [playground](/#playground), edit two replicas while they're disconnected and watch them merge when you restore the link.
+
+Try the [kanban board](https://example-react.goodstate.dev). It works offline, shares edits between tabs and merges changes from other devices through a server.
+
+## Coding agents
+
+Goodstate ships [agent skills](https://github.com/pchalupa/goodstate#agent-skills) with its packages.
+
+## Where to go next
+
+- [Quick start](/start/quick-start/) walks you through building a synced todo list.
+- [How it works](/start/how-it-works/) shows how replicas exchange state.

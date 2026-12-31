@@ -50,6 +50,9 @@ export interface EntityDelegate {
  * Base class of the replicated data types (CRDTs), whose copies on different replicas converge through
  * {@link Entity.merge}.
  *
+ * Pass a subclass's kind name as `Kind`, as in `extends Entity<number, "Counter">`, to type `kind` and the encoded
+ * `metadata.kind` as that name instead of `string`.
+ *
  * @example
  * import { Codec } from "@goodstate/entities/codec";
  * import type { Entity } from "@goodstate/entities/entity";
@@ -62,20 +65,22 @@ export interface EntityDelegate {
  * title.delegate = { entityDidChange: (entity) => console.log("changed", entity.key) };
  * local.merge(new Codec().decode(JSON.parse(message))); // logs "changed title" when the remote title is newer
  */
-export abstract class Entity<Value = unknown> implements Delegatable<EntityDelegate>, Encodable {
+export abstract class Entity<Value = unknown, Kind extends string = string>
+	implements Delegatable<EntityDelegate>, Encodable
+{
 	/** Kind name the encoded form carries in `metadata.kind`, such as `GMap`. */
-	public readonly kind: string;
+	public readonly kind: Kind;
 	/** Receiver of this entity's own changes. */
 	public delegate?: EntityDelegate;
 
-	#key: string;
+	readonly #key: string;
 
 	/**
 	 * Creates an entity of `kind`, the name its encoded form carries.
 	 *
 	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
 	 */
-	constructor(kind: string, key: string = ID.create()) {
+	constructor(kind: Kind, key: string = ID.create()) {
 		this.kind = kind;
 		this.#key = key;
 	}
@@ -115,7 +120,7 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	 * @example
 	 * localStorage.setItem(entity.key, JSON.stringify(entity.encode()));
 	 */
-	public abstract encode(): Encoded;
+	public abstract encode(): Encoded<unknown, { kind: Kind }>;
 
 	/** Reports the change to the delegate. */
 	protected didChange(): void {

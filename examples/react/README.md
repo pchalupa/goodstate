@@ -1,6 +1,6 @@
 # example-react
 
-Kanban board that works offline, syncs between tabs, and merges edits from other devices through a server. It uses `@goodstate/react` and three engines from `@goodstate/sync-engine`, over `IndexDbConnector` from `@goodstate/indexdb-connector`, `BroadcastConnector` from `@goodstate/broadcast-connector`, and `SseConnector` from `@goodstate/sse-connector`.
+Kanban board that works offline, syncs between tabs, and merges edits from other devices through a server. It uses `@goodstate/store`, `@goodstate/react` and three engines from `@goodstate/sync-engine`, over `IndexDbConnector` from `@goodstate/indexdb-connector`, `BroadcastConnector` from `@goodstate/broadcast-connector`, and `SseConnector` from `@goodstate/sse-connector`.
 
 ## Running
 

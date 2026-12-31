@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import {
 	base64URLStringToBuffer,
 	bufferToBase64URLString,
@@ -5,7 +6,7 @@ import {
 	startRegistration,
 } from "@simplewebauthn/browser";
 
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 import { getSession, setSession } from "./session";
 
@@ -79,7 +80,7 @@ export async function signIn(
 /** Returns the signed-in user's id and record. */
 export function useUser() {
 	const id = getSession();
-	const user = useQuery((data) => data.users.find((entry) => entry.id === id));
+	const user = useQuery(store, (data) => data.users.find((entry) => entry.id === id));
 
 	return { id, user };
 }

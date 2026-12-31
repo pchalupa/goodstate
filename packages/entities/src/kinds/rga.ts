@@ -12,11 +12,11 @@ import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
 
 /** One placement of a key in the list, made when the key was added or moved. */
 interface Position {
-	key: string;
+	readonly key: string;
 	/** When the key was placed, which also identifies the position. */
-	at: Time;
+	readonly at: Time;
 	/** `at` of the position this one follows, or `undefined` at the head of the list. */
-	after: Time | undefined;
+	readonly after: Time | undefined;
 }
 
 /**
@@ -32,14 +32,14 @@ interface Position {
  * tags.current = [backend, new LWWRegister("api"), urgent];
  * tags.current.map((tag) => tag.current); // ["backend", "api", "urgent"]
  */
-export class RGA<Value extends Entity> extends Entity<Value[]> {
-	#items = new Map<string, Value>();
-	#cachedItems = new InvalidatableCache<Value[]>();
+export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
+	readonly #items = new Map<string, Value>();
+	readonly #cachedItems = new InvalidatableCache<Value[]>();
 	/** Every position ever recorded, keyed by its `at` timestamp. */
-	#positions = new Map<string, Position>();
+	readonly #positions = new Map<string, Position>();
 	/** Newest position of each key. */
-	#currentPositions = new Map<string, Position>();
-	#tombstones = new Set<string>();
+	readonly #currentPositions = new Map<string, Position>();
+	readonly #tombstones = new Set<string>();
 
 	/**
 	 * Creates a list holding `items` in order.
@@ -259,7 +259,7 @@ export class RGA<Value extends Entity> extends Entity<Value[]> {
 	 */
 	public encode(): Encoded<
 		Encoded[],
-		{ kind: string; tombstones: string[]; positions: Record<string, { key: string; after?: string }> }
+		{ kind: "RGA"; tombstones: string[]; positions: Record<string, { key: string; after?: string }> }
 	> {
 		const positions: Record<string, { key: string; after?: string }> = {};
 

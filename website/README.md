@@ -10,7 +10,15 @@ The site at https://goodstate.dev: the documentation and the JSON Schemas of the
 - `pnpm run deploy` deploys `dist` with `wrangler deploy`.
 - `pnpm test:e2e` runs the [Playwright](https://playwright.dev) tests in [`e2e`](e2e) against a dev server on port 3104, and `pnpm test:e2e:ui` opens them in Playwright's UI mode. Run `pnpm exec playwright install chromium` once to download the browser.
 
-Pages live in [`src/content/docs`](src/content/docs) as Markdown or MDX, and the path of a file is its URL.
+## Pages
+
+Write pages in MDX under [`src/content/docs`](src/content/docs). Each file's path is its URL. Add its slug to the sidebar in [`astro.config.ts`](astro.config.ts) by hand. A broken internal link fails `pnpm build`.
+
+Keep samples in [`src/samples`](src/samples), with a folder for each page and a subfolder for each step. Import each file with `?raw` and pass it to Starlight's `Code` component. This lets `pnpm ts:check` check the code the page shows.
+
+Put each sample's tests next to it as `*.test.ts`. Run them with `pnpm test` from the repository root.
+
+Keep a page's diagram in [`src/diagrams`](src/diagrams) as an Astro component with an inline SVG, so its colors follow the theme. [`src/components`](src/components) is for generic components.
 
 ## Theme
 

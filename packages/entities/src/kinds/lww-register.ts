@@ -18,7 +18,7 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * local.merge(remote);
  * local.current; // "cs", the later write
  */
-export class LWWRegister<Value> extends Entity<Value> {
+export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	/** Time of the write the current value comes from. */
 	public timestamp: Time;
 
@@ -87,7 +87,7 @@ export class LWWRegister<Value> extends Entity<Value> {
 	 * @example
 	 * socket.send(JSON.stringify(language.encode()));
 	 */
-	public encode(): Encoded<Value, { kind: string; timestamp: string }> {
+	public encode(): Encoded<Value, { kind: "LWWRegister"; timestamp: string }> {
 		return {
 			key: this.key,
 			data: this.#value,

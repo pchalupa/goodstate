@@ -2,8 +2,8 @@ import type { Entity } from "@goodstate/entities/entity";
 
 /** Frozen `Store.query` projections, kept per container so unchanged subtrees keep their reference. */
 export class ProjectionCache {
-	#entities = new WeakMap<object, Entity>();
-	#projections = new WeakMap<Entity, object>();
+	readonly #entities = new WeakMap<object, Entity>();
+	readonly #projections = new WeakMap<Entity, object>();
 
 	/** Returns the projection kept for `entity`, or freezes and keeps the one `build` returns. */
 	public ensure(entity: Entity, build: () => object): object {

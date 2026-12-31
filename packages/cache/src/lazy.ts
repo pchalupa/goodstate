@@ -12,7 +12,7 @@ const unloaded: unique symbol = Symbol("unloaded");
  * replicaId.ensure(); // cached
  */
 export class Lazy<Value> {
-	#load: () => Value;
+	readonly #load: () => Value;
 	#value: Value | typeof unloaded = unloaded;
 
 	constructor(load: () => Value) {

@@ -8,6 +8,7 @@
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@goodstate/queue": "workspace:^",
 		"@goodstate/sse-connector": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/sync-engine": "workspace:^",

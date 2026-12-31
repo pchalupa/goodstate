@@ -42,13 +42,13 @@ export class Store<StateSchema extends Schema = Schema> {
 	/** Schema that defines the store's roots, their types and their defaults. */
 	public readonly schema: StateSchema;
 
-	#codec = new Codec();
-	#changeObservable = new Observable<[roots: readonly string[]]>();
-	#changeQueue = new NotificationQueue<string>((roots) => this.#changeObservable.notify(roots));
-	#reconciler: MapReconciler;
-	#projector: MapProjector;
+	readonly #codec = new Codec();
+	readonly #changeObservable = new Observable<[roots: readonly string[]]>();
+	readonly #changeQueue = new NotificationQueue<string>((roots) => this.#changeObservable.notify(roots));
+	readonly #reconciler: MapReconciler;
+	readonly #projector: MapProjector;
 	/** Map entity whose fields are the roots. */
-	#root: GMap<Record<string, Entity>>;
+	readonly #root: GMap<Record<string, Entity>>;
 
 	constructor(schema: StateSchema) {
 		this.schema = schema;

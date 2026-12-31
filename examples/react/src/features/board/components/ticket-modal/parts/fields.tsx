@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import { Box, Flex, Grid, Select, Separator, TextArea, TextField } from "@radix-ui/themes";
 import {
 	type Link,
@@ -16,7 +17,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { Priority } from "@/features/board/components/priority";
 import { Status } from "@/features/board/components/status";
 import { addLabel, withoutLabel } from "@/features/board/labels";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 import { AssigneeOption } from "./assignee-option";
 import { LabelInput } from "./label-input";
@@ -70,7 +71,7 @@ export const TicketFields = ({
 	children,
 }: TicketFieldsProps) => {
 	const { t } = useTranslation();
-	const users = useQuery((data) =>
+	const users = useQuery(store, (data) =>
 		data.users.map((user) => ({ id: user.id, name: user.name, passkeys: user.passkeys })),
 	);
 	const { errors } = useFormState({ control: form.control, name: "title" });

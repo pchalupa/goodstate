@@ -42,6 +42,15 @@ describe("Outbox", () => {
 		expect(sent()).toStrictEqual([["a", "b"]]);
 	});
 
+	it("sends a root named __proto__", async () => {
+		const { outbox, sent } = createOutbox();
+
+		outbox.push(["__proto__"]);
+		await settle();
+
+		expect(sent()).toStrictEqual([["__proto__"]]);
+	});
+
 	it("sends nothing for an empty push", async () => {
 		const { outbox, outboxWillSend } = createOutbox();
 
@@ -148,23 +157,8 @@ describe("Outbox", () => {
 		expect(sent()).toStrictEqual([["a"], ["echo"]]);
 	});
 
-	it("drops roots queued behind a batch in flight on clear", async () => {
-		const sending = deferred<void>();
-		const { outbox, outboxWillSend, sent } = createOutbox();
-
-		outboxWillSend.mockReturnValueOnce(sending.promise);
-		outbox.push(["a"]);
-		await settle();
-		outbox.push(["b"]);
-		outbox.clear();
-		sending.resolve();
-		await settle();
-
-		expect(sent()).toStrictEqual([["a"]]);
-	});
-
 	describe("flush", () => {
-		it("waits for roots queued while it drains", async () => {
+		it("doesn't wait for roots pushed after its batch went out", async () => {
 			const first = deferred<void>();
 			const second = deferred<void>();
 			const { outbox, outboxWillSend, sent } = createOutbox();
@@ -179,12 +173,43 @@ describe("Outbox", () => {
 			await settle();
 
 			expect(sent()).toStrictEqual([["a"], ["a"]]);
-			expect(onFlushed).not.toHaveBeenCalled();
+			expect(onFlushed).toHaveBeenCalledOnce();
+		});
 
-			second.resolve();
+		it("rejects when its batch fails, even when newer roots wait to go out", async () => {
+			const sending = deferred<void>();
+			const error = new Error("send failed");
+			const { outbox, outboxWillSend, sent } = createOutbox();
+
+			outboxWillSend.mockReturnValueOnce(sending.promise);
+			outbox.push(["a"]);
+
+			const flushed = outbox.flush();
+
+			await settle();
+			outbox.push(["b"]);
+			sending.reject(error);
+
+			await expect(flushed).rejects.toBe(error);
 			await settle();
 
-			expect(onFlushed).toHaveBeenCalledOnce();
+			expect(sent()).toStrictEqual([["a"], ["a", "b"]]);
+		});
+
+		it("shares one resend between all flushes that wait behind a failing batch", async () => {
+			const sending = deferred<void>();
+			const { outbox, outboxWillSend, sent } = createOutbox();
+
+			outboxWillSend.mockReturnValueOnce(sending.promise);
+			outbox.push(["a"]);
+			await settle();
+
+			const flushed = Promise.all([outbox.flush(), outbox.flush(), outbox.flush()]);
+
+			sending.reject(new Error("send failed"));
+
+			await expect(flushed).resolves.toBeDefined();
+			expect(sent()).toStrictEqual([["a"], ["a"]]);
 		});
 
 		it("rejects each flush while sends keep failing", async () => {

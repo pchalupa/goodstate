@@ -27,22 +27,17 @@ store.mutate((draft) => {
 });
 ```
 
-Adopt the rest one package at a time. Add React hooks, persistence on the device, and sync with a server when you need them. `createStore` creates the same store and returns hooks bound to it.
+Adopt the rest one package at a time. Add a React hook, persistence on the device, and sync with a server when you need them. Each one takes the store you already have.
 
 ```sh
 npm install @goodstate/react @goodstate/sync-engine @goodstate/indexdb-connector @goodstate/sse-connector
 ```
 
-```ts
+```tsx
 import { IndexDbConnector } from "@goodstate/indexdb-connector";
-import { createStore } from "@goodstate/react";
-import { array, object, Schema, string } from "@goodstate/schema";
+import { useQuery } from "@goodstate/react";
 import { SseConnector } from "@goodstate/sse-connector";
 import { SyncEngine } from "@goodstate/sync-engine";
-
-const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
-
-export const { store, useQuery, useMutation } = createStore(schema);
 
 const persistence = new SyncEngine(store, new IndexDbConnector("my-app"));
 const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
@@ -51,7 +46,15 @@ remote.onError((error) => console.error(error));
 
 persistence.connect();
 remote.connect();
+
+function TodoCount() {
+	const count = useQuery(store, (state) => state.todos.length);
+
+	return <p>{count} todos</p>;
+}
 ```
+
+`useQuery` re-renders the component only when the selected value changes.
 
 Each `SyncEngine` links the store to one connector. `IndexDbConnector` saves the state on the device and `SseConnector` syncs it with a server. Use either one or both. For small state, [`@goodstate/local-storage-connector`](packages/local-storage-connector) saves it to `localStorage` and shares it between tabs. To write your own connector, see [`@goodstate/sync-engine`](packages/sync-engine#writing-a-connector).
 
@@ -67,7 +70,7 @@ A server is another replica with its own store. There is no server package. Add 
 
 [`@goodstate/sse-connector`](packages/sse-connector#server-endpoints) describes these endpoints, and [`examples/server`](examples/server) serves them on [Hono](https://hono.dev). Changes the backend makes with `store.mutate` reach the clients too.
 
-To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back the roots each `store.onChange` call names.
+To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). A Node server with a disk can keep it in a file with [`@goodstate/file-system-connector`](packages/file-system-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back the roots each `store.onChange` call names.
 
 ## Agent skills
 

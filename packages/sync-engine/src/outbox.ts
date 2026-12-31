@@ -1,4 +1,5 @@
 import type { Delegatable } from "@goodstate/observable";
+import { BatchQueue } from "@goodstate/queue/batch-queue";
 
 /** Receiver of an {@link Outbox}'s batches, which delivers them. */
 export interface OutboxDelegate {
@@ -12,54 +13,23 @@ export interface OutboxDelegate {
 export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 
-	#pending: Set<string> = new Set();
-	#draining?: Promise<void>;
-
-	/** Queues the named roots, each of them once, and starts sending. */
-	public push(roots: readonly string[]): void {
-		for (const root of roots) this.#pending.add(root);
-
-		void this.flush();
-	}
-
-	/** Starts sending pending roots from the next microtask and resolves once none are left. */
-	public flush(): Promise<void> {
-		if (!this.#draining) {
-			// TODO: Consider refactoring to replace promise.resolve calling another promise.
-			this.#draining = Promise.resolve().then(() => this.#drain());
-			this.#draining.catch(() => undefined);
-		}
-
-		return this.#draining;
-	}
-
-	/** Drops pending roots. */
-	public clear(): void {
-		this.#pending.clear();
-	}
-
-	/** Sends pending roots one batch at a time, and keeps a failed batch for the next push or flush. */
-	async #drain(): Promise<void> {
+	readonly #queue: BatchQueue<true> = new BatchQueue(async (batch) => {
 		try {
-			while (this.#pending.size) {
-				const batch = Array.from(this.#pending);
+			await this.delegate?.outboxWillSend(Object.keys(batch));
+		} catch (error) {
+			this.delegate?.outboxDidFail(error);
 
-				this.#pending.clear();
-
-				try {
-					await this.delegate?.outboxWillSend(batch);
-				} catch (error) {
-					const hasPendingItems = this.#pending.size > 0;
-
-					this.delegate?.outboxDidFail(error);
-
-					for (const root of batch) this.#pending.add(root);
-
-					if (!hasPendingItems) throw error;
-				}
-			}
-		} finally {
-			this.#draining = undefined;
+			throw error;
 		}
+	});
+
+	/** Queues the named roots for the next batch, each of them once. */
+	public push(roots: readonly string[]): void {
+		this.#queue.add(Object.fromEntries(roots.map((root) => [root, true]))).catch(() => undefined);
+	}
+
+	/** Sends pending roots as the next batch, and keeps them pending when that fails. */
+	public flush(): Promise<void> {
+		return this.#queue.flush();
 	}
 }

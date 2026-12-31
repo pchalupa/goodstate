@@ -1,9 +1,10 @@
+import { useQuery } from "@goodstate/react";
 import { Flex, Grid, Heading } from "@radix-ui/themes";
 import { useTranslation } from "react-i18next";
 
 import { PersonAvatar } from "@/components/person-avatar";
 import { useUser } from "@/features/authentication/authentication";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 import { Stat } from "./parts/stat";
 
@@ -12,6 +13,7 @@ export const Identity = () => {
 	const { t } = useTranslation();
 	const { id: userId, user } = useUser();
 	const assignedCount = useQuery(
+		store,
 		(data) => data.boards.flatMap((board) => board.tickets).filter((ticket) => ticket.assignee === userId).length,
 	);
 

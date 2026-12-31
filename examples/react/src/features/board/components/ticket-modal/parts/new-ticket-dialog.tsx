@@ -3,7 +3,7 @@ import { type SubmitEvent, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
-import { useMutation } from "@/store";
+import { store } from "@/store";
 
 import { type PropertyChange, TicketFields, type TicketDraft, type TicketProperties } from "./fields";
 import { TicketDialogShell } from "./ticket-dialog-shell";
@@ -18,7 +18,6 @@ interface NewTicketDialogProps {
 /** Shows a form for a new ticket in a dialog and creates the ticket on the board on submit. */
 export const NewTicketDialog = ({ boardId, boardName, initial, onClose }: NewTicketDialogProps) => {
 	const { t } = useTranslation();
-	const mutate = useMutation();
 	const defaults: TicketDraft = {
 		title: "",
 		description: "",
@@ -38,7 +37,7 @@ export const NewTicketDialog = ({ boardId, boardName, initial, onClose }: NewTic
 	const [links, setLinks] = useState<Link[]>([]);
 
 	const create = form.handleSubmit((texts) => {
-		mutate((data) => {
+		store.mutate((data) => {
 			data.boards
 				.find((board) => board.id === boardId)
 				?.tickets.push({

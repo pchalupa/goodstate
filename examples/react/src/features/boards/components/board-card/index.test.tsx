@@ -1,4 +1,4 @@
-import { createStore } from "@goodstate/react";
+import { Store } from "@goodstate/store";
 import { Theme } from "@radix-ui/themes";
 import {
 	createMemoryHistory,
@@ -80,10 +80,10 @@ describe("BoardCard", () => {
 	const openMenu = async () => user.click(await screen.findByRole("button", { name: "Actions for Goodstate" }));
 
 	it("drops a ticket added elsewhere to a board deleted here", async () => {
-		const remote = createStore(schema);
+		const remote = new Store(schema);
 
-		remote.store.merge({ boards: store.encode().data.boards });
-		remote.store.mutate((data) => {
+		remote.merge({ boards: store.encode().data.boards });
+		remote.mutate((data) => {
 			data.boards.find((board) => board.id === "b1")?.tickets.push(ticket("late"));
 		});
 
@@ -91,7 +91,7 @@ describe("BoardCard", () => {
 		await openMenu();
 		await user.click(screen.getByRole("menuitem", { name: "Delete" }));
 		await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
+		await act(async () => store.merge({ boards: remote.encode().data.boards }));
 
 		expect(store.query((data) => data.boards.map(({ id }) => id))).toStrictEqual(["b2"]);
 	});

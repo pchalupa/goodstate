@@ -15,7 +15,7 @@ export interface IndexDbDelegate {
 export class IndexDb implements Delegatable<IndexDbDelegate> {
 	public delegate?: IndexDbDelegate;
 
-	#name: string;
+	readonly #name: string;
 	#indexDbDatabase?: IDBDatabase;
 
 	constructor(name = "goodstate-default") {

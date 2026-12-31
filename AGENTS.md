@@ -7,6 +7,7 @@
 - `any` is prohibited. Type values of unknown shape as `unknown` and narrow them before use.
 - Prefer `if` statements over ternary operators.
 - Write `if` conditions in positive form (`if (isReady)` with an `else`, over `if (!isReady)`), and put the main path inside the condition instead of returning early.
+- Avoid private helpers with only one call site: inline them, and extract one once a second call site needs it.
 - Name delegate methods after the sender's event with `Will`, `Did` or `Should`, such as `sessionDidConnect`. When the sender asks its delegate to do work and waits for it, use `Will` and return a promise as the completion, such as `outboxWillSend`.
 - Name a class whose job is to be a delegate after what it is the delegate of, ending in `Delegate`, such as the store's `EntityDelegate` class, which implements the `EntityDelegate` interface of `@goodstate/entities`.
 - Name `Observable` instances `<event>Observable` with the singular event noun (matching any `on<Event>` method, such as `#changeObservable` for `onChange` and `#errorObservable` for `onError`), or `observable` when there is no domain event.
@@ -16,5 +17,6 @@
 - Express intent through names and structure; reserve comments for JSDoc.
 - Add a Changeset for consumer-visible changes to public `@goodstate/*` packages. `example-react` is ignored by Changesets.
 - Skills in `packages/*/skills` ship with their package: change a skill in the same PR as the API it describes.
+- Pages in `website/src/content/docs` document the public API for people, with their code in `website/src/samples`: change them in the same PR as the API they describe.
 - Never run `git commit` or post replies to PR comments unless the user explicitly asks for it.
 - `evaluation/` is the private `evaluation` workspace package: the harness that collects the thesis evaluation data (Playwright scenarios against production builds of `examples/react`, and convergence property tests); run its commands from that folder. Start with [`evaluation/README.md`](evaluation/README.md).
