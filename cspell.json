@@ -95,7 +95,10 @@
 		"sreg",
 		"unhold",
 		"modelcontextprotocol",
-		"Streamable"
+		"Streamable",
+		"evals",
+		"CLAUDECODE",
+		"AUTOUPDATER"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true

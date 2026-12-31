@@ -313,6 +313,9 @@ importers:
       '@goodstate/guards':
         specifier: workspace:^
         version: link:../packages/guards
+      '@goodstate/mcp-server':
+        specifier: workspace:^
+        version: link:../packages/mcp-server
       '@goodstate/schema':
         specifier: workspace:^
         version: link:../packages/schema
@@ -325,6 +328,9 @@ importers:
       '@hono/node-server':
         specifier: 'catalog:'
         version: 2.1.13(hono@5.0.3)
+      '@modelcontextprotocol/client':
+        specifier: ^2.6.0
+        version: 2.6.0
       example-react:
         specifier: workspace:^
         version: link:../examples/react
