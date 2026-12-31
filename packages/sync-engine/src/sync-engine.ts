@@ -74,7 +74,6 @@ export class SyncEngine<Wire extends Connector = Connector> {
 			},
 			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
-				this.#outbox.clear();
 				this.connector.close();
 			},
 		};

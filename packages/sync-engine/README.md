@@ -193,7 +193,11 @@ store.merge(entries);
 await sync.flush();
 ```
 
-`flush()` resolves once every pending root has been delivered, including changes made while it waits and roots left from an earlier failure. It rejects when a batch fails and nothing newer is queued, and that failure also goes to `onError`. It rejects when the connection closes before the pending roots are delivered and the engine hasn't connected again by the time the batch in flight settles, and right away with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected. `SyncEngineNotConnectedError` extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
+`flush()` resolves once every change made before it has been delivered, including roots left from an earlier failure. It doesn't wait for later changes. So when you shut down, stop making changes first, then await `flush()` and call `dispose()`. A change made while that last `flush()` waits can get lost.
+
+It rejects when the batch with these changes fails, and that failure also goes to `onError`. The roots go out again with the next batch. When a batch that was already in flight fails, `flush()` doesn't reject yet, because it sends that batch's roots again together with these changes.
+
+It rejects with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected, or when the connection closes before the changes are delivered and the engine hasn't connected again by then. `SyncEngineNotConnectedError` extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
 
 ### Observing the connection
 
@@ -204,5 +208,7 @@ sync.onStateChange((state) => {
 
 sync.onError((error) => console.error(error));
 ```
+
+Don't call `flush()` or change the store right in an `onError` listener. Both send the failed roots again at once, and that can repeat for as long as sending fails. Wait first, for example with `setTimeout`.
 
 `dispose()` stops the engine for good.

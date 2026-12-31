@@ -4,6 +4,7 @@
 	"description": "Queues for async work that must not overlap",
 	"keywords": [
 		"async",
+		"batch",
 		"fifo",
 		"queue"
 	],
@@ -24,11 +25,13 @@
 	"type": "module",
 	"sideEffects": false,
 	"exports": {
+		"./batch-queue": "./src/batch-queue.ts",
 		"./fifo-queue": "./src/fifo-queue.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
+			"./batch-queue": "./dist/batch-queue.js",
 			"./fifo-queue": "./dist/fifo-queue.js",
 			"./package.json": "./package.json"
 		}
