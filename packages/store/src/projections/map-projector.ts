@@ -48,6 +48,10 @@ export class MapProjector implements Projector {
 		return this.#cache.identify(value);
 	}
 
+	public invalidate(entity: Entity): boolean {
+		return this.#cache.invalidate(entity);
+	}
+
 	public track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown {
 		GMap.assert(entity);
 

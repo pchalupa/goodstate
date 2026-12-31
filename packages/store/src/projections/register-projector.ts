@@ -21,6 +21,10 @@ export class RegisterProjector implements Projector {
 		return this.#cache.identify(value);
 	}
 
+	public invalidate(entity: Entity): boolean {
+		return this.#cache.invalidate(entity);
+	}
+
 	public track(entity: Entity): unknown {
 		const value = entity.current;
 

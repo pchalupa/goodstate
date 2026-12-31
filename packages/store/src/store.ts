@@ -2,10 +2,12 @@ import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
+import { NotificationQueue } from "@goodstate/observable/notification-queue";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 import type { Infer, Schema } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 
+import { EntityDelegate } from "./observation/entity-delegate";
 import { createProjector } from "./projections/create-projector";
 import { Draft } from "./projections/draft";
 import type { MapProjector } from "./projections/map-projector";
@@ -41,7 +43,8 @@ export class Store<StateSchema extends Schema = Schema> {
 	public readonly schema: StateSchema;
 
 	#codec = new Codec();
-	#changeObservable = new Observable<[Readonly<Record<string, Encoded>>]>();
+	#changeObservable = new Observable<[roots: readonly string[]]>();
+	#changeQueue = new NotificationQueue<string>((roots) => this.#changeObservable.notify(roots));
 	#reconciler: MapReconciler;
 	#projector: MapProjector;
 	/** Map entity whose fields are the roots. */
@@ -52,6 +55,20 @@ export class Store<StateSchema extends Schema = Schema> {
 		this.#reconciler = createReconciler(schema);
 		this.#projector = createProjector(schema);
 		this.#root = this.#reconciler.create(undefined, "state", Time.epoch());
+		EntityDelegate.attach(this.#root, {
+			/** Drops the projections a change of `entity` made stale and queues the top-level field it happened under. */
+			report: (entity, delegate) => {
+				let stale: EntityDelegate | undefined = delegate;
+
+				while (stale && this.#projector.invalidate(stale.entity)) stale = stale.parent;
+
+				if (entity === delegate.entity) {
+					if (delegate.field) this.#changeQueue.enqueue(delegate.field.key);
+				} else {
+					this.#changeQueue.enqueue((delegate.field ?? entity).key);
+				}
+			},
+		});
 	}
 
 	/**
@@ -109,11 +126,24 @@ export class Store<StateSchema extends Schema = Schema> {
 	/**
 	 * Returns one encoded entry per root property in `data`.
 	 *
+	 * @param roots Names of the roots to encode, every root by default. Unknown names are ignored.
+	 *
 	 * @example
 	 * for (const [name, entry] of Object.entries(store.encode().data)) localStorage.setItem(name, JSON.stringify(entry));
+	 *
+	 * @example
+	 * Object.keys(store.encode(["tags"]).data); // ["tags"]
 	 */
-	public encode(): Encoded<Record<string, Encoded>> {
-		return this.#root.encode();
+	public encode(roots: readonly string[] = Object.keys(this.schema.properties)): Encoded<Record<string, Encoded>> {
+		const data: Record<string, Encoded> = {};
+
+		for (const name of roots) {
+			const root = this.#root.get(name);
+
+			if (root) data[name] = root.encode();
+		}
+
+		return { key: this.#root.key, data, metadata: { kind: this.#root.kind } };
 	}
 
 	/**
@@ -149,52 +179,27 @@ export class Store<StateSchema extends Schema = Schema> {
 		});
 	}
 
-	// TODO: Changes are there only for sse-connector to push only changed root
 	/**
-	 * Calls `listener` after each `mutate` or `merge` that changes something, with the changed roots as encoded entries.
+	 * Calls `listener` after each `mutate` or `merge` that changes something, with the names of the changed roots.
 	 *
 	 * Listeners run synchronously inside that call. Every listener runs even when one throws, and the call then rethrows
 	 * the first error.
 	 *
 	 * @example
-	 * const unsubscribe = store.onChange((changes) => {
-	 * 	socket.send(JSON.stringify(changes));
+	 * const unsubscribe = store.onChange((roots) => {
+	 * 	socket.send(JSON.stringify(store.encode(roots).data));
 	 * });
 	 */
-	public onChange(listener: (changes: Readonly<Record<string, Encoded>>) => void): Unsubscribe {
+	public onChange(listener: (roots: readonly string[]) => void): Unsubscribe {
 		return this.#changeObservable.subscribe(listener);
 	}
 
-	/** Runs `work` and notifies listeners of the roots it changed, even if it throws, encoding each on first read. */
+	/** Runs `work` and notifies listeners of the roots it changed, even if it throws. */
 	#commit(work: () => void): void {
-		const changed = new Set<Entity>();
-
-		this.#root.delegate = {
-			entityDidChange: (_entity, child) => {
-				if (child) changed.add(child);
-			},
-		};
-
 		try {
 			work();
 		} finally {
-			this.#root.delegate = undefined;
-
-			if (changed.size > 0) {
-				const changes: Record<string, Encoded> = {};
-
-				// TODO: Refactor this block to avoid up front loop and turn the changes to array of encoded entities.
-				for (const entity of changed) {
-					let encoded: Encoded | undefined;
-
-					Object.defineProperty(changes, entity.key, {
-						enumerable: true,
-						get: () => (encoded ??= this.#codec.encode(entity)),
-					});
-				}
-
-				this.#changeObservable.notify(changes);
-			}
+			this.#changeQueue.flush();
 		}
 	}
 }
