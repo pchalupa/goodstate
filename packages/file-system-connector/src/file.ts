@@ -64,9 +64,16 @@ export class File {
 	async #read(): Promise<Buffer> {
 		const { size } = await this.#handle.stat();
 		const buffer = Buffer.alloc(size);
-		const { bytesRead } = await this.#handle.read({ buffer, position: 0 });
+		let offset = 0;
+		let bytesRead: number;
 
-		return buffer.subarray(0, bytesRead);
+		do {
+			({ bytesRead } = await this.#handle.read({ buffer, offset, position: offset }));
+
+			offset += bytesRead;
+		} while (bytesRead > 0);
+
+		return buffer.subarray(0, offset);
 	}
 
 	/** Writes `bytes` from `position` on, at the same position in the file unless the system appends every write. */

@@ -58,6 +58,33 @@ describe("File", () => {
 		await expect(file.read()).resolves.toStrictEqual({ a: "ž" });
 	});
 
+	it("reads everything when the system returns only a part at a time", async () => {
+		const { handle } = await openFile('{"a":"a state 🐎"}');
+		const read = handle.read.bind(handle);
+
+		Object.assign(handle, {
+			read: ({ buffer, offset = 0, position }: { buffer: Buffer; offset?: number; position: number }) =>
+				read(buffer, offset, Math.min(buffer.length - offset, 4), position),
+		});
+
+		await expect(new File(handle).read()).resolves.toStrictEqual({ a: "a state 🐎" });
+	});
+
+	it("reads what's left when another program shortens the file in the middle of it", async () => {
+		const { handle, path } = await openFile('{"a":"a state that gets shorter"}');
+		const stat = handle.stat.bind(handle);
+
+		vi.spyOn(handle, "stat").mockImplementationOnce(async () => {
+			const stats = await stat();
+
+			await writeFile(path, "{}");
+
+			return stats;
+		});
+
+		await expect(new File(handle).read()).resolves.toStrictEqual({});
+	});
+
 	it("rejects with the reason as the cause when the content is JSON but not an object", async () => {
 		const { handle } = await openFile("[]");
 
