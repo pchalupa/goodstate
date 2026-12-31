@@ -58,7 +58,7 @@
 		"@goodstate/entities": "workspace:^",
 		"@goodstate/store": "workspace:^",
 		"@goodstate/typescript-config": "workspace:^",
-		"ajv": "catalog:",
+		"ajv": "^8.21.0",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
