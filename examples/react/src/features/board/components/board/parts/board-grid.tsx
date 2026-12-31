@@ -13,6 +13,7 @@ import {
 	useSensors,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { useQuery } from "@goodstate/react";
 import { Grid } from "@radix-ui/themes";
 import { status } from "example-schema";
 import { useState } from "react";
@@ -33,7 +34,7 @@ import { columnCollisions } from "@/features/board/components/board/parts/column
 import { Column } from "@/features/board/components/column";
 import { type CardTicket, TicketCard } from "@/features/board/components/ticket-card";
 import { statusLabels } from "@/i18n";
-import { useMutation, useQuery } from "@/store";
+import { store } from "@/store";
 
 interface BoardGridProps {
 	boardId: string;
@@ -55,8 +56,8 @@ function suppressNextClick(): void {
 export const BoardGrid = ({ boardId, search }: BoardGridProps) => {
 	const { t } = useTranslation();
 	const { id: userId } = useUser();
-	const mutate = useMutation();
 	const tickets = useQuery(
+		store,
 		(data) =>
 			data.boards
 				.find((board) => board.id === boardId)
@@ -152,7 +153,7 @@ export const BoardGrid = ({ boardId, search }: BoardGridProps) => {
 
 		if (start?.status === target.status && start.before === target.before) return;
 
-		mutate((data) => {
+		store.mutate((data) => {
 			const board = data.boards.find((candidate) => candidate.id === boardId);
 
 			if (board) moveTicket(board.tickets, id, target);

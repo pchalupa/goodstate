@@ -1,7 +1,7 @@
 import type { Delegatable } from "@goodstate/observable";
 
 /**
- * Encoded entries keyed by root name, as `Replica.encode().data` returns them.
+ * Encoded entries keyed by root name, as `Replica.encode(roots).data` returns them.
  *
  * Connectors treat each entry as opaque: they store or send it as it is, and a JSON round trip keeps it intact.
  *

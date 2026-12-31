@@ -1,5 +1,6 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig, envField, fontProviders } from "astro/config";
+import starlightLinksValidator from "starlight-links-validator";
 import starlightLlmsTxt from "starlight-llms-txt";
 
 export default defineConfig({
@@ -70,7 +71,19 @@ export default defineConfig({
 				{ tag: "meta", attrs: { property: "og:image:height", content: "640" } },
 				{ tag: "meta", attrs: { name: "twitter:image", content: "https://goodstate.dev/social-preview.png" } },
 			],
-			plugins: [starlightLlmsTxt()],
+			sidebar: [
+				{
+					label: "Start",
+					items: ["start/introduction", "start/quick-start", "start/how-it-works"],
+				},
+			],
+			plugins: [
+				starlightLinksValidator({ exclude: ["#playground", "/#playground"] }),
+				starlightLlmsTxt({
+					details:
+						"Coding agents: Goodstate ships agent skills with its packages. Install them with `npx skills add pchalupa/goodstate`, or link them from the installed packages, and read the `goodstate` skill before you write Goodstate code. These pages are written for people.",
+				}),
+			],
 		}),
 	],
 });

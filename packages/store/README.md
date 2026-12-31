@@ -31,11 +31,11 @@ store.query((state) => state.todos);
 
 ### Listening for changes
 
-`onChange` receives the encoded entries that changed and returns a function that stops listening.
+`onChange` calls a listener with the names of the top-level properties that changed and returns a function that stops listening. Pass the names to `encode` to get the encoded entries of those properties.
 
 ```ts
-const unsubscribe = store.onChange((changes) => {
-	console.log(Object.keys(changes));
+const unsubscribe = store.onChange((names) => {
+	socket.send(JSON.stringify(store.encode(names).data));
 });
 
 unsubscribe();
@@ -43,7 +43,7 @@ unsubscribe();
 
 ### Merging replicas
 
-Each store that uses the same schema is a replica. `encode()` returns the whole state as one entry per top-level property under `data`, and `merge(entries)` merges any set of those entries, keyed by property name, into another replica. Entries are plain JSON, so they can be sent over any transport. To bring two replicas up to date with each other, merge each one's entries into the other:
+Each store that uses the same schema is a replica. `encode()` returns the whole state as one entry per top-level property under `data`, or only the properties whose names you pass. `merge(entries)` merges any set of those entries, keyed by property name, into another replica. Entries are plain JSON, so they can be sent over any transport. To bring two replicas up to date with each other, merge each one's entries into the other:
 
 ```ts
 const fromFirst = first.encode().data;

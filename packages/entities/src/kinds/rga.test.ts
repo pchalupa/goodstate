@@ -1,5 +1,5 @@
 import { Time } from "@goodstate/time";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { Codec } from "../codec";
 import type { Entity } from "../entity";
@@ -120,6 +120,13 @@ describe("RGA", () => {
 		expect(rga.encode().data.map((item) => item.key)).toStrictEqual(["b", "d", "c", "a"]);
 	});
 
+	it("types its kind as a literal", () => {
+		const rga = new RGA([new LWWRegister("value")]);
+
+		expectTypeOf(rga.kind).toEqualTypeOf<"RGA">();
+		expectTypeOf(rga.encode().metadata.kind).toEqualTypeOf<"RGA">();
+	});
+
 	it("round-trips order, superseded positions and tombstones", () => {
 		const rga = new RGA([new LWWRegister("1", "a"), new LWWRegister("2", "b"), new LWWRegister("3", "c")], "items");
 
@@ -232,7 +239,7 @@ describe("RGA", () => {
 		expect(rga.size).toBe(1);
 	});
 
-	it("emits an update when an item changes", () => {
+	it("leaves an item change to the item's own delegate", () => {
 		const item = new LWWRegister("1");
 		const rga = new RGA([item]);
 		const callback = vi.fn();
@@ -240,20 +247,30 @@ describe("RGA", () => {
 		rga.delegate = { entityDidChange: callback };
 		item.current = "2";
 
-		expect(callback).toHaveBeenCalledExactlyOnceWith(rga, item);
-	});
-
-	it("stops observing a removed item", () => {
-		const item = new LWWRegister("1", "a");
-		const rga = new RGA([item]);
-		const callback = vi.fn();
-
-		remove(rga, "a");
-		rga.delegate = { entityDidChange: callback };
-		item.current = "2";
-
 		expect(item.delegate).toBeUndefined();
 		expect(callback).not.toHaveBeenCalled();
+	});
+
+	it("leaves the delegates of its items alone", () => {
+		const delegate = { entityDidChange: vi.fn() };
+		const kept = new LWWRegister("1", "a");
+		const removed = new LWWRegister("2", "b");
+		const pushed = new LWWRegister("3", "c");
+		const merged = new LWWRegister("4", "d");
+
+		for (const item of [kept, removed, pushed, merged]) item.delegate = delegate;
+
+		const rga = new RGA([kept, removed]);
+
+		remove(rga, "b");
+		push(rga, pushed);
+		rga.merge(new RGA([merged]));
+
+		expect(rga.get("d")).toBe(merged);
+		expect(kept.delegate).toBe(delegate);
+		expect(removed.delegate).toBe(delegate);
+		expect(pushed.delegate).toBe(delegate);
+		expect(merged.delegate).toBe(delegate);
 	});
 
 	describe("tombstones", () => {
@@ -267,7 +284,7 @@ describe("RGA", () => {
 			local.merge(remote);
 
 			expect(local.current.map((item) => item.key)).toStrictEqual(["b"]);
-			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 		});
 
 		it("converges whichever order replicas merge in", () => {
@@ -306,22 +323,7 @@ describe("RGA", () => {
 			local.merge(remote);
 
 			expect(tombstones(local)).toStrictEqual(new Set(["a"]));
-			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
-		});
-
-		it("detaches an item removed by a merge", () => {
-			const item = new LWWRegister("1", "a");
-			const local = new RGA([item]);
-			const remote = new RGA([new LWWRegister("1", "a")]);
-			const callback = vi.fn();
-
-			remove(remote, "a");
-			local.merge(remote);
-			local.delegate = { entityDidChange: callback };
-			item.current = "2";
-
-			expect(item.delegate).toBeUndefined();
-			expect(callback).not.toHaveBeenCalled();
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 		});
 
 		it("ignores a push of a removed key", () => {
@@ -334,7 +336,6 @@ describe("RGA", () => {
 			push(local, again);
 
 			expect(local.get("a")).toBeUndefined();
-			expect(again.delegate).toBeUndefined();
 			expect(callback).not.toHaveBeenCalled();
 		});
 
@@ -375,12 +376,7 @@ describe("RGA", () => {
 			expect(local.merge(new RGA([item]))).toBe(local);
 
 			expect(local.get("a")).toBe(item);
-			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
-
-			item.current = "2";
-
-			expect(item.delegate).toBe(local);
-			expect(callback).toHaveBeenLastCalledWith(local, item);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 		});
 
 		it("leaves an item alone when the remote item under its key has another kind", () => {
@@ -430,27 +426,26 @@ describe("RGA", () => {
 			local.merge(remote);
 
 			expect(local.get("a")).toBe(item);
-			expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 		});
 
 		it("takes the newest position for a shared key, keeps local items and notifies once per change", () => {
 			const first = new LWWRegister("first", "a");
 			const kept = new LWWRegister("kept", "b");
 			const local = new RGA([first, kept]);
-			const incoming = new LWWRegister("updated", "a");
-			const remote = new RGA([new LWWRegister("added", "c"), incoming]);
+			const remote = new RGA([new LWWRegister("added", "c"), new LWWRegister("updated", "a")]);
 			const callback = vi.fn();
 
 			local.delegate = { entityDidChange: callback };
+			first.delegate = { entityDidChange: callback };
 			local.merge(remote);
 
 			expect(local.current.map((item) => item.current)).toStrictEqual(["added", "updated", "kept"]);
 			expect(local.get("a")).toBe(first);
 			expect(local.get("b")).toBe(kept);
-			expect(incoming.delegate).toBe(remote);
 			expect(callback).toHaveBeenCalledTimes(2);
-			expect(callback).toHaveBeenCalledWith(local, first);
-			expect(callback).toHaveBeenCalledWith(local, undefined);
+			expect(callback).toHaveBeenCalledWith(first);
+			expect(callback).toHaveBeenCalledWith(local);
 		});
 
 		describe("order convergence", () => {
@@ -567,7 +562,7 @@ describe("RGA", () => {
 				local.merge(fork(remote));
 
 				expect(keys(local)).toStrictEqual(["b", "c", "a"]);
-				expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
+				expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 
 				local.merge(fork(remote));
 
@@ -586,7 +581,7 @@ describe("RGA", () => {
 
 				expect(keys(local)).toStrictEqual(["a", "b", "c"]);
 				expect(positionsOf(local)).toHaveLength(positionsOf(remote).length);
-				expect(callback).toHaveBeenCalledExactlyOnceWith(local, undefined);
+				expect(callback).toHaveBeenCalledExactlyOnceWith(local);
 
 				local.merge(fork(remote));
 
@@ -832,7 +827,7 @@ describe("RGA", () => {
 
 			expect(keys(rga)).toStrictEqual(["b", "c", "a"]);
 			expect(rga.get("a")).toBe(first);
-			expect(callback).toHaveBeenCalledExactlyOnceWith(rga, undefined);
+			expect(callback).toHaveBeenCalledExactlyOnceWith(rga);
 		});
 
 		it("inserts an item first when no anchor is given", () => {
@@ -937,13 +932,14 @@ describe("RGA", () => {
 				const newer = new LWWRegister("newest", "a");
 
 				rga.delegate = { entityDidChange: callback };
+				a.delegate = { entityDidChange: callback };
 				rga.current = [b, c, newer];
 
 				expect(a.current).toBe("newest");
 				expect(keys(rga)).toStrictEqual(["b", "c", "a"]);
 				expect(callback).toHaveBeenCalledTimes(2);
-				expect(callback).toHaveBeenCalledWith(rga, a);
-				expect(callback.mock.calls.filter(([, child]) => child === undefined)).toHaveLength(1);
+				expect(callback).toHaveBeenCalledWith(a);
+				expect(callback).toHaveBeenCalledWith(rga);
 			});
 
 			it("reports only the row when only a merged row changes", () => {
@@ -953,10 +949,11 @@ describe("RGA", () => {
 				const newer = new LWWRegister("newest", "a");
 
 				rga.delegate = { entityDidChange: callback };
+				a.delegate = { entityDidChange: callback };
 				rga.current = [newer, b];
 
 				expect(a.current).toBe("newest");
-				expect(callback).toHaveBeenCalledExactlyOnceWith(rga, a);
+				expect(callback).toHaveBeenCalledExactlyOnceWith(a);
 			});
 
 			it("reaches any wanted arrangement", () => {

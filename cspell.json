@@ -98,7 +98,10 @@
 		"Streamable",
 		"evals",
 		"CLAUDECODE",
-		"AUTOUPDATER"
+		"AUTOUPDATER",
+		"RDWR",
+		"CREAT",
+		"APFS"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true

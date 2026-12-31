@@ -98,8 +98,8 @@ export function watchOpenCount(render: (count: number) => void): () => void {
 - The draft is detached once the recipe returns. Writes to a draft kept outside the recipe change nothing.
 - `query(selector)` runs the selector once on the current state and returns the result. It doesn't subscribe.
 - The selector receives a frozen, readonly snapshot. Unchanged parts keep their references between reads, so `===` tells you whether they changed.
-- `onChange(listener)` calls the listener once after each `mutate` or `merge` that changed something, with the changed roots as encoded entries. It returns the function that stops listening. Call it when the reader goes away.
-- In React, read and write through the hooks from the `goodstate-react` skill instead.
+- `onChange(listener)` calls the listener once after each `mutate` or `merge` that changed something, with the names of the changed roots. It returns the function that stops listening. Call it when the reader goes away.
+- In React, read with the `useQuery` hook from the `goodstate-react` skill instead, and keep writing with `mutate`.
 
 ## Step 3: Exchange state between replicas
 
@@ -120,24 +120,24 @@ export function exchange(first: Store<typeof schema>, second: Store<typeof schem
 }
 ```
 
-- `encode().data` holds one plain JSON entry per root, so it can travel over any transport. `merge(entries)` takes any subset of them keyed by root name and applies the batch as one change. It ignores names the schema doesn't declare, and when one entry can't be decoded it throws and merges nothing.
+- `encode().data` holds one plain JSON entry per root, so it can travel over any transport. `encode(roots)` returns only the named roots, such as the ones `onChange` reports. `merge(entries)` takes any subset of them keyed by root name and applies the batch as one change. It ignores names the schema doesn't declare, and when one entry can't be decoded it throws and merges nothing.
 - Merging the same entries twice, or in any order, gives the same state.
 
 ## Next skill
 
 Read the skill that matches the job before you write its code:
 
-| Job                                                                                        | Skill                                               |
-| ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| React components: screens, lists, detail pages and forms with `useQuery` and `useMutation` | `goodstate-react`                                   |
-| Add Goodstate to a React app: the store module, `createStore` and its sync engines         | `goodstate-react-setup`                             |
-| Persist to IndexedDB or `localStorage`, sync between tabs or with a server, `SyncEngine`   | `goodstate-sync`                                    |
-| Add the sync routes to a backend, keep server state in Redis or a Durable Object           | `goodstate-server`                                  |
-| Sync over a storage or transport that has no connector yet                                 | `goodstate-connector`                               |
-| Change the schema of an app that has shipped                                               | `goodstate-schema-changes`                          |
-| Export and import backups with `@goodstate/backup`                                         | Read `node_modules/@goodstate/backup/README.md`     |
-| Give AI agents tools to read and edit a store over MCP                                     | Read `node_modules/@goodstate/mcp-server/README.md` |
-| Store a schema as JSON Schema with `toJSONSchema`                                          | Read `node_modules/@goodstate/schema/README.md`     |
+| Job                                                                                      | Skill                                               |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| React components: screens, lists, detail pages and forms with `useQuery`                 | `goodstate-react`                                   |
+| Add Goodstate to a React app: the store module and its sync engines                      | `goodstate-react-setup`                             |
+| Persist to IndexedDB or `localStorage`, sync between tabs or with a server, `SyncEngine` | `goodstate-sync`                                    |
+| Add the sync routes to a backend, keep server state in Redis or a Durable Object         | `goodstate-server`                                  |
+| Sync over a storage or transport that has no connector yet                               | `goodstate-connector`                               |
+| Change the schema of an app that has shipped                                             | `goodstate-schema-changes`                          |
+| Export and import backups with `@goodstate/backup`                                       | Read `node_modules/@goodstate/backup/README.md`     |
+| Give AI agents tools to read and edit a store over MCP                                   | Read `node_modules/@goodstate/mcp-server/README.md` |
+| Store a schema as JSON Schema with `toJSONSchema`                                        | Read `node_modules/@goodstate/schema/README.md`     |
 
 ## Wrong patterns
 
@@ -206,7 +206,7 @@ function TodoList() {
 }
 ```
 
-Each new store starts at the schema defaults and holds only its own edits. Create the store once at module scope, as in Step 2. React apps use `createStore` from the `goodstate-react-setup` skill, and servers keep one long-lived store that every connection shares, as the `goodstate-server` skill shows.
+Each new store starts at the schema defaults and holds only its own edits. Create the store once at module scope, as in Step 2. React apps do that in a store module, as the `goodstate-react-setup` skill shows, and servers keep one long-lived store that every connection shares, as the `goodstate-server` skill shows.
 
 **An array index or `Date.now()` as a row's `id`.**
 

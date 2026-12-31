@@ -57,13 +57,14 @@ for (const engine of [persistence, tabs]) {
 
 Install each connector package next to `@goodstate/sync-engine` and `@goodstate/store`. Each package's README has the details.
 
-| Connector                                                               | Use it for                                                                                                                               |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `IndexDbConnector(name)` from `@goodstate/indexdb-connector`            | Persisting on the device. One object store per root, one transaction per change. Pair it with `BroadcastConnector` for tabs.             |
-| `LocalStorageConnector(name)` from `@goodstate/local-storage-connector` | Small state such as settings or drafts, about 5 MiB per origin. It persists and shares changes between tabs through the `storage` event. |
-| `BroadcastConnector(name)` from `@goodstate/broadcast-connector`        | Sharing between tabs, windows and workers on one origin. It holds no state, so connecting loads nothing and it never persists.           |
-| `SseConnector(url)` from `@goodstate/sse-connector`                     | Syncing with a server that serves the two sync routes (see `goodstate-server`).                                                          |
-| `RedisConnector` and `DurableObjectConnector`                           | Server side only: keeping a server's store in Redis or a Durable Object. Read `goodstate-server`, not this skill.                        |
+| Connector                                                               | Use it for                                                                                                                                                                                                                                         |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IndexDbConnector(name)` from `@goodstate/indexdb-connector`            | Persisting on the device. One object store per root, one transaction per change. Pair it with `BroadcastConnector` for tabs.                                                                                                                       |
+| `LocalStorageConnector(name)` from `@goodstate/local-storage-connector` | Small state such as settings or drafts, about 5 MiB per origin. It persists and shares changes between tabs through the `storage` event.                                                                                                           |
+| `FileSystemConnector(file)` from `@goodstate/file-system-connector`     | Persisting to one file on disk in Node, which your app opens with `open()` from `node:fs/promises`. It overwrites the whole file on every save, so run one engine per file. Await its `flush()` and call `dispose()` before you start another one. |
+| `BroadcastConnector(name)` from `@goodstate/broadcast-connector`        | Sharing between tabs, windows and workers on one origin. It holds no state, so connecting loads nothing and it never persists.                                                                                                                     |
+| `SseConnector(url)` from `@goodstate/sse-connector`                     | Syncing with a server that serves the two sync routes (see `goodstate-server`).                                                                                                                                                                    |
+| `RedisConnector` and `DurableObjectConnector`                           | Server side only: keeping a server's store in Redis or a Durable Object. Read `goodstate-server`, not this skill.                                                                                                                                  |
 
 - Persist and share tabs with `IndexDbConnector` plus `BroadcastConnector`, two engines. `LocalStorageConnector` alone does both for small state.
 - `SseConnector` uses the global `EventSource`. In Node, run with `node --experimental-eventsource`.
@@ -92,7 +93,7 @@ export function connectRemote<StoreSchema extends Schema>(store: Store<StoreSche
 }
 ```
 
-- Call `retry()` from the state listener, as above, or from a wake signal such as `online` or the tab becoming visible. Wait before you retry: an immediate retry against a server that keeps refusing loops.
+- Call `retry()` from the state listener, as above, or from a wake signal such as `online` or the tab becoming visible. Wait before you retry: an immediate retry against a server that keeps refusing loops. Calling `flush()` or changing the store right in an `onError` listener loops too, because both send the failed roots again at once.
 - Don't call `reconnect()` straight from `onError`. A peer that rejects every push makes each new connection's full push fail again. [`reconnect-with-backoff.ts`](https://github.com/pchalupa/goodstate/blob/main/examples/react/src/modules/sync/reconnect-with-backoff.ts) in the example app shows a jittered, doubling delay.
 - `dispose()` stops an engine for good, and a disposed engine can't connect again. Build a new one. Skip it for engines that live as long as the page. Use it for engines tied to a component or a request.
 
@@ -132,7 +133,7 @@ export async function run(userId: string): Promise<void> {
 ```
 
 - The `finally` disposes the engine on every exit, including when `ready()` times out: the timeout only stops the wait, and the engine keeps its connection until disposed.
-- `flush()` resolves once every pending root has reached the connector, so a server that acknowledges a write awaits it after merging. It rejects when a batch fails and nothing newer is queued, and right away with `SyncEngineNotConnectedError` (from `@goodstate/sync-engine/errors/sync-engine-not-connected-error`) when the engine isn't connected. It also rejects when the connection closes before delivery. `SyncEngineNotConnectedError` extends `SyncEngineError`. `ready()` rejects with a plain `Error` when the engine disconnects and with an `AbortError` when it is disposed, and with the signal's reason when `signal` aborts.
+- `flush()` resolves once every change made before it has reached the connector, so a server that acknowledges a write awaits it after merging. It doesn't wait for later changes, so a process that shuts down stops making changes before its last `flush()`. It rejects with the connector's error when the batch with these changes fails, and with `SyncEngineNotConnectedError` (from `@goodstate/sync-engine/errors/sync-engine-not-connected-error`) when the engine isn't connected or the connection closes before delivery. `SyncEngineNotConnectedError` extends `SyncEngineError`. `ready()` rejects with a plain `Error` when the engine disconnects and with an `AbortError` when it is disposed, and with the signal's reason when `signal` aborts.
 - A server keeps one long-lived engine and awaits `ready()` per request. The Redis and Durable Object flow is in `goodstate-server`.
 
 ## Wrong patterns

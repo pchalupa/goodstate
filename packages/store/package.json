@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/store",
-	"version": "14.0.0",
+	"version": "15.0.0",
 	"description": "Schema-typed state container that merges concurrent changes without conflicts",
 	"keywords": [
 		"crdt",
@@ -46,11 +46,11 @@
 		"test:watch": "vitest watch"
 	},
 	"dependencies": {
-		"@goodstate/cache": "workspace:^",
 		"@goodstate/entities": "workspace:^",
 		"@goodstate/guards": "workspace:^",
 		"@goodstate/id": "workspace:^",
 		"@goodstate/observable": "workspace:^",
+		"@goodstate/queue": "workspace:^",
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/time": "workspace:^"
 	},

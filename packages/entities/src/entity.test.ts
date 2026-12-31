@@ -46,8 +46,7 @@ describe("Entity", () => {
 		entity.delegate = delegate;
 		entity.current = "updated";
 
-		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(entity, undefined);
-		expect(entity.revision).toBe(1);
+		expect(delegate.entityDidChange).toHaveBeenCalledExactlyOnceWith(entity);
 	});
 
 	it("writes the value through set", () => {

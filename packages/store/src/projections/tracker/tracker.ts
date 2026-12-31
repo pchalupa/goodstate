@@ -38,8 +38,8 @@ export abstract class Tracker<
 	public written = false;
 	public dirty = false;
 
-	#parent: Tracker | undefined;
-	#changed: Tracker[] = [];
+	readonly #parent: Tracker | undefined;
+	readonly #changed: Tracker[] = [];
 
 	constructor(entity: Source, target: Target, parent: Tracker | undefined, trackers: Trackers) {
 		this.entity = entity;

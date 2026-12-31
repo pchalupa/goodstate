@@ -22,32 +22,36 @@ export type InferValueType<Value> =
 		: Value;
 
 /**
- * Receiver of an entity's changes, including the ones that bubble up from its children.
+ * Receiver of an entity's own changes, not the ones inside its children.
  *
  * @example
  * import type { Entity, EntityDelegate } from "@goodstate/entities/entity";
  *
  * const changed = new Set<Entity>();
  * const collector: EntityDelegate = {
- * 	entityDidChange: (_root, child) => {
- * 		if (child) changed.add(child);
+ * 	entityDidChange: (entity) => {
+ * 		changed.add(entity);
  * 	},
  * };
  *
- * root.delegate = collector;
+ * title.delegate = collector;
+ * done.delegate = collector;
  */
 export interface EntityDelegate {
 	/**
-	 * Reports that `entity` changed through a write, a merge or a change in its subtree.
+	 * Reports that `entity` itself changed through a write or a merge.
 	 *
-	 * @param child Direct child the change bubbled up from, or `undefined` when `entity` itself changed.
+	 * Its children report their own changes to their own delegates.
 	 */
-	entityDidChange(entity: Entity, child?: Entity): void;
+	entityDidChange(entity: Entity): void;
 }
 
 /**
  * Base class of the replicated data types (CRDTs), whose copies on different replicas converge through
  * {@link Entity.merge}.
+ *
+ * Pass a subclass's kind name as `Kind`, as in `extends Entity<number, "Counter">`, to type `kind` and the encoded
+ * `metadata.kind` as that name instead of `string`.
  *
  * @example
  * import { Codec } from "@goodstate/entities/codec";
@@ -55,27 +59,28 @@ export interface EntityDelegate {
  * import { GMap } from "@goodstate/entities/kinds/g-map";
  * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
  *
- * const local: Entity = new GMap({ title: new LWWRegister("Draft", "title") }, "ticket");
+ * const title = new LWWRegister("Draft", "title");
+ * const local: Entity = new GMap({ title }, "ticket");
  *
- * local.delegate = { entityDidChange: (_entity, child) => console.log("changed", child?.key) };
+ * title.delegate = { entityDidChange: (entity) => console.log("changed", entity.key) };
  * local.merge(new Codec().decode(JSON.parse(message))); // logs "changed title" when the remote title is newer
  */
-export abstract class Entity<Value = unknown> implements Delegatable<EntityDelegate>, Encodable {
+export abstract class Entity<Value = unknown, Kind extends string = string>
+	implements Delegatable<EntityDelegate>, Encodable
+{
 	/** Kind name the encoded form carries in `metadata.kind`, such as `GMap`. */
-	public readonly kind: string;
-	/** Receiver of this entity's changes, which a parent map or list sets to itself on its children. */
+	public readonly kind: Kind;
+	/** Receiver of this entity's own changes. */
 	public delegate?: EntityDelegate;
 
-	#key: string;
-	// TODO: This should not be concert on entities. Consider moving it to state.
-	#revision = 0;
+	readonly #key: string;
 
 	/**
 	 * Creates an entity of `kind`, the name its encoded form carries.
 	 *
 	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
 	 */
-	constructor(kind: string, key: string = ID.create()) {
+	constructor(kind: Kind, key: string = ID.create()) {
 		this.kind = kind;
 		this.#key = key;
 	}
@@ -100,7 +105,7 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	/**
 	 * Returns an entity with this key and `transform`'s results as children, dropping those it returns `undefined` for.
 	 *
-	 * The children it keeps report their changes to the result from then on. `transform` must keep each child's key.
+	 * `transform` must keep each child's key.
 	 *
 	 * @example
 	 * const registersOnly = entity.derive((child) => {
@@ -115,18 +120,11 @@ export abstract class Entity<Value = unknown> implements Delegatable<EntityDeleg
 	 * @example
 	 * localStorage.setItem(entity.key, JSON.stringify(entity.encode()));
 	 */
-	public abstract encode(): Encoded;
+	public abstract encode(): Encoded<unknown, { kind: Kind }>;
 
-	// TBD: this leans more towards Store/State concern.
-	/** Number of changes reported so far, children's included, which caches compare to spot a stale value. */
-	public get revision(): number {
-		return this.#revision;
-	}
-
-	/** Bumps the revision and reports the change to the delegate. */
-	protected didChange(child?: Entity): void {
-		this.#revision++;
-		this.delegate?.entityDidChange(this, child);
+	/** Reports the change to the delegate. */
+	protected didChange(): void {
+		this.delegate?.entityDidChange(this);
 	}
 
 	/**

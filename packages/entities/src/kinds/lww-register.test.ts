@@ -1,6 +1,6 @@
 import { Time } from "@goodstate/time";
 import { TimestampMalformedError } from "@goodstate/time/errors/timestamp-malformed-error";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { GMap } from "./g-map";
@@ -44,6 +44,13 @@ describe("LWWRegister", () => {
 		});
 	});
 
+	it("types its kind as a literal", () => {
+		const register = new LWWRegister("value");
+
+		expectTypeOf(register.kind).toEqualTypeOf<"LWWRegister">();
+		expectTypeOf(register.encode().metadata.kind).toEqualTypeOf<"LWWRegister">();
+	});
+
 	describe("initial defaults", () => {
 		it("loses to any timestamped value", () => {
 			const register = new LWWRegister("default", "language", Time.epoch());
@@ -56,7 +63,7 @@ describe("LWWRegister", () => {
 
 			expect(register.current).toBe("saved");
 			expect(register.timestamp).toBe(remote.timestamp);
-			expect(listener).toHaveBeenCalledExactlyOnceWith(register, undefined);
+			expect(listener).toHaveBeenCalledExactlyOnceWith(register);
 		});
 
 		it("keeps a timestamped value when merging a default, and writes it to the default", () => {
@@ -73,7 +80,7 @@ describe("LWWRegister", () => {
 			expect(register.current).toBe("written");
 			expect(remote.current).toBe("written");
 			expect(listener).not.toHaveBeenCalled();
-			expect(remoteListener).toHaveBeenCalledExactlyOnceWith(remote, undefined);
+			expect(remoteListener).toHaveBeenCalledExactlyOnceWith(remote);
 		});
 
 		it("timestamps and notifies an assignment equal to the untouched default", () => {

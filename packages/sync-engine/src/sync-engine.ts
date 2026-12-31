@@ -29,10 +29,10 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 */
 	public readonly connector: Wire;
 
-	#outbox: Outbox = new Outbox();
-	#session: Session = new Session();
-	#errorObservable: Observable<[unknown]> = new Observable();
-	#replica: Replica;
+	readonly #outbox: Outbox = new Outbox();
+	readonly #session: Session = new Session();
+	readonly #errorObservable: Observable<[unknown]> = new Observable();
+	readonly #replica: Replica;
 
 	/**
 	 * Creates an idle engine, which loads and saves nothing until `connect()`.
@@ -43,10 +43,14 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.#replica = replica;
 		this.connector = connector;
 
+		const replicaRoots = Object.keys(replica.schema.properties);
 		let unsubscribeFromReplicaChanges: Unsubscribe;
 
 		this.#outbox.delegate = {
-			outboxWillSend: (entries) => this.connector.send(entries),
+			outboxWillSend: async (roots) => {
+				if (this.connected) await this.connector.send(this.#replica.encode(roots).data);
+				else throw new SyncEngineNotConnectedError();
+			},
 			outboxDidFail: (error) => {
 				if (this.connected) this.#errorObservable.notify(error);
 			},
@@ -55,8 +59,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.#session.delegate = {
 			sessionWillOpen: async (signal) => {
 				try {
-					// TODO: There could be method on schema to return its keys
-					await this.connector.open(signal, Object.keys(this.#replica.schema.properties));
+					await this.connector.open(signal, replicaRoots);
 				} catch (error) {
 					if (!signal.aborted) {
 						this.#errorObservable.notify(error);
@@ -65,13 +68,12 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			sessionDidConnect: () => {
-				this.#outbox.push(this.#replica.encode().data);
+				this.#outbox.push(replicaRoots);
 
-				unsubscribeFromReplicaChanges = this.#replica.onChange((changes) => this.#outbox.push(changes));
+				unsubscribeFromReplicaChanges = this.#replica.onChange((roots) => this.#outbox.push(roots));
 			},
 			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
-				this.#outbox.clear();
 				this.connector.close();
 			},
 		};
@@ -87,7 +89,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			connectorDidReconnect: () => {
-				if (this.connected) this.#outbox.push(this.#replica.encode().data);
+				if (this.connected) this.#outbox.push(replicaRoots);
 			},
 			connectorDidFail: (error) => this.#errorObservable.notify(error),
 			connectorDidClose: () => this.#session.drop(),
@@ -226,12 +228,14 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Resolves once every pending root has been delivered, resending roots from a failed batch.
+	 * Resolves once every change made before the call has been delivered, resending roots from a failed batch.
 	 *
-	 * @throws {SyncEngineNotConnectedError} When the engine isn't connected, or loses its connection before the pending
-	 * roots are delivered and isn't connected again once the batch in flight goes through.
-	 * @throws When a batch fails and nothing newer is queued, with the connector's error, which `onError` also gets
-	 * while the engine is connected.
+	 * It doesn't wait for later changes, so stop making them before the last `flush()` when you shut down.
+	 *
+	 * @throws {SyncEngineNotConnectedError} When the engine isn't connected, or loses its connection before the changes
+	 * are delivered and isn't connected again by then.
+	 * @throws When the batch with these changes fails, with the connector's error, which `onError` also gets while the
+	 * engine is connected.
 	 *
 	 * @example
 	 * store.merge(entries);
@@ -261,6 +265,9 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	 * Calls `listener` with errors from opening, sending and merging, and with failures the connector reports.
 	 *
 	 * Errors are dropped while no listener is subscribed, so subscribe before `connect()`.
+	 *
+	 * Don't call `flush()` or change the replica right in `listener`. Both send a failed batch again at once, which can
+	 * repeat for as long as sending fails.
 	 */
 	public onError(listener: (error: unknown) => void): Unsubscribe {
 		return this.#errorObservable.subscribe(listener);

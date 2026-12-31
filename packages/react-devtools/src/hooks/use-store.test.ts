@@ -1,7 +1,7 @@
 import { Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { useStore } from "./use-store";
 
@@ -21,5 +21,12 @@ describe("useStore", () => {
 		unmount();
 
 		expect(unsubscribe).toHaveBeenCalledOnce();
+	});
+
+	it("types the state by the store's schema", () => {
+		const store = new Store(schema);
+		const { result } = renderHook(() => useStore(store));
+
+		expectTypeOf(result.current).toEqualTypeOf<{ readonly language: string }>();
 	});
 });

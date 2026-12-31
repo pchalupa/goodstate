@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { EventStream, type EventStreamDelegate } from "./event-stream";
 
@@ -57,5 +57,11 @@ describe("EventStream", () => {
 		sources[0]?.shutDown();
 
 		expect(delegate.eventStreamDidClose).toHaveBeenCalledExactlyOnceWith();
+	});
+
+	it("types the received event by the listed names", () => {
+		const stream = new EventStream(url, ["snapshot", "entries"]);
+
+		expectTypeOf(stream.delegate?.eventStreamDidReceive).parameter(0).toEqualTypeOf<"snapshot" | "entries">();
 	});
 });

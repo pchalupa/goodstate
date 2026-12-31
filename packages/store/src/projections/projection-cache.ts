@@ -1,21 +1,28 @@
-import { VersionedCache } from "@goodstate/cache/versioned-cache";
 import type { Entity } from "@goodstate/entities/entity";
 
-/** Frozen `Store.query` projections cached per entity `revision`, so unchanged subtrees keep their reference. */
+/** Frozen `Store.query` projections, kept per container so unchanged subtrees keep their reference. */
 export class ProjectionCache {
-	#entities = new WeakMap<object, Entity>();
-	#projections = new VersionedCache<Entity, object>();
+	readonly #entities = new WeakMap<object, Entity>();
+	readonly #projections = new WeakMap<Entity, object>();
 
-	/** Returns the cached projection of `entity`, or freezes and caches the one `build` returns. */
+	/** Returns the projection kept for `entity`, or freezes and keeps the one `build` returns. */
 	public ensure(entity: Entity, build: () => object): object {
-		return this.#projections.ensure(entity, entity.revision, () => {
-			const value = build();
+		let value = this.#projections.get(entity);
+
+		if (value === undefined) {
+			value = build();
 
 			Object.freeze(value);
 			this.#entities.set(value, entity);
+			this.#projections.set(entity, value);
+		}
 
-			return value;
-		});
+		return value;
+	}
+
+	/** Drops the projection kept for `entity`, and tells whether there was one. */
+	public invalidate(entity: Entity): boolean {
+		return this.#projections.delete(entity);
 	}
 
 	/** Returns the entity a projection was built from. */

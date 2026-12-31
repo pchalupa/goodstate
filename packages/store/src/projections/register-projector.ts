@@ -7,7 +7,7 @@ import type { Projector } from "./projector";
 
 /** Projector of a scalar shape, which reads the value of an `LWWRegister` entity. */
 export class RegisterProjector implements Projector {
-	#cache: ProjectionCache;
+	readonly #cache: ProjectionCache;
 
 	constructor(cache: ProjectionCache) {
 		this.#cache = cache;
@@ -19,6 +19,10 @@ export class RegisterProjector implements Projector {
 
 	public identify(value: object): Entity | undefined {
 		return this.#cache.identify(value);
+	}
+
+	public invalidate(entity: Entity): boolean {
+		return this.#cache.invalidate(entity);
 	}
 
 	public track(entity: Entity): unknown {

@@ -16,9 +16,9 @@ Goodstate is a local-first state management library for TypeScript: you describe
 1. **Schema**: the app declares state with builders from `@goodstate/schema` (`object`, `array`, `string`, `number`, `boolean`, `enumeration`).
 2. **Strategy tree**: `new Store(schema)` calls `createReconciliationStrategy`, which maps each schema node to a strategy (object → `MapStrategy`, array → `ListStrategy`, scalar/enum → `RegisterStrategy`).
 3. **Entity tree**: strategies create CRDT entities (`LWWMap`, `RGA`, `LWWRegister`) under a root `LWWMap` keyed `"state"`, stamped with `Time.epoch()` so any real write wins.
-4. **Read**: `store.query(selector)` reads through `View`, which materializes frozen plain objects and caches them per entity `revision`.
+4. **Read**: `store.query(selector)` reads through `View`, which materializes frozen plain objects and keeps each one until its entity changes.
 5. **Write**: `store.mutate(recipe)` hands the recipe a `Draft` (proxy trackers), then the strategy tree reconciles the edited draft back onto the entities, so only touched fields change.
-6. **Commit and notify**: `Store.commit` collects changed root fields through the entity delegate and notifies `onChange` listeners with lazily encoded entries.
+6. **Commit and notify**: `Store.commit` collects changed root fields through the entity delegate and notifies `onChange` listeners with their names.
 7. **Sync out**: each `SyncEngine` subscribed to `onChange` calls its transport's `push(name, entry)`.
 8. **Sync in**: engines `pull` on connect or `receive` pushed records, then call `store.merge(name, encoded)`, which decodes, `conform`s to the schema and CRDT-merges into the local entity.
 9. **UI**: `@goodstate/react`'s `createStore` wraps the store in `useQuery` (via `useSyncExternalStoreWithSelector`) and `useMutation`.
@@ -29,7 +29,7 @@ Goodstate is a local-first state management library for TypeScript: you describe
 - `packages/store/src/store.ts` — the `Store` class: `query`, `mutate`, `merge`, `encode`, `onChange` | everything else either feeds this class or listens to it.
 - `packages/store/src/reconciliation/create-strategy.ts` — maps schema nodes to reconciliation strategies | shows exactly which CRDT backs each kind of schema field.
 - `packages/store/src/reconciliation/map-strategy.ts` (and `list-strategy.ts`, `register-strategy.ts`) — `create` / `reconcile` / `conform` per CRDT kind | this is where a draft edit becomes a CRDT operation; `list-strategy.ts` is one of the most-edited files.
-- `packages/entities/src/entity.ts` — abstract `Entity` base (key, `current`, `merge`, `encode`, `revision`, delegate) | the contract every CRDT implements; `lww-register.ts` is the simplest concrete example.
+- `packages/entities/src/entity.ts` — abstract `Entity` base (key, `current`, `merge`, `encode`, delegate) | the contract every CRDT implements; `lww-register.ts` is the simplest concrete example.
 - `packages/time/src/time.ts` — hybrid logical clock (`Time.now()`, `Time.epoch()`, replica id) | last-writer-wins correctness depends on it.
 - `packages/sync-engine/src/sync-engine.ts` — abstract base for every sync engine (connect, pull, push, receive, errors) | read before touching `indexdb-sync`, `broadcast-sync` or `sse-sync`.
 - `packages/sse-sync/src/sse-sync.ts` — a complete concrete engine in ~50 lines | shows the four methods a transport has to supply.

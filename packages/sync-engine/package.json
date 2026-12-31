@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/sync-engine",
-	"version": "14.0.0",
+	"version": "15.0.0",
 	"description": "Keeps a store in sync with storage, another tab or a server through a connector",
 	"keywords": [
 		"crdt",
@@ -51,7 +51,8 @@
 		"test:watch": "vitest watch"
 	},
 	"dependencies": {
-		"@goodstate/observable": "workspace:^"
+		"@goodstate/observable": "workspace:^",
+		"@goodstate/queue": "workspace:^"
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",

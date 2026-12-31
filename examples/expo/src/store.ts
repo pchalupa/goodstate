@@ -1,10 +1,10 @@
-import { createStore } from "@goodstate/react";
 import { SseConnector } from "@goodstate/sse-connector";
+import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { schema } from "example-schema";
 
-/** Store and hooks of the example schema, synced with example-server over server-sent events. */
-const { store, useQuery, useMutation } = createStore(schema);
+/** Store of the example schema, synced with example-server over server-sent events. */
+export const store = new Store(schema);
 
 const sync = new SyncEngine(
 	store,
@@ -17,5 +17,3 @@ sync.onStateChange((state) => {
 });
 
 sync.connect();
-
-export { useMutation, useQuery };

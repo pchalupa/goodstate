@@ -1,3 +1,4 @@
+import { useQuery } from "@goodstate/react";
 import { ListIcon, PlusIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { Box, Button, Grid, Text } from "@radix-ui/themes";
 import { useRef } from "react";
@@ -10,12 +11,12 @@ import { PageHeader } from "@/components/page-header";
 import { BoardCard } from "@/features/boards/components/board-card";
 import { BoardDialog, type BoardDialogHandle } from "@/features/boards/components/board-dialog";
 import { Drawer, type DrawerHandle } from "@/features/navigation/components/drawer";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 /** Renders the boards list: a card per board in a three-column grid, one column below `md`, and New board. */
 export const BoardsPage = () => {
 	const { t } = useTranslation();
-	const boards = useQuery((data) => data.boards.map(({ id, name, description }) => ({ id, name, description })));
+	const boards = useQuery(store, (data) => data.boards.map(({ id, name, description }) => ({ id, name, description })));
 	const drawer = useRef<DrawerHandle>(null);
 	const boardDialog = useRef<BoardDialogHandle>(null);
 	const subtitle = t("boardCount", { count: boards.length });

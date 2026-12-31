@@ -157,6 +157,47 @@ describe("IndexDbConnector", () => {
 		expect(await read(name, "language")).toStrictEqual(entry);
 	});
 
+	it("keeps the database open when it's opened again while it reopens", async () => {
+		const name = crypto.randomUUID();
+		const { connector, delegate, controller } = await open(name);
+		const newer = new IndexDb(name);
+
+		await newer.init([...roots, "posts"]);
+		newer.close();
+
+		expect(delegate.connectorDidReconnect).not.toHaveBeenCalled();
+
+		controller.abort();
+		connector.close();
+		await connector.open(new AbortController().signal, roots);
+
+		await expect(connector.send({ language: entry })).resolves.toBeUndefined();
+	});
+
+	it("doesn't recreate a deleted database when the signal aborts while it waits for a reopen", async () => {
+		const name = crypto.randomUUID();
+		const { connector, delegate, controller } = await open(name);
+		const newer = new IndexDb(name);
+		const next = new AbortController();
+
+		await newer.init([...roots, "posts"]);
+		newer.close();
+
+		expect(delegate.connectorDidReconnect).not.toHaveBeenCalled();
+
+		controller.abort();
+		connector.close();
+
+		const opening = connector.open(next.signal, roots);
+
+		next.abort();
+		connector.close();
+		await deleteDatabase(name);
+		await opening;
+
+		expect((await indexedDB.databases()).map((database) => database.name)).not.toContain(name);
+	});
+
 	it("reports a failed reopen and gives up", async () => {
 		const name = crypto.randomUUID();
 		const { delegate } = await open(name);

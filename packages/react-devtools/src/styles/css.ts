@@ -3,7 +3,7 @@ const rules: string[] = [];
 let styleSheet: CSSStyleSheet | undefined;
 
 /** Adds rules to the shared devtools style sheet. */
-export const css = (strings: TemplateStringsArray, ...values: unknown[]): void => {
+export const css = (strings: TemplateStringsArray, ...values: Array<string | number>): void => {
 	rules.push(String.raw(strings, ...values));
 
 	styleSheet?.replaceSync(rules.join(""));

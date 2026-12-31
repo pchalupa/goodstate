@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/cache",
-	"version": "14.0.0",
+	"version": "15.0.0",
 	"description": "Caches for values derived from other state",
 	"keywords": [
 		"cache",
@@ -26,14 +26,12 @@
 	"exports": {
 		"./invalidatable-cache": "./src/invalidatable-cache.ts",
 		"./lazy": "./src/lazy.ts",
-		"./versioned-cache": "./src/versioned-cache.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			"./invalidatable-cache": "./dist/invalidatable-cache.js",
 			"./lazy": "./dist/lazy.js",
-			"./versioned-cache": "./dist/versioned-cache.js",
 			"./package.json": "./package.json"
 		}
 	},

@@ -5,6 +5,8 @@ date: 2026-11-02
 
 # ADR-13: Attach persistence and sync from outside the store
 
+Amended by [ADR-45](ADR-45-pass-the-store-to-the-react-hook.md): `@goodstate/react` no longer creates the store, so a React app installs `@goodstate/store` itself.
+
 Amended by [ADR-18](ADR-18-expose-store-and-sync-engines-through-listener-methods.md): `store.changes` and `store.updates` are replaced by `store.onChange`, `merge` takes encoded data, and engines have no public delegate.
 
 Amended by ADR-14: IndexedDB persistence ships as one package, [`@goodstate/indexdb-sync`](https://github.com/pchalupa/goodstate/blob/56346fc9a419e45015e43c6bfb5c7b6c312448d5/packages/indexdb-sync/src/index-db-sync.ts), and `@goodstate/repository`, `@goodstate/indexdb-repository` and `@goodstate/repository-sync` are removed.

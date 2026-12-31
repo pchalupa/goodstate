@@ -2,7 +2,7 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 
 import type { Decoder, Encoded } from "../codable";
-import { Entity, type EntityDelegate } from "../entity";
+import { Entity } from "../entity";
 import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
@@ -26,11 +26,11 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * GMap.assert(remote);
  * settings.merge(remote);
  */
-export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> implements EntityDelegate {
+export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, "GMap"> {
 	#fields: Fields;
 
 	/**
-	 * Creates a map of `fields`, copying the object and becoming each field's delegate.
+	 * Creates a map of `fields`, copying the object.
 	 *
 	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
 	 */
@@ -41,15 +41,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 		Object.freeze(copy);
 		this.#fields = copy;
-
-		for (const name in copy) {
-			copy[name].delegate = this;
-		}
-	}
-
-	/** Reports a field's change to this map's delegate, with the field as `child`. */
-	public entityDidChange(child: Entity): void {
-		this.didChange(child);
 	}
 
 	/** Name `Object.prototype.toString` reports, as in `[object GMap]`. */
@@ -62,16 +53,8 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 		return this.#fields;
 	}
 
-	/** Puts `fields` in place of the same-named fields, keeping the others and detaching the replaced ones. */
+	/** Puts `fields` in place of the same-named fields, keeping the others. */
 	public set current(fields: Fields) {
-		for (const key in fields) {
-			const previous = this.get(key);
-
-			if (previous) previous.delegate = undefined;
-
-			fields[key].delegate = this;
-		}
-
 		const next = { ...this.#fields, ...fields };
 
 		Object.freeze(next);
@@ -87,7 +70,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	/**
 	 * Merges same-named fields of the same kind and adopts the fields only `remote` has.
 	 *
-	 * The adopted fields move into this map and report their changes to it from then on.
+	 * The adopted fields move into this map.
 	 */
 	public merge(remote: GMap<Fields>): this {
 		let next: Fields | undefined;
@@ -98,8 +81,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 			if (!localField) {
 				if (!next) next = { ...this.#fields };
-
-				remoteField.delegate = this;
 
 				Object.defineProperty(next, name, {
 					value: remoteField,
@@ -123,8 +104,6 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 
 	/**
 	 * Returns a copy with each field replaced by `transform`'s result, leaving out fields it returns `undefined` for.
-	 *
-	 * The fields it keeps report their changes to the copy from then on.
 	 *
 	 * @example
 	 * const shared = settings.derive((field, name) => {
@@ -151,7 +130,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields> 
 	 * @example
 	 * localStorage.setItem("settings", JSON.stringify(settings.encode()));
 	 */
-	public encode(): Encoded<Record<string, Encoded>, { kind: string }> {
+	public encode(): Encoded<Record<string, Encoded>, { kind: "GMap" }> {
 		const data: Record<string, Encoded> = {};
 
 		for (const key in this.#fields) {
