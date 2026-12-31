@@ -51,7 +51,8 @@
 		"test:watch": "vitest watch"
 	},
 	"dependencies": {
-		"@goodstate/observable": "workspace:^"
+		"@goodstate/observable": "workspace:^",
+		"@goodstate/queue": "workspace:^"
 	},
 	"devDependencies": {
 		"@goodstate/build-config": "workspace:^",
