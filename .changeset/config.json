@@ -15,6 +15,7 @@
 			"@goodstate/indexdb-connector",
 			"@goodstate/local-storage-connector",
 			"@goodstate/observable",
+			"@goodstate/queue",
 			"@goodstate/react",
 			"@goodstate/react-devtools",
 			"@goodstate/redis-connector",
