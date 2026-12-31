@@ -54,10 +54,10 @@ export function createSyncRoutes<StoreSchema extends Schema>(
 					}
 				};
 				const send = ({ event, data }: { event: string; data: string }) => write(`event: ${event}\ndata: ${data}\n\n`);
-				const unsubscribe = store.onChange((changes) => {
+				const unsubscribe = store.onChange((roots) => {
 					if (client !== null && client === pushingClient) return;
 
-					send(codec.encode({ kind: "entries", entries: changes }));
+					send(codec.encode({ kind: "entries", entries: store.encode(roots).data }));
 				});
 				const heartbeat = setInterval(() => write(": ping\n\n"), 5_000);
 
@@ -194,7 +194,7 @@ npm install @goodstate/server
 **Echoing a push to the client that sent it, or skipping past `merge`.**
 
 ```ts
-const unsubscribe = store.onChange((changes) => send({ kind: "entries", entries: changes }));
+const unsubscribe = store.onChange((roots) => send({ kind: "entries", entries: store.encode(roots).data }));
 pushingClient = client;
 store.merge(entries);
 await options.flush?.();

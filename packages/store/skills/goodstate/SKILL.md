@@ -98,7 +98,7 @@ export function watchOpenCount(render: (count: number) => void): () => void {
 - The draft is detached once the recipe returns. Writes to a draft kept outside the recipe change nothing.
 - `query(selector)` runs the selector once on the current state and returns the result. It doesn't subscribe.
 - The selector receives a frozen, readonly snapshot. Unchanged parts keep their references between reads, so `===` tells you whether they changed.
-- `onChange(listener)` calls the listener once after each `mutate` or `merge` that changed something, with the changed roots as encoded entries. It returns the function that stops listening. Call it when the reader goes away.
+- `onChange(listener)` calls the listener once after each `mutate` or `merge` that changed something, with the names of the changed roots. It returns the function that stops listening. Call it when the reader goes away.
 - In React, read and write through the hooks from the `goodstate-react` skill instead.
 
 ## Step 3: Exchange state between replicas
@@ -120,7 +120,7 @@ export function exchange(first: Store<typeof schema>, second: Store<typeof schem
 }
 ```
 
-- `encode().data` holds one plain JSON entry per root, so it can travel over any transport. `merge(entries)` takes any subset of them keyed by root name and applies the batch as one change. It ignores names the schema doesn't declare, and when one entry can't be decoded it throws and merges nothing.
+- `encode().data` holds one plain JSON entry per root, so it can travel over any transport. `encode(roots)` returns only the named roots, such as the ones `onChange` reports. `merge(entries)` takes any subset of them keyed by root name and applies the batch as one change. It ignores names the schema doesn't declare, and when one entry can't be decoded it throws and merges nothing.
 - Merging the same entries twice, or in any order, gives the same state.
 
 ## Next skill
