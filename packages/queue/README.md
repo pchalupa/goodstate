@@ -1,6 +1,6 @@
 # @goodstate/queue
 
-Queues for async work that must not overlap.
+Queues for async tasks, batches of values and unique items.
 
 ## Installation
 
@@ -66,3 +66,26 @@ This sends one request, with the light theme and the language. Values you add wh
 `add` returns a promise that resolves once the batch with your values is done. When your function fails, that promise rejects with its error and the queue keeps the values. They go out again with the next `add` or `flush`, unless newer ones replaced them. `fetch` doesn't reject when the server answers with an error, so the function above throws then.
 
 Await `flush()` before your app stops. It resolves once everything you added before it is done, and it processes the values of a failed batch again. Don't await `add` or `flush` inside your function, because they wait for it to finish.
+
+### Collect items until you need them
+
+Use `UniqueQueue` when one operation can change the same thing several times and you want to handle it once, after the operation ends. `add` collects an item, and `flush` empties the queue and returns what it collected:
+
+```ts
+import { UniqueQueue } from "@goodstate/queue/unique-queue";
+
+const changedFields = new UniqueQueue<string>();
+
+changedFields.add("title");
+changedFields.add("done");
+changedFields.add("title");
+
+changedFields.flush(); // ["title", "done"]
+changedFields.flush(); // []
+```
+
+Every item comes back once, in the order you first added it. The queue compares items the way a `Set` does, so two objects with the same content are two items.
+
+The queue isn't asynchronous, so it works in synchronous code too. It never flushes on its own, so items wait until you call `flush`. If the operation can throw, call it in a `finally` block.
+
+Unlike `BatchQueue`, it has no function to hand the items to. Use what `flush` returns, because the queue doesn't keep those items.

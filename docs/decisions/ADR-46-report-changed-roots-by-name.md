@@ -41,7 +41,7 @@ ADR-18 considered this design and rejected it for two reasons: every engine woul
 
 ## Consequences
 
-The store encodes nothing when it reports a change. The names go from the queue of [ADR-43](ADR-43-make-the-store-the-delegate-of-every-entity.md) straight to the listeners. The outbox is a set of names, so after a failed batch it has no older and newer entries to choose between.
+The store encodes nothing when it reports a change. The names go from the queue of [ADR-43](ADR-43-make-the-store-the-delegate-of-every-entity.md) straight to the listeners. The outbox queues names and no entries, so after a failed batch it has no older and newer entry to choose between. It's built on [`BatchQueue`](../../packages/queue/src/batch-queue.ts), which keeps a value for every key. A name has no value of its own, so the outbox stores `true`.
 
 Edits made during a slow request got cheaper. Ten of them now encode their root once per engine, when its next batch goes out.
 

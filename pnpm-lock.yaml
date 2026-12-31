@@ -1319,6 +1319,9 @@ importers:
       '@goodstate/observable':
         specifier: workspace:^
         version: link:../observable
+      '@goodstate/queue':
+        specifier: workspace:^
+        version: link:../queue
       '@goodstate/schema':
         specifier: workspace:^
         version: link:../schema

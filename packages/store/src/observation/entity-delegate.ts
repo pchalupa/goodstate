@@ -17,7 +17,7 @@ export class EntityDelegate implements EntityDelegateInterface {
 	/** Top-level entity the container is or sits under, which the root has none of */
 	public readonly field: Entity | undefined;
 
-	#context: ObservationContext;
+	readonly #context: ObservationContext;
 
 	private constructor(entity: Entity, context: ObservationContext, parent?: EntityDelegate) {
 		this.entity = entity;

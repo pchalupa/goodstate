@@ -1,12 +1,13 @@
 {
 	"name": "@goodstate/queue",
 	"version": "0.0.0",
-	"description": "Queues for async work that must not overlap",
+	"description": "Queues for async tasks, batches of values and unique items",
 	"keywords": [
 		"async",
 		"batch",
 		"fifo",
-		"queue"
+		"queue",
+		"unique"
 	],
 	"homepage": "https://github.com/pchalupa/goodstate/tree/main/packages/queue#readme",
 	"bugs": {
@@ -27,12 +28,14 @@
 	"exports": {
 		"./batch-queue": "./src/batch-queue.ts",
 		"./fifo-queue": "./src/fifo-queue.ts",
+		"./unique-queue": "./src/unique-queue.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			"./batch-queue": "./dist/batch-queue.js",
 			"./fifo-queue": "./dist/fifo-queue.js",
+			"./unique-queue": "./dist/unique-queue.js",
 			"./package.json": "./package.json"
 		}
 	},

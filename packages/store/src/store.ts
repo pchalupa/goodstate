@@ -2,8 +2,8 @@ import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
-import { NotificationQueue } from "@goodstate/observable/notification-queue";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
+import { UniqueQueue } from "@goodstate/queue/unique-queue";
 import type { Infer, Schema } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 
@@ -44,7 +44,7 @@ export class Store<StateSchema extends Schema = Schema> {
 
 	readonly #codec = new Codec();
 	readonly #changeObservable = new Observable<[roots: readonly string[]]>();
-	readonly #changeQueue = new NotificationQueue<string>((roots) => this.#changeObservable.notify(roots));
+	readonly #changedRoots = new UniqueQueue<string>();
 	readonly #reconciler: MapReconciler;
 	readonly #projector: MapProjector;
 	/** Map entity whose fields are the roots. */
@@ -63,7 +63,7 @@ export class Store<StateSchema extends Schema = Schema> {
 
 				while (stale && this.#projector.invalidate(stale.entity)) stale = stale.parent;
 
-				this.#changeQueue.enqueue((delegate.field ?? entity).key);
+				this.#changedRoots.add((delegate.field ?? entity).key);
 			},
 		});
 	}
@@ -196,7 +196,9 @@ export class Store<StateSchema extends Schema = Schema> {
 		try {
 			work();
 		} finally {
-			this.#changeQueue.flush();
+			const roots = this.#changedRoots.flush();
+
+			if (roots.length > 0) this.#changeObservable.notify(roots);
 		}
 	}
 }

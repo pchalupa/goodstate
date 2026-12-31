@@ -26,14 +26,12 @@
 	"sideEffects": false,
 	"exports": {
 		".": "./src/delegatable.ts",
-		"./notification-queue": "./src/notification-queue.ts",
 		"./observable": "./src/observable.ts",
 		"./package.json": "./package.json"
 	},
 	"publishConfig": {
 		"exports": {
 			".": "./dist/index.js",
-			"./notification-queue": "./dist/notification-queue.js",
 			"./observable": "./dist/observable.js",
 			"./package.json": "./package.json"
 		}
