@@ -9,6 +9,8 @@ export interface Projector {
 	read(entity: Entity): unknown;
 	/** Returns the entity behind a value `read` returned anywhere in this tree. */
 	identify(value: object): Entity | undefined;
+	/** Drops the value `read` kept for `entity` anywhere in this tree, and tells whether there was one. */
+	invalidate(entity: Entity): boolean;
 	/** Returns the draft value of `entity` for `Store.mutate`. */
 	track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown;
 	/** Returns the value a parent tracker stores for `entity` until something reads it. */

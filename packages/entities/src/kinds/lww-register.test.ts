@@ -63,7 +63,7 @@ describe("LWWRegister", () => {
 
 			expect(register.current).toBe("saved");
 			expect(register.timestamp).toBe(remote.timestamp);
-			expect(listener).toHaveBeenCalledExactlyOnceWith(register, undefined);
+			expect(listener).toHaveBeenCalledExactlyOnceWith(register);
 		});
 
 		it("keeps a timestamped value when merging a default, and writes it to the default", () => {
@@ -80,7 +80,7 @@ describe("LWWRegister", () => {
 			expect(register.current).toBe("written");
 			expect(remote.current).toBe("written");
 			expect(listener).not.toHaveBeenCalled();
-			expect(remoteListener).toHaveBeenCalledExactlyOnceWith(remote, undefined);
+			expect(remoteListener).toHaveBeenCalledExactlyOnceWith(remote);
 		});
 
 		it("timestamps and notifies an assignment equal to the untouched default", () => {

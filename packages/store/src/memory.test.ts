@@ -37,8 +37,8 @@ describe("Memory", () => {
 		const store = populate();
 		let bytes = 0;
 
-		store.onChange((changes) => {
-			bytes = JSON.stringify(changes).length;
+		store.onChange((roots) => {
+			bytes = JSON.stringify(store.encode(roots).data).length;
 		});
 		store.mutate((draft) => {
 			draft.tickets[0].title = "Changed";

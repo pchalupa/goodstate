@@ -20,9 +20,9 @@ app.use(cors());
 app.get("/sync", (context) =>
 	streamSSE(context, async (stream) => {
 		const client = context.req.query(SseCodec.queryParams.client);
-		const unsubscribe = store.onChange((changes) => {
+		const unsubscribe = store.onChange((roots) => {
 			if (client === undefined || client !== pushingClient) {
-				void stream.writeSSE(codec.encode({ kind: "entries", entries: changes }));
+				void stream.writeSSE(codec.encode({ kind: "entries", entries: store.encode(roots).data }));
 			}
 		});
 		const closed = new Promise<void>((resolve) => stream.onAbort(resolve));

@@ -1,12 +1,10 @@
 import type { Delegatable } from "@goodstate/observable";
 import { BatchQueue } from "@goodstate/queue/batch-queue";
 
-import type { Entries } from "./connector";
-
 /** Receiver of an {@link Outbox}'s batches, which delivers them. */
 export interface OutboxDelegate {
-	/** Delivers one batch, and the outbox sends nothing else until the returned promise settles. */
-	outboxWillSend(entries: Entries): Promise<void>;
+	/** Delivers the current state of `roots`, and the outbox sends nothing else until the returned promise settles. */
+	outboxWillSend(roots: readonly string[]): Promise<void>;
 	/** Reports a failed batch, whose roots stay pending for the next push or flush. */
 	outboxDidFail(error: unknown): void;
 }
@@ -15,9 +13,9 @@ export interface OutboxDelegate {
 export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 
-	readonly #queue: BatchQueue<unknown> = new BatchQueue(async (entries) => {
+	readonly #queue: BatchQueue<true> = new BatchQueue(async (batch) => {
 		try {
-			await this.delegate?.outboxWillSend(entries);
+			await this.delegate?.outboxWillSend(Object.keys(batch));
 		} catch (error) {
 			this.delegate?.outboxDidFail(error);
 
@@ -25,9 +23,9 @@ export class Outbox implements Delegatable<OutboxDelegate> {
 		}
 	});
 
-	/** Queues entries for the next batch, replacing pending ones for the same roots. */
-	public push(entries: Entries): void {
-		this.#queue.add(entries).catch(() => undefined);
+	/** Queues the named roots for the next batch, each of them once. */
+	public push(roots: readonly string[]): void {
+		this.#queue.add(Object.fromEntries(roots.map((root) => [root, true]))).catch(() => undefined);
 	}
 
 	/** Sends pending roots as the next batch, and keeps them pending when that fails. */

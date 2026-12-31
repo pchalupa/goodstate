@@ -46,11 +46,11 @@
 		"test:watch": "vitest watch"
 	},
 	"dependencies": {
-		"@goodstate/cache": "workspace:^",
 		"@goodstate/entities": "workspace:^",
 		"@goodstate/guards": "workspace:^",
 		"@goodstate/id": "workspace:^",
 		"@goodstate/observable": "workspace:^",
+		"@goodstate/queue": "workspace:^",
 		"@goodstate/schema": "workspace:^",
 		"@goodstate/time": "workspace:^"
 	},

@@ -5,6 +5,8 @@ date: 2026-11-07
 
 # ADR-18: Expose the store and sync engines through listener methods
 
+Amended by [ADR-46](ADR-46-report-changed-roots-by-name.md): `onChange` passes the names of the changed roots, and a listener that needs their entries calls `store.encode(roots)`. Engines no longer share one encoding of a change.
+
 Amends [ADR-12](ADR-12-report-changes-to-a-single-delegate.md), [ADR-13](ADR-13-attach-persistence-and-sync-from-outside-the-store.md), [ADR-16](ADR-16-give-sync-engines-a-connection-lifecycle.md) and [ADR-17](ADR-17-retry-disconnected-engines-on-wake-signals.md).
 
 ## Context

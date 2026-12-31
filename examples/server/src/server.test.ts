@@ -146,6 +146,26 @@ describe("createServer", () => {
 		await b.cancel();
 	});
 
+	it("streams only the roots a change touched", async () => {
+		const { store, app } = createApp();
+		const stream = readText(await app.request(url));
+
+		await vi.waitFor(() => {
+			expect(events(stream.read.text, "snapshot")).toHaveLength(1);
+		});
+		store.mutate((draft) => {
+			draft.language = "cs";
+		});
+
+		await vi.waitFor(() => {
+			expect(events(stream.read.text, "entries")).toHaveLength(1);
+		});
+
+		expect(dataOf(events(stream.read.text, "entries")[0])).toStrictEqual({ language: store.encode().data.language });
+
+		await stream.cancel();
+	});
+
 	it("streams a push without client to every stream", async () => {
 		const { app } = createApp();
 		const a = readText(await app.request(`${url}?client=a`));

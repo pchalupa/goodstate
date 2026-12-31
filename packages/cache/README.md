@@ -46,22 +46,3 @@ class List<Item> {
 	}
 }
 ```
-
-### Cache a value per object version
-
-Use `VersionedCache` when the value derives from an object that counts its own changes. It keeps one value per object, held in a [`WeakMap`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WeakMap), and loads it again when the version differs from the stored one.
-
-```ts
-import { VersionedCache } from "@goodstate/cache/versioned-cache";
-
-interface Note {
-	text: string;
-	revision: number;
-}
-
-const cachedSummaries = new VersionedCache<Note, string>();
-const summarize = (note: Note) => note.text.slice(0, 80);
-const note: Note = { text: "Pick up groceries on the way home", revision: 1 };
-
-cachedSummaries.ensure(note, note.revision, summarize);
-```

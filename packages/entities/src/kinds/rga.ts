@@ -5,7 +5,7 @@ import { isString } from "@goodstate/guards/is-string";
 import { Time } from "@goodstate/time";
 
 import type { Decoder, Encoded } from "../codable";
-import { Entity, type EntityDelegate } from "../entity";
+import { Entity } from "../entity";
 import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-error";
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
@@ -32,7 +32,7 @@ interface Position {
  * tags.current = [backend, new LWWRegister("api"), urgent];
  * tags.current.map((tag) => tag.current); // ["backend", "api", "urgent"]
  */
-export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements EntityDelegate {
+export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	readonly #items = new Map<string, Value>();
 	readonly #cachedItems = new InvalidatableCache<Value[]>();
 	/** Every position ever recorded, keyed by its `at` timestamp. */
@@ -199,8 +199,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements
 	 * Returns a copy with each item replaced by `transform`'s result, leaving out items it returns `undefined` or another
 	 * key for.
 	 *
-	 * Left-out items aren't removed, since the copy keeps every position and tombstone. The items it keeps report their
-	 * changes to the copy from then on.
+	 * Left-out items aren't removed, since the copy keeps every position and tombstone.
 	 *
 	 * @example
 	 * const open = tickets.derive((ticket) => {
@@ -227,7 +226,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements
 	 * Merges `other`, a copy of this list from another replica, where removals win and items with the same key and kind
 	 * merge.
 	 *
-	 * Items only `other` holds move into this list and report their changes to it from then on.
+	 * Items only `other` holds move into this list.
 	 *
 	 * @example
 	 * tags.merge(RGA.decode(JSON.parse(message), new Codec()));
@@ -249,11 +248,6 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements
 		if (reordered || this.#tombstones.size > removed || this.#positions.size > known) this.didChange();
 
 		return this;
-	}
-
-	/** Reports an item's change to this list's delegate, with the item as `child`. */
-	public entityDidChange(child: Entity): void {
-		this.didChange(child);
 	}
 
 	/**
@@ -386,7 +380,6 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements
 				if (live.kind === item.kind) live.merge(item);
 			} else if (!this.#tombstones.has(item.key)) {
 				this.#items.set(item.key, item);
-				item.delegate = this;
 				this.#cachedItems.invalidate();
 			}
 		}
@@ -407,12 +400,8 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> implements
 		}
 	}
 
-	/** Detaches the item under `key` and marks the key removed. */
+	/** Drops the item under `key` and marks the key removed. */
 	#bury(key: string): void {
-		const item = this.#items.get(key);
-
-		if (item) item.delegate = undefined;
-
 		this.#items.delete(key);
 		this.#tombstones.add(key);
 		this.#cachedItems.invalidate();
