@@ -2,7 +2,7 @@ import { useForm, useFormState } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import { useUser } from "@/features/authentication/authentication";
-import { useMutation } from "@/store";
+import { store } from "@/store";
 
 /** Reset options that replace every value, overriding the form's `keepDirtyValues` reset options. */
 const replaceValues = { keepDirtyValues: false, keepFieldsRef: true };
@@ -12,7 +12,6 @@ export function useProfileForm() {
 	const { t } = useTranslation();
 	const { id: userId, user } = useUser();
 	const name = user?.name ?? "";
-	const mutate = useMutation();
 	const form = useForm({
 		defaultValues: { name: "" },
 		values: { name },
@@ -28,7 +27,7 @@ export function useProfileForm() {
 	const handleSubmit = form.handleSubmit((values) => {
 		const nextName = values.name.trim();
 
-		mutate((draft) => {
+		store.mutate((draft) => {
 			const account = draft.users.find((entry) => entry.id === userId);
 
 			if (account) account.name = nextName;

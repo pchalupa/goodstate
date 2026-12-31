@@ -6,12 +6,11 @@ import { useTranslation } from "react-i18next";
 import { Field } from "@/components/field";
 import { authenticated, signUp } from "@/features/authentication/authentication";
 import { AuthCard } from "@/features/authentication/components/auth-card";
-import { useMutation } from "@/store";
+import { store } from "@/store";
 
 const SignUp = () => {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const mutate = useMutation();
 	const form = useForm({ defaultValues: { name: "" } });
 	const { errors, isSubmitting } = useFormState({ control: form.control });
 	let nameError: string | undefined;
@@ -22,7 +21,7 @@ const SignUp = () => {
 		try {
 			const account = await signUp({ name: name.trim() });
 
-			mutate((draft) => {
+			store.mutate((draft) => {
 				draft.users.push(account);
 			});
 			navigate({ to: "/" });

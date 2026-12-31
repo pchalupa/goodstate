@@ -1,0 +1,81 @@
+<figure>
+	<svg viewBox="0 0 380 460" role="img" aria-labelledby="replicas-title">
+		<title id="replicas-title">Replicas and their links</title>
+		<g fill="none" stroke="var(--gs-bronze)" stroke-width="1.5">
+			<path d="M2 2H378V218H2Z M2 378H378V458H2Z" />
+			<path d="M92 80V156 M170 60H310V89 M170 176H310V147 M92 196V260" />
+			<path d="M92 300V410" stroke-dasharray="5 5" />
+			<ellipse cx="310" cy="99" rx="50" ry="10" />
+			<path d="M260 99V137A50 10 0 0 0 360 137V99" />
+			<g stroke="var(--gs-mars-orange)" stroke-width="2">
+				<rect x="14" y="40" width="156" height="40" />
+				<rect x="14" y="156" width="156" height="40" />
+				<rect x="14" y="260" width="156" height="40" />
+				<rect x="14" y="410" width="156" height="38" />
+			</g>
+		</g>
+		<g fill="currentColor">
+			<text x="14" y="25">
+				Browser · device 1
+			</text>
+			<text x="184" y="399">
+				Browser · device 2
+			</text>
+			<text x="103" y="123">
+				BroadcastChannel
+			</text>
+			<text x="190" y="52">
+				IndexedDB
+			</text>
+			<text x="190" y="168">
+				IndexedDB
+			</text>
+			<text x="103" y="245">
+				SSE
+			</text>
+			<text x="103" y="332">
+				SSE · down
+			</text>
+			<text x="103" y="355">
+				◐ disconnected
+			</text>
+			<g text-anchor="middle">
+				<text x="92" y="65">
+					Replica · tab 1
+				</text>
+				<text x="92" y="181">
+					Replica · tab 2
+				</text>
+				<text x="310" y="130">
+					IndexedDB
+				</text>
+				<text x="92" y="285">
+					Replica · server
+				</text>
+				<text x="92" y="434">
+					Replica · tab
+				</text>
+			</g>
+		</g>
+	</svg>
+	<figcaption>Fig. 1 — Replicas and their links</figcaption>
+</figure>
+
+<style>
+	figure {
+		max-width: 30rem;
+		margin-inline: auto;
+		font-family: var(--gs-font-mono);
+	}
+	svg {
+		width: 100%;
+		height: auto;
+		font-size: 15px;
+	}
+	figcaption {
+		text-align: center;
+		text-transform: uppercase;
+		font-size: 0.8rem;
+		letter-spacing: 0.05em;
+	}
+</style>

@@ -1,4 +1,5 @@
-import { createStore } from "@goodstate/react";
+import { useQuery } from "@goodstate/react";
+import { Store } from "@goodstate/store";
 import { Theme } from "@radix-ui/themes";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -8,12 +9,12 @@ import { I18nextProvider } from "react-i18next";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { i18n } from "@/i18n";
-import { store, useQuery } from "@/store";
+import { store } from "@/store";
 
 import { TicketModal } from ".";
 
 const Labels = () => {
-	const labels = useQuery((data) => data.boards[0]?.tickets[0]?.labels.join("|") ?? "");
+	const labels = useQuery(store, (data) => data.boards[0]?.tickets[0]?.labels.join("|") ?? "");
 
 	return <output aria-label="labels">{labels}</output>;
 };
@@ -53,10 +54,10 @@ describe("TicketModal", () => {
 	});
 
 	it("keeps a label added remotely while adding another", async () => {
-		const remote = createStore(schema);
+		const remote = new Store(schema);
 
-		remote.store.merge({ boards: store.encode().data.boards });
-		remote.store.mutate((data) => {
+		remote.merge({ boards: store.encode().data.boards });
+		remote.mutate((data) => {
 			data.boards[0]?.tickets.find((entry) => entry.id === "commented")?.labels.push("docs");
 		});
 
@@ -74,7 +75,7 @@ describe("TicketModal", () => {
 		);
 
 		await user.type(await screen.findByRole("textbox", { name: "Labels" }), "bug{Enter}");
-		await act(async () => store.merge({ boards: remote.store.encode().data.boards }));
+		await act(async () => store.merge({ boards: remote.encode().data.boards }));
 
 		expect(
 			screen.getByRole("status", { name: "labels", hidden: true }).textContent?.split("|").toSorted(),

@@ -7,6 +7,8 @@ date: 2026-12-07
 
 Supersedes ADR-29.
 
+Amended by [ADR-45](ADR-45-pass-the-store-to-the-react-hook.md): `createStore` is removed, and the `useQuery` hook in `@goodstate/react` takes a store created with `new Store(schema)`.
+
 ## Context
 
 ADR-29 added a `createXSync` factory to each connector package, so an app could build an engine without installing `@goodstate/sync-engine`. The rest of the public API is built with `new`: `new Store(schema)` and `new SseServer(store, options)`. An app then mixed two styles in a few lines:

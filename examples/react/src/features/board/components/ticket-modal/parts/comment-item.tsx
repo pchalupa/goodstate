@@ -1,9 +1,10 @@
+import { useQuery } from "@goodstate/react";
 import { Flex, Text } from "@radix-ui/themes";
 import type { Comment } from "example-schema";
 import { useTranslation } from "react-i18next";
 
 import { PersonAvatar } from "@/components/person-avatar";
-import { useQuery } from "@/store";
+import { store } from "@/store";
 
 const formatTime = (value: string, language: string) => {
 	const date = new Date(value);
@@ -25,7 +26,7 @@ interface CommentItemProps {
 /** Renders one comment with its author and time. */
 export const CommentItem = ({ comment }: CommentItemProps) => {
 	const { t, i18n } = useTranslation();
-	const author = useQuery((data) => data.users.find((user) => user.id === comment.author));
+	const author = useQuery(store, (data) => data.users.find((user) => user.id === comment.author));
 
 	return (
 		<Flex asChild gap="2">
