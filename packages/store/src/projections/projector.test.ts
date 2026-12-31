@@ -1,4 +1,3 @@
-import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
@@ -8,20 +7,24 @@ import { assertObject } from "@goodstate/guards/assert-object";
 import { array, boolean, object, type Shape, string } from "@goodstate/schema";
 import { describe, expect, it } from "vitest";
 
-import { ChangePublisher } from "../observation/change-publisher";
-import { ContainerDelegate } from "../observation/container-delegate";
+import { EntityDelegate } from "../observation/entity-delegate";
 import { createProjector } from "./create-projector";
-import { ProjectionCache } from "./projection-cache";
 
 const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
 
-/** A projector over a tree whose delegates drop the stale projections, the way `Store` sets up its root */
+/** A projector over a tree that drops a changed container's projection and the ones above it, as `Store` does */
 const watch = (schema: Shape, entity: Entity) => {
-	const cache = new ProjectionCache();
+	const projector = createProjector(schema);
 
-	entity.delegate = new ContainerDelegate(entity, new ChangePublisher(new Codec()), cache);
+	EntityDelegate.attach(entity, {
+		report: (_changed, delegate) => {
+			let stale: EntityDelegate | undefined = delegate;
 
-	return createProjector(schema, cache);
+			while (stale && projector.invalidate(stale.entity)) stale = stale.parent;
+		},
+	});
+
+	return projector;
 };
 
 describe("Projector", () => {
@@ -90,6 +93,27 @@ describe("Projector", () => {
 		expect(Object.isFrozen(value)).toBe(true);
 		expect(Object.isFrozen(value.tags)).toBe(true);
 		expect(value).toStrictEqual({ tags: ["red"] });
+	});
+
+	it("drops the value it kept for a container anywhere in its tree and tells whether there was one", () => {
+		const tags = new RGA([new LWWRegister("red")]);
+		const settings = new GMap({ tags });
+		const projector = createProjector(object({ tags: array(string()) }));
+		const before = projector.read(settings);
+
+		assertObject(before);
+
+		expect(projector.invalidate(tags)).toBe(true);
+		expect(projector.invalidate(tags)).toBe(false);
+		expect(projector.invalidate(settings)).toBe(true);
+
+		const after = projector.read(settings);
+
+		assertObject(after);
+
+		expect(after).not.toBe(before);
+		expect(after.tags).not.toBe(before.tags);
+		expect(after).toStrictEqual({ tags: ["red"] });
 	});
 
 	it("rebuilds after a change and leaves earlier values intact", () => {

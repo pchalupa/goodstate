@@ -641,6 +641,27 @@ describe("Store", () => {
 			expect(titles(store.query((state) => state).b)).toStrictEqual(["A"]);
 		});
 
+		it("reports a later edit of a moved row under the list it moved to", () => {
+			const store = new Store(new Schema({ todo: array(item), done: array(item) }));
+
+			store.mutate((draft) => {
+				draft.todo.push({ title: "First" });
+			});
+			store.mutate((draft) => {
+				draft.done.push(...draft.todo.splice(0, 1));
+			});
+			expect(titles(store.query((state) => state).done)).toStrictEqual(["First"]);
+
+			const listener = listen(store);
+
+			store.mutate((draft) => {
+				draft.done[0].title = "Edited";
+			});
+
+			expect(listener).toHaveBeenCalledExactlyOnceWith(["done"]);
+			expect(titles(store.query((state) => state).done)).toStrictEqual(["Edited"]);
+		});
+
 		it("swaps two objects with fields, nested objects and collections the recipe never read", () => {
 			const part = object({ name: string(), child: person, items: array(item) });
 			const store = new Store(new Schema({ x: part, y: part }));

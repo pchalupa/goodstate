@@ -55,6 +55,7 @@ export class Store<StateSchema extends Schema = Schema> {
 		this.#reconciler = createReconciler(schema);
 		this.#projector = createProjector(schema);
 		this.#root = this.#reconciler.create(undefined, "state", Time.epoch());
+
 		EntityDelegate.attach(this.#root, {
 			/** Drops the projections a change of `entity` made stale and queues the top-level field it happened under. */
 			report: (entity, delegate) => {
@@ -62,11 +63,7 @@ export class Store<StateSchema extends Schema = Schema> {
 
 				while (stale && this.#projector.invalidate(stale.entity)) stale = stale.parent;
 
-				if (entity === delegate.entity) {
-					if (delegate.field) this.#changeQueue.enqueue(delegate.field.key);
-				} else {
-					this.#changeQueue.enqueue((delegate.field ?? entity).key);
-				}
+				this.#changeQueue.enqueue((delegate.field ?? entity).key);
 			},
 		});
 	}
