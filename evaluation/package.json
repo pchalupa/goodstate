@@ -28,7 +28,7 @@
 		"@goodstate/typescript-config": "workspace:^",
 		"@playwright/test": "catalog:",
 		"@types/node": "catalog:",
-		"fast-check": "^5.0.1",
+		"fast-check": "catalog:",
 		"tsx": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
