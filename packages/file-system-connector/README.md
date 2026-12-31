@@ -50,7 +50,7 @@ When another program changed or emptied the file, call `reconnect()`. It loads t
 
 Every save overwrites the file in place, so a crash or a power cut in the middle of a save can break the saved state. Keep a backup if you can't risk that. [`@goodstate/backup`](https://github.com/pchalupa/goodstate/tree/main/packages/backup) makes one from the running store.
 
-A full disk leaves the old state in the file. The engine reports Node's own error to `onError`, stays connected and saves again with the next change.
+On a full disk, the engine reports Node's own error to `onError`, stays connected and tries again with the next change. On macOS with APFS, the old state stays in the file. Other file systems aren't tested. Some, such as Btrfs and ZFS, need free space even to overwrite a file, so a full disk can break the saved state there.
 
 ## What the file holds
 

@@ -95,7 +95,8 @@
 		"sreg",
 		"unhold",
 		"RDWR",
-		"CREAT"
+		"CREAT",
+		"APFS"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true
