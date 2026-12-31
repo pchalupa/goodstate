@@ -127,16 +127,17 @@ export function exchange(first: Store<typeof schema>, second: Store<typeof schem
 
 Read the skill that matches the job before you write its code:
 
-| Job                                                                                        | Skill                                           |
-| ------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| React components: screens, lists, detail pages and forms with `useQuery` and `useMutation` | `goodstate-react`                               |
-| Add Goodstate to a React app: the store module, `createStore` and its sync engines         | `goodstate-react-setup`                         |
-| Persist to IndexedDB or `localStorage`, sync between tabs or with a server, `SyncEngine`   | `goodstate-sync`                                |
-| Add the sync routes to a backend, keep server state in Redis or a Durable Object           | `goodstate-server`                              |
-| Sync over a storage or transport that has no connector yet                                 | `goodstate-connector`                           |
-| Change the schema of an app that has shipped                                               | `goodstate-schema-changes`                      |
-| Export and import backups with `@goodstate/backup`                                         | Read `node_modules/@goodstate/backup/README.md` |
-| Store a schema as JSON Schema with `toJSONSchema`                                          | Read `node_modules/@goodstate/schema/README.md` |
+| Job                                                                                        | Skill                                               |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| React components: screens, lists, detail pages and forms with `useQuery` and `useMutation` | `goodstate-react`                                   |
+| Add Goodstate to a React app: the store module, `createStore` and its sync engines         | `goodstate-react-setup`                             |
+| Persist to IndexedDB or `localStorage`, sync between tabs or with a server, `SyncEngine`   | `goodstate-sync`                                    |
+| Add the sync routes to a backend, keep server state in Redis or a Durable Object           | `goodstate-server`                                  |
+| Sync over a storage or transport that has no connector yet                                 | `goodstate-connector`                               |
+| Change the schema of an app that has shipped                                               | `goodstate-schema-changes`                          |
+| Export and import backups with `@goodstate/backup`                                         | Read `node_modules/@goodstate/backup/README.md`     |
+| Give AI agents tools to read and edit a store over MCP                                     | Read `node_modules/@goodstate/mcp-server/README.md` |
+| Store a schema as JSON Schema with `toJSONSchema`                                          | Read `node_modules/@goodstate/schema/README.md`     |
 
 ## Wrong patterns
 

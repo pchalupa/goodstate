@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"start": "tsx --experimental-eventsource src/index.ts",
+		"dev": "tsx watch --experimental-eventsource src/index.ts",
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {

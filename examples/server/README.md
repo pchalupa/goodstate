@@ -1,6 +1,6 @@
 # example-server
 
-Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it at `/sync` from two [Hono](https://hono.dev) routes behind `cors()`. `GET` streams the store's entries as server-sent events, and `POST` merges a pushed batch. [`src/server.ts`](src/server.ts) holds both routes, and they follow the [endpoints](../../packages/sse-connector#server-endpoints) of `@goodstate/sse-connector`. `example-react`, `example-astro`, `example-node` and `example-agent` connect to it with a `SyncEngine` over an `SseConnector`.
+Sync server for the examples. It keeps one `Store` with the [`example-schema`](../schema) schema and serves it at `/sync` from two [Hono](https://hono.dev) routes behind `cors()`. `GET` streams the store's entries as server-sent events, and `POST` merges a pushed batch. [`src/server.ts`](src/server.ts) holds both routes, and they follow the [endpoints](../../packages/sse-connector#server-endpoints) of `@goodstate/sse-connector`. `example-react`, `example-astro`, `example-node`, `example-agent` and `example-mcp-server` connect to it with a `SyncEngine` over an `SseConnector`.
 
 The server gzips the stream when the client accepts gzip and flushes after every event, so each one leaves at once. `POST` accepts `Content-Encoding: gzip`, answers `413` when a gzipped push decodes to more than 32 MiB, and `400` when the body isn't JSON entries.
 
