@@ -43,6 +43,29 @@ changeObservable.notify("first"); // logs "first"
 changeObservable.notify("second"); // no output
 ```
 
+### Notification queues
+
+`NotificationQueue` holds items until you flush it, then notifies about them in one call. Use it when one operation changes several things and observers should hear about it once, after the operation ends.
+
+```ts
+import { NotificationQueue } from "@goodstate/observable/notification-queue";
+import { Observable } from "@goodstate/observable/observable";
+
+const fieldChangeObservable = new Observable<[fields: readonly string[]]>();
+const fieldChangeQueue = new NotificationQueue<string>((fields) => fieldChangeObservable.notify(fields));
+
+fieldChangeObservable.subscribe((fields) => console.log(fields));
+
+fieldChangeQueue.enqueue("title");
+fieldChangeQueue.enqueue("done");
+fieldChangeQueue.enqueue("title");
+fieldChangeQueue.flush(); // logs ["title", "done"]
+```
+
+An item enqueued more than once appears once in the notification, and a flush with no items doesn't notify. Items are compared the way a `Set` compares them, so two objects with the same content are two items.
+
+The queue never flushes on its own and keeps its items until you flush it. Call `flush` where the operation ends, in a `finally` block, so observers also hear about the changes of an operation that threw. If you skip the flush, those items go out with the next one.
+
 ### Delegates
 
 `Delegatable` types an object that reports to a single delegate.
