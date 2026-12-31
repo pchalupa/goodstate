@@ -227,7 +227,7 @@ describe("SyncEngine", () => {
 		expect(sync.connected).toBe(true);
 	});
 
-	it("drops pending roots and doesn't report a batch that fails after the connection closes", async () => {
+	it("sends no pending roots and doesn't report a batch that fails after the connection closes", async () => {
 		const pushing = deferred<void>();
 		const connector = new MemoryConnector();
 		const store = new Store(schema);
@@ -338,6 +338,20 @@ describe("SyncEngine", () => {
 
 			expect(connector.send).not.toHaveBeenCalled();
 			expect(connector.open).toHaveBeenCalledOnce();
+		});
+
+		it("stops listening to the replica when the connector closes", async () => {
+			const connector = new MemoryConnector();
+			const unsubscribe = vi.fn();
+
+			createEngine(connector, { ...replicaMock().replica, onChange: () => unsubscribe });
+			await flush();
+
+			expect(unsubscribe).not.toHaveBeenCalled();
+
+			connector.end();
+
+			expect(unsubscribe).toHaveBeenCalledOnce();
 		});
 
 		it("treats a connector that closes while opening as a failed attempt", async () => {
@@ -599,6 +613,66 @@ describe("SyncEngine", () => {
 			await flush();
 
 			expect(connector.send).toHaveBeenLastCalledWith(store.encode().data);
+		});
+
+		it("rejects when the engine reconnects before the changes go out", async () => {
+			const connector = new MemoryConnector();
+			const store = new Store(schema);
+			const sync = createEngine(connector, store);
+
+			await flush();
+			setLanguage(store, "cs");
+
+			const flushed = sync.flush();
+
+			sync.reconnect();
+
+			await expect(flushed).rejects.toThrow(SyncEngineNotConnectedError);
+			await flush();
+
+			expect(connector.send).toHaveBeenLastCalledWith(store.encode().data);
+		});
+
+		it("rejects without sending when the connection closes and the batch before it fails", async () => {
+			const sending = deferred<void>();
+			const connector = new MemoryConnector();
+			const store = new Store(schema);
+			const sync = createEngine(connector, store);
+
+			await flush();
+			connector.send.mockClear();
+			connector.send.mockReturnValueOnce(sending.promise);
+			setLanguage(store, "cs");
+			await flush();
+
+			const flushed = sync.flush();
+
+			connector.end();
+			sending.reject(new Error("write failed"));
+
+			await expect(flushed).rejects.toThrow(SyncEngineNotConnectedError);
+			expect(connector.send).toHaveBeenCalledOnce();
+		});
+
+		it("resends a failed batch even though an error listener threw", async () => {
+			const connector = new MemoryConnector();
+			const store = new Store(schema);
+			const sync = createEngine(connector, store);
+
+			await flush();
+			sync.onError(() => {
+				throw new Error("ui bug");
+			});
+			connector.send.mockClear();
+			connector.send.mockRejectedValueOnce(new Error("write failed"));
+			setLanguage(store, "cs");
+			await flush();
+			await sync.flush();
+
+			expect(connector.send.mock.calls).toStrictEqual([
+				[{ language: expect.objectContaining({ data: "cs" }) }],
+				[{ language: expect.objectContaining({ data: "cs" }) }],
+			]);
 		});
 
 		it("rejects while the engine isn't connected", async () => {

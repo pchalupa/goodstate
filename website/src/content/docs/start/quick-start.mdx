@@ -96,7 +96,7 @@ Open the app in a private window as well. The two windows now share changes only
 
 Stop the server and add another todo in each window. Restart the server. Its in-memory store starts empty. Each window sends its full state again when it reconnects, and both lists show the edits you made while the server was stopped.
 
-See [Server endpoints](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector#server-endpoints) for the protocol. To keep the server's state across restarts, use [Redis](https://github.com/pchalupa/goodstate/tree/main/packages/redis-connector) or a [Durable Object](https://github.com/pchalupa/goodstate/tree/main/packages/durable-object-connector).
+See [Server endpoints](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector#server-endpoints) for the protocol. To keep the server's state across restarts, use a [file](https://github.com/pchalupa/goodstate/tree/main/packages/file-system-connector), [Redis](https://github.com/pchalupa/goodstate/tree/main/packages/redis-connector) or a [Durable Object](https://github.com/pchalupa/goodstate/tree/main/packages/durable-object-connector).
 
 ## Where to go next
 

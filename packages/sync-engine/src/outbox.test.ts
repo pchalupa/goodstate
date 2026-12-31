@@ -158,23 +158,8 @@ describe("Outbox", () => {
 		expect(sent()).toStrictEqual([{ a: 1 }, { echo: 1 }]);
 	});
 
-	it("drops roots queued behind a batch in flight on clear", async () => {
-		const sending = deferred<void>();
-		const { outbox, outboxWillSend, sent } = createOutbox();
-
-		outboxWillSend.mockReturnValueOnce(sending.promise);
-		outbox.push({ a: 1 });
-		await settle();
-		outbox.push({ b: 1 });
-		outbox.clear();
-		sending.resolve();
-		await settle();
-
-		expect(sent()).toStrictEqual([{ a: 1 }]);
-	});
-
 	describe("flush", () => {
-		it("waits for entries queued while it drains", async () => {
+		it("doesn't wait for entries pushed after its batch went out", async () => {
 			const first = deferred<void>();
 			const second = deferred<void>();
 			const { outbox, outboxWillSend, sent } = createOutbox();
@@ -189,12 +174,43 @@ describe("Outbox", () => {
 			await settle();
 
 			expect(sent()).toStrictEqual([{ a: 1 }, { a: 2 }]);
-			expect(onFlushed).not.toHaveBeenCalled();
+			expect(onFlushed).toHaveBeenCalledOnce();
+		});
 
-			second.resolve();
+		it("rejects when its batch fails, even when newer entries wait to go out", async () => {
+			const sending = deferred<void>();
+			const error = new Error("send failed");
+			const { outbox, outboxWillSend, sent } = createOutbox();
+
+			outboxWillSend.mockReturnValueOnce(sending.promise);
+			outbox.push({ a: 1 });
+
+			const flushed = outbox.flush();
+
+			await settle();
+			outbox.push({ b: 1 });
+			sending.reject(error);
+
+			await expect(flushed).rejects.toBe(error);
 			await settle();
 
-			expect(onFlushed).toHaveBeenCalledOnce();
+			expect(sent()).toStrictEqual([{ a: 1 }, { a: 1, b: 1 }]);
+		});
+
+		it("shares one resend between all flushes that wait behind a failing batch", async () => {
+			const sending = deferred<void>();
+			const { outbox, outboxWillSend, sent } = createOutbox();
+
+			outboxWillSend.mockReturnValueOnce(sending.promise);
+			outbox.push({ a: 1 });
+			await settle();
+
+			const flushed = Promise.all([outbox.flush(), outbox.flush(), outbox.flush()]);
+
+			sending.reject(new Error("send failed"));
+
+			await expect(flushed).resolves.toBeDefined();
+			expect(sent()).toStrictEqual([{ a: 1 }, { a: 1 }]);
 		});
 
 		it("rejects each flush while sends keep failing", async () => {
