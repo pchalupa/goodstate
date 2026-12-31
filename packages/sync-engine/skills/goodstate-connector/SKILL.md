@@ -207,7 +207,7 @@ public send(entries: Entries): Promise<void> {
 }
 ```
 
-The engine never calls `send` while a batch is unsettled and already keeps only the newest entry of each root. A second queue adds latency, and one failed write leaves `this.queue` rejected, so every later `send` rejects too. Write the batch directly: `await this.write(entries)`.
+The engine never calls `send` while a batch is unsettled, and each batch already holds only the newest entry of each root. A second queue adds latency, and one failed write leaves `this.queue` rejected, so every later `send` rejects too. Write the batch directly: `await this.write(entries)`.
 
 **Swallowing `send` failures instead of rejecting.**
 

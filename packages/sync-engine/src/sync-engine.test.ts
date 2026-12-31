@@ -62,15 +62,19 @@ const encodedLanguage = (language: string): Entries => ({
 const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 const replicaMock = (data: Record<string, unknown> = {}) => {
-	const changeObservable = new Observable<[Entries]>();
+	const changeObservable = new Observable<[roots: readonly string[]]>();
 	const replica: Replica = {
 		schema: { properties: { count: {}, enabled: {}, label: {} } },
-		encode: () => ({ data }),
+		encode: (roots) => ({ data: Object.fromEntries(Object.entries(data).filter(([name]) => roots.includes(name))) }),
 		merge: vi.fn<(entries: Entries) => void>(),
 		onChange: (listener) => changeObservable.subscribe(listener),
 	};
+	const change = (entries: Entries) => {
+		Object.assign(data, entries);
+		changeObservable.notify(Object.keys(entries));
+	};
 
-	return { replica, change: (entries: Entries) => changeObservable.notify(entries) };
+	return { replica, change };
 };
 
 const deferred = <T>() => {
@@ -465,21 +469,26 @@ describe("SyncEngine", () => {
 			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ label: "", count: 2 });
 		});
 
-		it("reads lazily encoded changes before pushing them", async () => {
+		it("encodes roots that changed behind a batch in flight once, as they are when it sends them", async () => {
+			const sending = deferred<void>();
 			const connector = new MemoryConnector();
 			const { replica, change } = replicaMock();
-			const changes = {};
-			let label = "first";
+			const encode = vi.spyOn(replica, "encode");
 
-			Object.defineProperty(changes, "label", { enumerable: true, get: () => label });
 			createEngine(connector, replica);
 			await flush();
 			connector.send.mockClear();
-			change(changes);
-			label = "second";
+			connector.send.mockReturnValueOnce(sending.promise);
+			change({ label: "first" });
+			await flush();
+			encode.mockClear();
+			change({ label: "second" });
+			change({ label: "third", count: 1 });
+			sending.resolve();
 			await flush();
 
-			expect(connector.send).toHaveBeenCalledExactlyOnceWith({ label: "first" });
+			expect(connector.send.mock.calls).toStrictEqual([[{ label: "first" }], [{ label: "third", count: 1 }]]);
+			expect(encode).toHaveBeenCalledOnce();
 		});
 
 		it("merges the received entries the schema declares, falsy ones included, in one batch", async () => {

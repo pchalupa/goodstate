@@ -43,10 +43,11 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.#replica = replica;
 		this.connector = connector;
 
+		const replicaRoots = Object.keys(replica.schema.properties);
 		let unsubscribeFromReplicaChanges: Unsubscribe;
 
 		this.#outbox.delegate = {
-			outboxWillSend: (entries) => this.connector.send(entries),
+			outboxWillSend: (roots) => this.connector.send(this.#replica.encode(roots).data),
 			outboxDidFail: (error) => {
 				if (this.connected) this.#errorObservable.notify(error);
 			},
@@ -55,8 +56,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		this.#session.delegate = {
 			sessionWillOpen: async (signal) => {
 				try {
-					// TODO: There could be method on schema to return its keys
-					await this.connector.open(signal, Object.keys(this.#replica.schema.properties));
+					await this.connector.open(signal, replicaRoots);
 				} catch (error) {
 					if (!signal.aborted) {
 						this.#errorObservable.notify(error);
@@ -65,9 +65,9 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			sessionDidConnect: () => {
-				this.#outbox.push(this.#replica.encode().data);
+				this.#outbox.push(replicaRoots);
 
-				unsubscribeFromReplicaChanges = this.#replica.onChange((changes) => this.#outbox.push(changes));
+				unsubscribeFromReplicaChanges = this.#replica.onChange((roots) => this.#outbox.push(roots));
 			},
 			sessionDidClose: () => {
 				unsubscribeFromReplicaChanges?.();
@@ -87,7 +87,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 				}
 			},
 			connectorDidReconnect: () => {
-				if (this.connected) this.#outbox.push(this.#replica.encode().data);
+				if (this.connected) this.#outbox.push(replicaRoots);
 			},
 			connectorDidFail: (error) => this.#errorObservable.notify(error),
 			connectorDidClose: () => this.#session.drop(),

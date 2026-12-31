@@ -23,7 +23,7 @@ export class LinkConnector implements Connector {
 		this.#relay = relay;
 	}
 
-	public async open(): Promise<void> {
+	public async open(_signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		this.#controller = new AbortController();
 
 		const { signal } = this.#controller;
@@ -33,9 +33,9 @@ export class LinkConnector implements Connector {
 		signal.throwIfAborted();
 		signal.addEventListener(
 			"abort",
-			this.#relay.onChange(async (changes) => {
+			this.#relay.onChange(async (changedRoots) => {
 				if (!this.#sending) {
-					const snapshot = { ...changes };
+					const snapshot = this.#relay.encode(changedRoots).data;
 
 					await this.#wait();
 
@@ -47,7 +47,7 @@ export class LinkConnector implements Connector {
 			}),
 		);
 
-		const { data } = this.#relay.encode();
+		const { data } = this.#relay.encode(roots);
 
 		this.delegate?.connectorDidReceive(data);
 		this.trafficObservable.notify("received", data);

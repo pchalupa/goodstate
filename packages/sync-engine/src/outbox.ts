@@ -1,11 +1,9 @@
 import type { Delegatable } from "@goodstate/observable";
 
-import type { Entries } from "./connector";
-
 /** Receiver of an {@link Outbox}'s batches, which delivers them. */
 export interface OutboxDelegate {
-	/** Delivers one batch, and the outbox sends nothing else until the returned promise settles. */
-	outboxWillSend(entries: Entries): Promise<void>;
+	/** Delivers the current state of `roots`, and the outbox sends nothing else until the returned promise settles. */
+	outboxWillSend(roots: readonly string[]): Promise<void>;
 	/** Reports a failed batch, whose roots stay pending for the next push or flush. */
 	outboxDidFail(error: unknown): void;
 }
@@ -14,16 +12,12 @@ export interface OutboxDelegate {
 export class Outbox implements Delegatable<OutboxDelegate> {
 	public delegate?: OutboxDelegate;
 
-	#pending: Map<string, unknown> = new Map();
+	#pending: Set<string> = new Set();
 	#draining?: Promise<void>;
 
-	/** Queues entries, replacing pending ones for the same roots, and starts sending. */
-	public push(entries: Entries): void {
-		for (const name in entries) {
-			const entry = entries[name];
-
-			this.#pending.set(name, entry);
-		}
+	/** Queues the named roots, each of them once, and starts sending. */
+	public push(roots: readonly string[]): void {
+		for (const root of roots) this.#pending.add(root);
 
 		void this.flush();
 	}
@@ -48,7 +42,7 @@ export class Outbox implements Delegatable<OutboxDelegate> {
 	async #drain(): Promise<void> {
 		try {
 			while (this.#pending.size) {
-				const batch = Object.fromEntries(this.#pending);
+				const batch = Array.from(this.#pending);
 
 				this.#pending.clear();
 
@@ -59,11 +53,7 @@ export class Outbox implements Delegatable<OutboxDelegate> {
 
 					this.delegate?.outboxDidFail(error);
 
-					for (const key in batch) {
-						const entry = batch[key];
-
-						if (!this.#pending.has(key)) this.#pending.set(key, entry);
-					}
+					for (const root of batch) this.#pending.add(root);
 
 					if (!hasPendingItems) throw error;
 				}

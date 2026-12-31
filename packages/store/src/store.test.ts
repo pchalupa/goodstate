@@ -1,4 +1,3 @@
-import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
 import type { Entity } from "@goodstate/entities/entity";
 import { EncodedEntityMalformedError } from "@goodstate/entities/errors/encoded-entity-malformed-error";
@@ -10,6 +9,7 @@ import { array, boolean, enumeration, type Infer, number, object, Schema, string
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
+import { ProjectionCache } from "./projections/projection-cache";
 import { createReconciler } from "./reconciliation/create-reconciler";
 import { Store } from "./store";
 
@@ -43,7 +43,7 @@ const positionsOf = (rga: RGA<Entity>) => Object.values(rga.encode().metadata.po
 const tombstonesOf = (rga: RGA<Entity>) => rga.encode().metadata.tombstones;
 
 const listen = (store: Pick<Store, "onChange">) => {
-	const listener = vi.fn<(changes: Readonly<Record<string, Encoded>>) => void>();
+	const listener = vi.fn<(roots: readonly string[]) => void>();
 
 	store.onChange(listener);
 
@@ -167,6 +167,23 @@ describe("Store", () => {
 
 			expect(store.query((state) => state)).not.toBe(after);
 			expect(store.query((state) => state).tickets).toBe(after.tickets);
+		});
+
+		it("stops dropping projections at the first container that has none", () => {
+			const store = setup();
+			const other = new Store(assignedSchema);
+
+			other.merge(store.encode().data);
+			other.mutate((draft) => {
+				draft.tickets[0].assignee.name = "Cy";
+			});
+
+			const invalidate = vi.spyOn(ProjectionCache.prototype, "invalidate");
+
+			store.merge(other.encode().data);
+
+			expect(invalidate).toHaveBeenCalledOnce();
+			expect(store.query((state) => state.tickets[0].assignee.name)).toBe("Cy");
 		});
 	});
 
@@ -349,7 +366,7 @@ describe("Store", () => {
 			).toThrow("id unavailable");
 			expect(store.query((state) => state).first).toBe("edited");
 			expect(listener).toHaveBeenCalledOnce();
-			expect(Object.keys(listener.mock.calls[0][0])).toContain("first");
+			expect(listener.mock.calls[0][0]).toContain("first");
 		});
 
 		it.each<{ name: string; recipe: (draft: Infer<typeof assignedSchema>) => void }>([
@@ -726,7 +743,7 @@ describe("Store", () => {
 	});
 
 	describe("notifications", () => {
-		it("passes every changed field, encoded, in one call", () => {
+		it("names every changed root in one call", () => {
 			const store = new Store(ticketsSchema);
 			const listener = listen(store);
 
@@ -735,27 +752,20 @@ describe("Store", () => {
 				draft.tickets.push({ title: "A" });
 			});
 
-			expect(listener).toHaveBeenCalledExactlyOnceWith({
-				language: store.encode().data.language,
-				tickets: store.encode().data.tickets,
-			});
+			expect(listener).toHaveBeenCalledExactlyOnceWith(["tickets", "language"]);
 		});
 
-		it("doesn't encode changes until a listener reads them", () => {
+		it("encodes nothing for a listener that doesn't ask", () => {
 			const store = new Store(ticketsSchema);
-			const encode = vi.spyOn(Codec.prototype, "encode");
+			const encode = vi.spyOn(LWWRegister.prototype, "encode");
 			const listener = listen(store);
 
 			store.mutate((draft) => {
 				draft.language = "cs";
 			});
 
-			const changes = listener.mock.calls[0][0];
-
-			expect(Object.keys(changes)).toStrictEqual(["language"]);
+			expect(listener).toHaveBeenCalledOnce();
 			expect(encode).not.toHaveBeenCalled();
-			expect(changes.language).toBe(changes.language);
-			expect(encode).toHaveBeenCalledOnce();
 		});
 
 		it("publishes one final snapshot per mutation and ignores returned values", () => {
@@ -780,12 +790,10 @@ describe("Store", () => {
 			const store = setup();
 			const observed: string[][] = [];
 
-			store.onChange((changes) => {
-				const keys = Object.keys(changes);
+			store.onChange((roots) => {
+				observed.push([...roots]);
 
-				observed.push(keys);
-
-				if (keys.includes("language")) {
+				if (roots.includes("language")) {
 					store.mutate((draft) => {
 						draft.tickets.shift();
 					});
@@ -795,6 +803,25 @@ describe("Store", () => {
 				draft.language = "cs";
 			});
 			expect(observed).toStrictEqual([["language"], ["tickets"]]);
+		});
+
+		it("notifies again when a recipe edits a row that a mutation inside it removes", () => {
+			const store = setup();
+			const observed: string[][] = [];
+
+			store.onChange((roots) => {
+				observed.push([...roots]);
+			});
+			store.mutate((draft) => {
+				draft.tickets[0].title = "Edited";
+
+				store.mutate((inner) => {
+					inner.tickets.shift();
+				});
+			});
+
+			expect(observed).toStrictEqual([["tickets"], ["tickets"]]);
+			expect(store.query((state) => state.tickets)).toStrictEqual([{ title: "Second", assignee: { name: "Bob" } }]);
 		});
 
 		it("stops notifying a listener that unsubscribes", () => {
@@ -873,10 +900,7 @@ describe("Store", () => {
 			store.merge(remote.encode().data);
 
 			expect(store.query((state) => state)).toStrictEqual(remote.query((state) => state));
-			expect(listener).toHaveBeenCalledExactlyOnceWith({
-				tickets: expect.objectContaining({ key: "tickets" }),
-				language: expect.objectContaining({ key: "language" }),
-			});
+			expect(listener).toHaveBeenCalledExactlyOnceWith(["tickets", "language"]);
 		});
 
 		it("merges nothing from a batch with an entry that can't be decoded", () => {
@@ -1059,6 +1083,33 @@ describe("Store", () => {
 	});
 
 	describe("encoding", () => {
+		it.each([
+			{ roots: ["language"], encoded: ["language"] },
+			{ roots: ["language", "tickets"], encoded: ["language", "tickets"] },
+			{ roots: ["language", "missing"], encoded: ["language"] },
+			{ roots: [], encoded: [] },
+		])("encodes only the roots it's asked for: $roots", ({ roots, encoded }) => {
+			expect(Object.keys(setup().encode(roots).data)).toStrictEqual(encoded);
+		});
+
+		it("carries the changed roots a listener is told about to another replica", () => {
+			const store = setup();
+			const replica = new Store(assignedSchema);
+
+			store.onChange((roots) => replica.merge(store.encode(roots).data));
+			store.mutate((draft) => {
+				draft.tickets[1].assignee.name = "Cid";
+			});
+
+			expect(replica.query((state) => state)).toStrictEqual({
+				language: "",
+				tickets: [
+					{ title: "First", assignee: { name: "Ann" } },
+					{ title: "Second", assignee: { name: "Cid" } },
+				],
+			});
+		});
+
 		it("encodes every top-level field", () => {
 			const store = new Store(assignedSchema);
 
@@ -1066,9 +1117,10 @@ describe("Store", () => {
 				draft.language = "cs";
 			});
 
-			const { key, data } = store.encode();
+			const { key, data, metadata } = store.encode();
 
 			expect(key).toBe("state");
+			expect(metadata).toStrictEqual({ kind: "GMap" });
 			expect(Object.keys(data)).toStrictEqual(["tickets", "language"]);
 			expect(data.language).toMatchObject({ key: "language", data: "cs", metadata: { kind: "LWWRegister" } });
 		});

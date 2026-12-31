@@ -80,10 +80,10 @@ export function createServer(store: Store<typeof schema>, options: ServerOptions
 				if (options.maxStreamDuration !== undefined) endings.push(AbortSignal.timeout(options.maxStreamDuration));
 
 				const client = c.req.query(SseCodec.queryParams.client);
-				const unsubscribe = store.onChange((changes) => {
+				const unsubscribe = store.onChange((roots) => {
 					if (client !== undefined && client === pushingClient) return;
 
-					void stream.writeSSE(codec.encode({ kind: "entries", entries: changes }));
+					void stream.writeSSE(codec.encode({ kind: "entries", entries: store.encode(roots).data }));
 				});
 				const heartbeat = setInterval(() => void stream.write(": ping\n\n"), HEARTBEAT);
 

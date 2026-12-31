@@ -147,29 +147,29 @@ import type { Unsubscribe } from "@goodstate/observable/observable";
 
 interface Replica {
 	readonly schema: { readonly properties: Readonly<Record<string, unknown>> };
-	encode(): { readonly data: Readonly<Record<string, unknown>> };
+	encode(roots: readonly string[]): { readonly data: Readonly<Record<string, unknown>> };
 	merge(entries: Readonly<Record<string, unknown>>): void;
-	onChange(listener: (changes: Readonly<Record<string, unknown>>) => void): Unsubscribe;
+	onChange(listener: (roots: readonly string[]) => void): Unsubscribe;
 }
 ```
 
 - `schema.properties` names the roots the engine passes to `open` and accepts. Only the keys are read.
-- `encode().data` holds every entry, keyed by name, for the first push after connecting.
+- `encode(roots).data` holds the entries of the named roots, keyed by name. The engine calls it when it sends a batch, with every root after connecting and then with the roots that changed.
 - `merge(entries)` applies received entries, keyed by name, as one change.
-- `onChange(listener)` reports changed entries, keyed by name, so the engine can push them.
+- `onChange(listener)` reports the names of the roots each change touched, so the engine can push them.
 
 ### Lifecycle
 
 `connect()` runs these steps in order:
 
 1. `connector.open(signal, roots)` sets up the connection. The initial state it hands to `connectorDidReceive` is merged with one `merge` call.
-2. The engine is connected. It calls `connector.send(entries)` with `encode().data`, then with the entries changed since, on the microtask after each change.
+2. The engine is connected. It calls `connector.send(entries)` with the entries of every root, then with the entries of the roots that changed, on the microtask after each change.
 
 `connector.close()` runs when the connection ends or the engine is disposed. The engine merges received entries keyed by name with one `merge` call and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
 
 If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state.
 
-The engine sends one batch at a time. Changes made in the same tick, or while a batch is in flight, go out together as the next batch, which keeps only the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch that fails while the engine isn't connected isn't reported. Its roots can still go out on the next connection, which is harmless because each entry is a root's full state.
+The engine sends one batch at a time. Changes made in the same tick, or while a batch is in flight, go out together as the next batch. The engine encodes a root when it sends it, so a batch holds the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch that fails while the engine isn't connected isn't reported. Its roots can still go out on the next connection, which is harmless because each entry is a root's full state.
 
 ### Waiting for the initial state
 
