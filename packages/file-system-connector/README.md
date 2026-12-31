@@ -5,7 +5,7 @@ Connector that persists a store to a file on disk in [Node](https://nodejs.org/)
 ## Installation
 
 ```sh
-npm install @goodstate/file-system-connector @goodstate/sync-engine @goodstate/store
+npm install @goodstate/file-system-connector @goodstate/sync-engine @goodstate/store @goodstate/schema
 ```
 
 ## Usage
@@ -16,8 +16,12 @@ Open the file with Node's [`open()`](https://nodejs.org/api/fs.html#fspromisesop
 import { constants, open } from "node:fs/promises";
 
 import { FileSystemConnector } from "@goodstate/file-system-connector";
+import { array, object, Schema, string } from "@goodstate/schema";
+import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 
+const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
+const store = new Store(schema);
 const file = await open("./todos.json", constants.O_RDWR | constants.O_CREAT);
 const sync = new SyncEngine(store, new FileSystemConnector(file));
 
