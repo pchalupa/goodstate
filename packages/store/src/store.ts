@@ -4,19 +4,18 @@ import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
 import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
 import { UniqueQueue } from "@goodstate/queue/unique-queue";
-import type { Infer, Schema } from "@goodstate/schema";
+import type { Infer, Readable, Schema } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 
 import { EntityDelegate } from "./observation/entity-delegate";
-import { createProjector } from "./projections/create-projector";
 import { Draft } from "./projections/draft";
-import type { MapProjector } from "./projections/map-projector";
+import { Projector } from "./projections/projector";
 import { createReconciler } from "./reconciliation/create-reconciler";
 import type { MapReconciler } from "./reconciliation/map-reconciler";
 
-type ReadonlyData<Value> = {
-	readonly [Key in keyof Value]: ReadonlyData<Value[Key]>;
-};
+type ReadonlyData<Value> = [Value] extends [string | number | boolean]
+	? Value
+	: { readonly [Key in keyof Value]: ReadonlyData<Value[Key]> };
 
 /**
  * In-memory replica of schema-typed state that applies local edits, merges entries from other replicas and reports
@@ -42,18 +41,20 @@ export class Store<StateSchema extends Schema = Schema> {
 	/** Schema that defines the store's roots, their types and their defaults. */
 	public readonly schema: StateSchema;
 
+	/** Same object as `schema`, typed by the state it describes. */
+	readonly #schema: Readable<Infer<StateSchema>>;
 	readonly #codec = new Codec();
 	readonly #changeObservable = new Observable<[roots: readonly string[]]>();
 	readonly #changedRoots = new UniqueQueue<string>();
 	readonly #reconciler: MapReconciler;
-	readonly #projector: MapProjector;
+	readonly #projector = new Projector();
 	/** Map entity whose fields are the roots. */
 	readonly #root: GMap<Record<string, Entity>>;
 
-	constructor(schema: StateSchema) {
+	constructor(schema: StateSchema & Readable<Infer<StateSchema>>) {
 		this.schema = schema;
+		this.#schema = schema;
 		this.#reconciler = createReconciler(schema);
-		this.#projector = createProjector(schema);
 		this.#root = this.#reconciler.create(undefined, "state", Time.epoch());
 
 		EntityDelegate.attach(this.#root, {
@@ -71,7 +72,9 @@ export class Store<StateSchema extends Schema = Schema> {
 	/**
 	 * Runs `selector` once on a frozen snapshot of the current state, without subscribing to later changes.
 	 *
-	 * Unchanged parts of the snapshot keep their references between calls, so `===` tells whether a part changed.
+	 * Unchanged parts of the snapshot keep their references between calls, so `===` tells whether a part changed. The
+	 * snapshot always has the inferred type: a stored scalar of another type, which a replica on another schema can send,
+	 * shows as the default.
 	 *
 	 * @example
 	 * const urgent = store.query((state) => state.tags.filter((tag) => tag.name === "urgent"));
@@ -86,18 +89,16 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * store.query((state) => state.tags) === tags; // true
 	 */
 	public query<Result>(selector: (state: ReadonlyData<Infer<StateSchema>>) => Result): Result {
-		// TODO: Avoid type cast
-		// oxlint-disable-next-line typescript/consistent-type-assertions
-		const state = this.#projector.read(this.#root) as ReadonlyData<Infer<StateSchema>>;
-
-		return selector(state);
+		return selector(asReadonly(this.#schema.read(this.#root, this.#projector)));
 	}
 
 	/**
 	 * Applies the edits `recipe` makes to a draft of the state as one change.
 	 *
 	 * A recipe that throws applies nothing, what it returns is ignored, and its draft is detached once it returns. Array
-	 * items are matched by object identity, so a spread copy of an item replaces it with a new item.
+	 * items are matched by object identity, so a spread copy of an item replaces it with a new item. A field keeps its
+	 * value when the recipe assigns one that doesn't fit the schema, such as `NaN` to a number. An array item that doesn't
+	 * fit becomes the default.
 	 *
 	 * @example
 	 * store.mutate((draft) => {
@@ -105,17 +106,16 @@ export class Store<StateSchema extends Schema = Schema> {
 	 * });
 	 */
 	public mutate(recipe: (draft: Infer<StateSchema>) => void): void {
-		const draft = new Draft(this.#root, this.#projector);
+		const draft = new Draft(this.#root, this.#schema, this.#projector);
 
-		// oxlint-disable-next-line typescript/consistent-type-assertions todo: fix this type casting
-		recipe(draft.value as Infer<StateSchema>);
+		recipe(draft.value);
 
 		this.#commit(() =>
 			this.#reconciler.reconcile(this.#root, draft.value, {
 				inspect: (value) => draft.inspect(value),
 				fill: (entity) => draft.fill(entity),
+				capture: (list, row) => draft.capture(list, row),
 				identify: (value) => draft.identify(value),
-				resolve: (item, parent, key) => draft.resolve(item, parent, key),
 			}),
 		);
 	}
@@ -201,4 +201,9 @@ export class Store<StateSchema extends Schema = Schema> {
 			if (roots.length > 0) this.#changeObservable.notify(roots);
 		}
 	}
+}
+
+/** Returns a frozen value under its readonly type. */
+function asReadonly<Value>(value: Value): ReadonlyData<Value> {
+	return value;
 }

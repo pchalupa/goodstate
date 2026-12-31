@@ -1,7 +1,8 @@
 import { ExportConverter } from "./json-schema/export-converter";
 import { ImportConverter } from "./json-schema/import-converter";
 import type { JSONSchemaDocument } from "./json-schema/json-schema-document";
-import type { Shape } from "./shape";
+import { ObjectShape } from "./object-shape";
+import type { Readable, Reader, Shape, Shapes, Values } from "./shape";
 
 /**
  * Description of a store's whole state, whose properties are roots that the store persists and syncs separately.
@@ -14,12 +15,23 @@ import type { Shape } from "./shape";
  *
  * const schema = new Schema({ language: enumeration("en", "cs"), tickets: array(object({ title: string() })) });
  */
-export class Schema<Properties extends Record<string, Shape> = Record<string, Shape>> {
+export class Schema<Properties extends Record<string, Shape> = Record<string, Shape>> implements Readable<
+	Values<Properties>
+> {
 	/** Shapes of the roots, keyed by root name. */
 	public readonly properties: Properties;
 
-	constructor(properties: Properties) {
+	/** Shape of the state as one object. */
+	readonly #root: ObjectShape<Properties>;
+
+	constructor(properties: Properties & Shapes<Properties>) {
 		this.properties = properties;
+		this.#root = new ObjectShape<Properties>(properties);
+	}
+
+	/** Returns the state `source` holds, read through `reader`, with the default for a scalar that doesn't fit. */
+	public read<Source>(source: Source, reader: Reader<Source>): Values<Properties> {
+		return this.#root.read(source, reader);
 	}
 
 	/**

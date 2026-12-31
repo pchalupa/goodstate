@@ -1,10 +1,7 @@
 import { Schema, type Shape } from "@goodstate/schema";
 import { ArrayShape } from "@goodstate/schema/array-shape";
-import { BooleanShape } from "@goodstate/schema/boolean-shape";
-import { EnumerationShape } from "@goodstate/schema/enumeration-shape";
-import { NumberShape } from "@goodstate/schema/number-shape";
 import { ObjectShape } from "@goodstate/schema/object-shape";
-import { StringShape } from "@goodstate/schema/string-shape";
+import { ScalarShape } from "@goodstate/schema/scalar-shape";
 
 import { SchemaUnsupportedError } from "../errors/schema-unsupported-error";
 import { ListReconciler } from "./list-reconciler";
@@ -18,10 +15,8 @@ export function createReconciler(schema: Schema): MapReconciler;
 export function createReconciler(schema: ObjectShape<Record<string, Shape>>): MapReconciler;
 /** Builds a reconciler that writes an array shape into an `RGA`. */
 export function createReconciler(schema: ArrayShape<Shape>): ListReconciler;
-/** Builds a scalar shape's reconciler, defaulting to `""`, `0`, `false` or the first literal. */
-export function createReconciler(
-	schema: StringShape | NumberShape | BooleanShape | EnumerationShape<readonly [string, ...string[]]>,
-): RegisterReconciler;
+/** Builds a reconciler that writes a scalar shape into an `LWWRegister`. */
+export function createReconciler(schema: ScalarShape<unknown>): RegisterReconciler;
 /** Builds the reconciler of a built-in shape, throwing {@link SchemaUnsupportedError} for any other shape. */
 export function createReconciler(schema: Shape): Reconciler;
 export function createReconciler(schema: Schema | Shape): Reconciler {
@@ -41,13 +36,7 @@ export function createReconciler(schema: Schema | Shape): Reconciler {
 		return new ListReconciler(items);
 	}
 
-	if (StringShape.is(schema)) return new RegisterReconciler("");
-
-	if (NumberShape.is(schema)) return new RegisterReconciler(0);
-
-	if (BooleanShape.is(schema)) return new RegisterReconciler(false);
-
-	if (EnumerationShape.is(schema)) return new RegisterReconciler(schema.literals.at(0));
+	if (ScalarShape.is(schema)) return new RegisterReconciler(schema);
 
 	throw new SchemaUnsupportedError(schema.type);
 }

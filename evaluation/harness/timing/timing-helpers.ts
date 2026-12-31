@@ -115,20 +115,23 @@ export function priorityLabel(priority: TimedPriority): string {
 /** Returns the first seeded ticket with High or Low priority on the board. */
 export function pickTimedTicket(remote: Remote, boardId: string): { id: string; priority: TimedPriority } {
 	const ticket = remote.store.query((state) =>
-		state.boards
-			.find((board) => board.id === boardId)
-			?.tickets.find((candidate) => candidate.priority === "high" || candidate.priority === "low"),
+		state.boards.find((board) => board.id === boardId)?.tickets.find((candidate) => isTimed(candidate.priority)),
 	);
 
 	let picked: { id: string; priority: TimedPriority };
 
-	if (ticket && (ticket.priority === "high" || ticket.priority === "low")) {
+	if (ticket && isTimed(ticket.priority)) {
 		picked = { id: ticket.id, priority: ticket.priority };
 	} else {
 		throw new Error("Seeded board has no High or Low ticket");
 	}
 
 	return picked;
+}
+
+/** Tells whether `priority` is one the timing trials toggle between. */
+function isTimed(priority: string): priority is TimedPriority {
+	return Object.hasOwn(priorityLabels, priority);
 }
 
 /** Reads a ticket's priority from a page's store, or `null` when the ticket is absent. */

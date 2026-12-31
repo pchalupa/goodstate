@@ -1,13 +1,15 @@
 import { describe, expectTypeOf, it } from "vitest";
 
-import { enumeration } from ".";
-import type { Infer } from "./shape";
+import { enumeration, type Infer, type UndeclaredLiteral } from ".";
 
 describe("EnumerationShape", () => {
-	it("infers a union of its literals", () => {
-		const enumerationSchema = enumeration("todo", "in-progress", "done");
+	it("infers its literals and undeclared ones, but no other string", () => {
+		const status = enumeration("todo", "in-progress", "done");
 
-		expectTypeOf<Infer<typeof enumerationSchema>>().toEqualTypeOf<"todo" | "in-progress" | "done">();
+		expectTypeOf<Infer<typeof status>>().toEqualTypeOf<"todo" | "in-progress" | "done" | UndeclaredLiteral>();
+		expectTypeOf<UndeclaredLiteral>().toExtend<string>();
+		expectTypeOf<"review">().not.toExtend<Infer<typeof status>>();
+		expectTypeOf<string>().not.toExtend<Infer<typeof status>>();
 	});
 
 	it("requires at least one value", () => {

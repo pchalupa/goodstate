@@ -1,5 +1,6 @@
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
+import { number, string } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 import { assert, describe, expect, it } from "vitest";
 
@@ -11,13 +12,13 @@ describe("MapReconciler", () => {
 	const context: ReconcileContext = {
 		inspect: () => undefined,
 		fill: () => undefined,
+		capture: () => undefined,
 		identify: () => undefined,
-		resolve: (item) => item,
 	};
 	const reconciler = new MapReconciler(
 		new Map([
-			["title", new RegisterReconciler("")],
-			["count", new RegisterReconciler(0)],
+			["title", new RegisterReconciler(string())],
+			["count", new RegisterReconciler(number())],
 		]),
 	);
 

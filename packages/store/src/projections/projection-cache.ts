@@ -1,23 +1,31 @@
 import type { Entity } from "@goodstate/entities/entity";
+import type { Readable } from "@goodstate/schema";
+
+/** Frozen projection of an entity, as `schema` read it. */
+interface Projection<Value> {
+	readonly schema: Readable<Value>;
+	readonly value: Value;
+}
 
 /** Frozen `Store.query` projections, kept per container so unchanged subtrees keep their reference. */
 export class ProjectionCache {
 	readonly #entities = new WeakMap<object, Entity>();
-	readonly #projections = new WeakMap<Entity, object>();
+	readonly #projections = new WeakMap<Entity, Projection<unknown>>();
 
-	/** Returns the projection kept for `entity`, or freezes and keeps the one `build` returns. */
-	public ensure(entity: Entity, build: () => object): object {
-		let value = this.#projections.get(entity);
+	/** Returns the projection kept for `entity`, when `schema` read it. */
+	public get<Value>(entity: Entity, schema: Readable<Value>): Value | undefined {
+		const projection = this.#projections.get(entity);
 
-		if (value === undefined) {
-			value = build();
+		if (projection && isReadBy(projection, schema)) return projection.value;
+	}
 
-			Object.freeze(value);
-			this.#entities.set(value, entity);
-			this.#projections.set(entity, value);
-		}
+	/** Freezes and keeps the projection `schema` read from `entity`. */
+	public set<Value extends object>(entity: Entity, schema: Readable<Value>, value: Value): void {
+		const projection: Projection<Value> = { schema, value };
 
-		return value;
+		Object.freeze(value);
+		this.#entities.set(value, entity);
+		this.#projections.set(entity, projection);
 	}
 
 	/** Drops the projection kept for `entity`, and tells whether there was one. */
@@ -25,8 +33,13 @@ export class ProjectionCache {
 		return this.#projections.delete(entity);
 	}
 
-	/** Returns the entity a projection was built from. */
+	/** Returns the entity a projection was read from. */
 	public identify(value: object): Entity | undefined {
 		return this.#entities.get(value);
 	}
+}
+
+/** Returns whether `schema` itself read the projection, which makes its value one that `schema` describes. */
+function isReadBy<Value>(projection: Projection<unknown>, schema: Readable<Value>): projection is Projection<Value> {
+	return projection.schema === schema;
 }

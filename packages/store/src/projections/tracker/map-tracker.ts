@@ -1,73 +1,65 @@
-import { Entity } from "@goodstate/entities/entity";
+import type { Entity } from "@goodstate/entities/entity";
 import type { GMap } from "@goodstate/entities/kinds/g-map";
-import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
-import { isObject } from "@goodstate/guards/is-object";
-import { isString } from "@goodstate/guards/is-string";
+import type { Reader, ShapesOf } from "@goodstate/schema/shape";
 
-import type { Projector } from "../projector";
-import { Tracker } from "./tracker";
-import type { Trackers } from "./trackers";
+import { type Tracked, Tracker } from "./tracker";
 
-/** Tracker of a map in a draft, which shows only the declared fields. */
-export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<string, unknown>> {
-	readonly #fields: ReadonlyMap<string, Projector>;
-	/** Primitive fields read before the tracker filled, kept so a later fill shows the same values. */
-	#reads?: Map<string, unknown>;
+/** Tracker of an object in a draft, which reads each declared field when the recipe first does. */
+export class MapTracker<State extends object> extends Tracker<State> {
+	public override readonly entity: GMap<Record<string, Entity>>;
+
+	readonly #properties: ShapesOf<State>;
+	/** Fields the recipe read or replaced, while `target` still holds the default of the others. */
+	readonly #settled = new Set<PropertyKey>();
 
 	constructor(
 		entity: GMap<Record<string, Entity>>,
+		properties: ShapesOf<State>,
+		defaults: State,
+		drafts: Reader<Tracked>,
 		parent: Tracker | undefined,
-		trackers: Trackers,
-		fields: ReadonlyMap<string, Projector>,
 	) {
-		super(entity, {}, parent, trackers);
-		this.#fields = fields;
+		super({ ...defaults }, drafts, parent);
+		this.entity = entity;
+		this.#properties = properties;
 	}
 
-	public override get(target: object, key: string | symbol): unknown {
-		if (!this.filled && isString(key) && this.#fields.has(key)) {
-			if (this.#reads?.has(key)) return this.#reads.get(key);
-
-			const field = this.entity.get(key);
-
-			if (LWWRegister.is(field) && !isObject(field.current)) {
-				this.#reads ??= new Map();
-				this.#reads.set(key, field.current);
-
-				return field.current;
-			}
-		}
-
-		return super.get(target, key);
-	}
-
-	protected seed(): void {
-		for (const [name, projector] of this.#fields) {
-			const field = this.entity.get(name);
-
-			if (field) {
-				let value: unknown;
-
-				if (this.#reads?.has(name)) {
-					value = this.#reads.get(name);
-				} else {
-					value = projector.defer(field, this.trackers);
-				}
-
-				if (name in this.target) {
-					Object.defineProperty(this.target, name, { value, writable: true, enumerable: true, configurable: true });
-				} else {
-					this.target[name] = value;
-				}
-			}
+	/** Reads every field. The objects and lists in it get trackers of their own, still unread. */
+	public fill(): void {
+		for (const name in this.#properties) {
+			if (!this.#settled.has(name)) this.#read(name);
 		}
 	}
 
-	protected child(key: string | symbol): Projector | undefined {
-		if (typeof key === "string") return this.#fields.get(key);
+	public unread(key: string | number): Entity | undefined {
+		if (!this.#settled.has(key)) return this.entity.get(String(key));
 	}
 
-	protected deferred(_key: string | symbol, value: unknown): value is Entity {
-		return Entity.is(value);
+	protected settle(key: string | symbol): unknown {
+		if (!this.#settled.has(key) && isKeyOf(this.#properties, key)) this.#read(key);
+
+		return Reflect.get(this.target, key, this.proxy);
 	}
+
+	protected prepare(key: string | symbol): void {
+		this.#settled.add(key);
+	}
+
+	/** Puts the draft value of the field `name` into `target`. */
+	#read<Name extends keyof State>(name: Name): void {
+		const shape = this.#properties[name];
+		const field = this.entity.get(String(name));
+
+		this.#settled.add(name);
+
+		if (field) {
+			this.target[name] = this.track(field, shape);
+		} else {
+			this.target[name] = shape.createDefault();
+		}
+	}
+}
+
+function isKeyOf<Value extends object>(value: Value, key: PropertyKey): key is keyof Value {
+	return Object.hasOwn(value, key);
 }

@@ -5,7 +5,18 @@ import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { ID } from "@goodstate/id";
-import { array, boolean, enumeration, type Infer, number, object, Schema, string } from "@goodstate/schema";
+import {
+	array,
+	boolean,
+	enumeration,
+	type Infer,
+	number,
+	object,
+	type Readable,
+	Schema,
+	string,
+	type UndeclaredLiteral,
+} from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -95,6 +106,7 @@ describe("Store", () => {
 				language: string(),
 				count: number(),
 				enabled: boolean(),
+				status: enumeration("todo", "done"),
 				board: object({ tickets: array(object({ title: string(), tags: array(string()) })) }),
 			});
 			const store = new Store(schema);
@@ -106,6 +118,7 @@ describe("Store", () => {
 				readonly language: string;
 				readonly count: number;
 				readonly enabled: boolean;
+				readonly status: "todo" | "done" | UndeclaredLiteral;
 				readonly board: {
 					readonly tickets: ReadonlyArray<{ readonly title: string; readonly tags: readonly string[] }>;
 				};
@@ -115,6 +128,14 @@ describe("Store", () => {
 				expectTypeOf(draft).toEqualTypeOf<Infer<typeof schema>>();
 				expectTypeOf<{ title: string }>().not.toExtend<Parameters<typeof draft.board.tickets.push>[0]>();
 			});
+		});
+
+		it("lets a generic function create a store for the schema it gets", () => {
+			const open = <StateSchema extends Schema>(
+				schema: StateSchema & Readable<Infer<StateSchema>>,
+			): Store<StateSchema> => new Store(schema);
+
+			expectTypeOf(open(ticketsSchema)).toEqualTypeOf<Store<typeof ticketsSchema>>();
 		});
 	});
 
@@ -392,6 +413,18 @@ describe("Store", () => {
 				name: "a property the schema doesn't declare",
 				recipe: (draft) => {
 					Reflect.set(draft.tickets[0], "extra", true);
+				},
+			},
+			{
+				name: "a scalar of another type",
+				recipe: (draft) => {
+					Reflect.set(draft.tickets[0], "title", 1);
+				},
+			},
+			{
+				name: "a missing value, which JSON would drop",
+				recipe: (draft) => {
+					Reflect.set(draft, "language", undefined);
 				},
 			},
 		])("ignores $name", ({ recipe }) => {
@@ -683,6 +716,34 @@ describe("Store", () => {
 			});
 		});
 
+		it.each<{ name: string; hold: (rows: Array<{ title: string }>) => Array<{ title: string }> }>([
+			{ name: "a list", hold: (rows) => rows },
+			{ name: "a row", hold: ([row]) => [row] },
+		])(
+			"moves $name with its current values when the row it leaves behind takes those of an older snapshot",
+			({ hold }) => {
+				const store = new Store(new Schema({ rows: array(item), archive: array(item) }));
+
+				store.mutate((draft) => {
+					draft.rows.push({ title: "Old" });
+				});
+				const [old] = store.query((state) => state.rows);
+
+				store.mutate((draft) => {
+					draft.rows[0].title = "New";
+				});
+				store.mutate((draft) => {
+					const held = hold(draft.rows);
+
+					draft.rows = [old];
+					draft.archive = held;
+				});
+
+				expect(titles(store.query((state) => state.rows))).toStrictEqual(["Old"]);
+				expect(titles(store.query((state) => state.archive))).toStrictEqual(["New"]);
+			},
+		);
+
 		it("keeps an inner mutation's write to a field the outer recipe only read", () => {
 			const store = setup();
 
@@ -731,6 +792,37 @@ describe("Store", () => {
 			});
 
 			expect(store.query((state) => state)).toStrictEqual({ title: "Outer", note: "Inner" });
+		});
+
+		it.each<{ name: string; recipe: (outer: Infer<typeof assignedSchema>, change: () => void) => void }>([
+			{
+				name: "read a list",
+				recipe: (outer, change) => {
+					const [first] = outer.tickets;
+
+					change();
+					first.title = "Outer";
+				},
+			},
+			{
+				name: "wrote another field",
+				recipe: (outer, change) => {
+					outer.tickets = [];
+					change();
+				},
+			},
+		])("keeps an inner change to a field the outer draft never read, even after it $name", ({ recipe }) => {
+			const store = setup();
+
+			store.mutate((outer) =>
+				recipe(outer, () =>
+					store.mutate((inner) => {
+						inner.language = "cs";
+					}),
+				),
+			);
+
+			expect(store.query((state) => state.language)).toBe("cs");
 		});
 
 		it("keeps showing the rows it first read after an inner mutation removes one", () => {
@@ -1034,6 +1126,46 @@ describe("Store", () => {
 
 				expect(store.query((state) => state).tickets).toStrictEqual([{ title: "New", comments: [] }]);
 				expect(JSON.stringify(store.encode().data.tickets)).toContain('"priority":{');
+			});
+
+			it("reads a scalar of another type as the default, and keeps it stored until a recipe writes another value", () => {
+				const other = new Store(new Schema({ ticket: object({ title: string(), estimate: string() }) }));
+				const store = new Store(new Schema({ ticket: object({ title: string(), estimate: number() }) }));
+
+				other.mutate((draft) => {
+					draft.ticket.estimate = "5";
+				});
+				store.merge(other.encode().data);
+				store.mutate((draft) => {
+					draft.ticket.title = `Estimate ${draft.ticket.estimate}`;
+				});
+				other.merge(store.encode().data);
+
+				expect(store.query((state) => state.ticket)).toStrictEqual({ title: "Estimate 0", estimate: 0 });
+				expect(other.query((state) => state.ticket)).toStrictEqual({ title: "Estimate 0", estimate: "5" });
+
+				store.mutate((draft) => {
+					draft.ticket.estimate += 1;
+				});
+
+				expect(store.query((state) => state.ticket.estimate)).toBe(1);
+			});
+
+			it("keeps a literal that only a newer schema declares, also in a copy of its row", () => {
+				const newer = new Store(new Schema({ rows: array(object({ status: enumeration("todo", "done", "review") })) }));
+				const store = new Store(new Schema({ rows: array(object({ status: enumeration("todo", "done") })) }));
+
+				newer.mutate((draft) => {
+					draft.rows.push({ status: "review" });
+				});
+				store.merge(newer.encode().data);
+				store.mutate((draft) => {
+					draft.rows.push({ ...draft.rows[0] });
+				});
+				newer.merge(store.encode().data);
+
+				expect(store.query((state) => state.rows)).toStrictEqual([{ status: "review" }, { status: "review" }]);
+				expect(newer.query((state) => state.rows)).toStrictEqual([{ status: "review" }, { status: "review" }]);
 			});
 		});
 

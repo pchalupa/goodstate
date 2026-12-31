@@ -30,6 +30,19 @@ export type Todo = Infer<typeof todo>;
 
 The root of a store is a `Schema`. Each of its properties is a root the store persists and syncs on its own. Use `object()` for objects inside it.
 
+### Undeclared enumeration literals
+
+A replica on a newer schema can send a literal your schema doesn't declare. The store keeps it, so the inferred type of an enumeration includes it as `UndeclaredLiteral`. Handle it with a default branch. For the declared literals alone, read the type of `literals`:
+
+```ts
+import { enumeration, type Infer } from "@goodstate/schema";
+
+const status = enumeration("todo", "in-progress", "done");
+
+type Status = Infer<typeof status>; // "todo" | "in-progress" | "done" | UndeclaredLiteral
+type DeclaredStatus = (typeof status.literals)[number]; // "todo" | "in-progress" | "done"
+```
+
 ## JSON Schema
 
 A `Schema` converts to and from a [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) document, so you can store it next to your data or send it to a server.

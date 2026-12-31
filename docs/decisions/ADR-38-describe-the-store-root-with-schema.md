@@ -5,6 +5,8 @@ date: 2026-12-15
 
 # ADR-38: Describe the store root with `Schema`
 
+Amended by [ADR-44](ADR-44-let-shapes-read-their-own-values.md): `Shape` takes the type of its value as a type parameter, `Infer` reads that type instead of keeping a closed list, and `createProjector` is gone.
+
 ## Context
 
 Until now a store's schema was an `object({...})`, the same builder used for any object inside the state. [`Store`](../../packages/store/src/store.ts) required its root to be an `ObjectSchema`, and so did `createStore` in [`@goodstate/react`](../../packages/react/src/index.ts).

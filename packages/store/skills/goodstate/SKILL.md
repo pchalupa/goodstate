@@ -44,6 +44,7 @@ export type Todo = Infer<typeof todo>;
 
 - The builders are `Schema` for the root, then `object`, `array`, `string`, `number`, `boolean` and `enumeration` inside it. Shapes take `.describe()` and `.entitle()`, which only label the JSON Schema export. `Infer` gives the TypeScript type. Nothing else exists: no optional, nullable, union, record, map, date or validation builder.
 - Every property is required. A new store starts every value at its default: `""`, `0`, `false`, the first enumeration literal, `[]`, and objects filled with their own defaults. Write "no value" as the default, such as `assignee: ""`.
+- An enumeration's inferred type includes `UndeclaredLiteral`, a string that only a newer schema declares. Give every `switch` or lookup over it a fallback. For the declared literals alone, use `(typeof priority.literals)[number]`.
 - Store dates as strings, such as `new Date().toISOString()`.
 - Keep a collection as an `array` of `object`s with an `id: string()` field, and find rows by that `id`.
 - Give independent parts of the state their own roots, such as `todos` and `settings` above.
@@ -96,6 +97,8 @@ export function watchOpenCount(render: (count: number) => void): () => void {
 - The recipe edits the draft with assignments and array methods, and returns nothing. Everything one recipe changes commits as one change. A recipe that throws applies nothing.
 - Edit a row in place: find it by `id` and assign its fields. Give every new row an `id` that stays unique across devices, such as `crypto.randomUUID()`.
 - The draft is detached once the recipe returns. Writes to a draft kept outside the recipe change nothing.
+- A draft loads its values as you read them, so `console.log(draft)` prints defaults for the rest. Log `JSON.stringify(draft)` to see what it holds.
+- A field ignores a value that doesn't fit the schema, such as `NaN` in a `number()`, and an array item that doesn't fit becomes the default. Check parsed input before you write it.
 - `query(selector)` runs the selector once on the current state and returns the result. It doesn't subscribe.
 - The selector receives a frozen, readonly snapshot. Unchanged parts keep their references between reads, so `===` tells you whether they changed.
 - `onChange(listener)` calls the listener once after each `mutate` or `merge` that changed something, with the names of the changed roots. It returns the function that stops listening. Call it when the reader goes away.

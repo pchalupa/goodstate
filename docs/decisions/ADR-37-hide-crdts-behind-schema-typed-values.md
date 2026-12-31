@@ -5,6 +5,8 @@ date: 2026-12-14
 
 # ADR-37: Hide CRDTs behind schema-typed values
 
+Amended by [ADR-44](ADR-44-let-shapes-read-their-own-values.md): `Store.query` and `Store.mutate` no longer cast, because each shape reads its own value and `createProjector` is gone. A stored scalar that doesn't fit its shape reads as the default, and an enumeration literal the schema doesn't declare reads as an `UndeclaredLiteral`.
+
 ## Context
 
 Goodstate keeps state as CRDTs from [`@goodstate/entities`](../../packages/entities/src/entity.ts). [`GMap`](../../packages/entities/src/kinds/g-map.ts) merges each field on its own, [`RGA`](../../packages/entities/src/kinds/rga.ts) merges an ordered list of rows, and [`LWWRegister`](../../packages/entities/src/kinds/lww-register.ts) keeps the value with the newest timestamp. Each type has its own methods and its own merge rule. To merge well they need to know which field changed: if Alice moves a ticket and Bob raises its priority, the store has to see that Alice wrote the status and left the priority alone.
@@ -19,7 +21,7 @@ The schema exists at runtime as data under [ADR-01](ADR-01-adopt-json-schema-as-
 
 We will hide CRDTs from application code. The schema decides how state is represented, and the app works only with plain TypeScript values of the type the schema infers.
 
-The mapping is fixed per schema type. An object becomes a `GMap`, an array an `RGA`, and a string, number, boolean or enumeration an `LWWRegister`. [`createReconciler`](../../packages/store/src/reconciliation/create-reconciler.ts) builds the write side from the schema and [`createProjector`](../../packages/store/src/projections/create-projector.ts) builds the read side. Neither imports the other. Any other schema type throws `SchemaUnsupportedError` when the store is created. The developer never names a CRDT.
+The mapping is fixed per schema type. An object becomes a `GMap`, an array an `RGA`, and a string, number, boolean or enumeration an `LWWRegister`. [`createReconciler`](../../packages/store/src/reconciliation/create-reconciler.ts) builds the write side from the schema and [`createProjector`](https://github.com/pchalupa/goodstate/blob/bc77dd52346e6c08981ed57edf10e13cbb449107/packages/store/src/projections/create-projector.ts) builds the read side. Neither imports the other. Any other schema type throws `SchemaUnsupportedError` when the store is created. The developer never names a CRDT.
 
 Reads go through `Store.query(selector)`. The selector receives a frozen snapshot of plain objects and arrays, with registers unwrapped to their values and only the fields the schema declares ([ADR-35](ADR-35-merge-maps-as-grow-only-maps.md)). Unchanged parts keep their references between reads, so a view can compare them with `===`.
 

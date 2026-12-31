@@ -10,10 +10,10 @@ export interface ReconcileContext {
 	inspect(value: unknown): ReadonlyTracker | undefined;
 	/** Captures the entity's draft state before reconcile changes it. */
 	fill(entity: Entity): void;
+	/** Prepares `row` of `list` for `fill`, before it takes the values of anything but its own draft. */
+	capture(list: Entity, row: Entity): void;
 	/** Returns the entity behind a draft proxy or a `Store.query` result. */
 	identify(value: object): Entity | undefined;
-	/** Returns the draft value of `item`, reading it through `parent` while it's still a deferred entity. */
-	resolve(item: unknown, parent: unknown, key: string | number): unknown;
 }
 
 /** Write side of the store for one shape, in a tree of reconcilers that mirrors the schema. */

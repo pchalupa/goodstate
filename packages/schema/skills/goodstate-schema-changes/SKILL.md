@@ -10,7 +10,7 @@ Read the `goodstate` skill first: it teaches the schema, the store and how repli
 ## Mental model
 
 - **Old and new builds run side by side.** Replicas, servers and backups on different schema versions keep merging. A schema change has to be safe for all of them, not only for the build you ship.
-- **Merging never checks values against the schema.** The store checks an entry's kind (object, array or single value), never a value. An enumeration literal the schema doesn't declare stays in the state, typed as one of the declared literals.
+- **Merging never checks values against the schema.** The store checks an entry's kind (object, array or single value), never a value. An enumeration literal the schema doesn't declare stays in the state and reads as it is, typed as `UndeclaredLiteral`. Any other single value of the wrong type reads as the default, while the stored value keeps syncing until a build writes another value.
 - **Undeclared nested fields survive but stay hidden.** A build keeps and re-encodes fields inside a root that its schema doesn't declare, though `query` and `mutate` never show them. Because old builds store and forward them, a field can never be removed from the data. Undeclared top-level properties (roots) do not survive: `merge` ignores them.
 - **A missing field reads as its default.** The default carries the epoch timestamp, so any real write beats it.
 
@@ -53,21 +53,23 @@ export const schema = new Schema({
 
 ## Step 2: Tolerate unknown enumeration literals
 
-A new literal merges without error. An older build then holds a value its inferred type rules out, and nothing at runtime warns you. Code that indexes by the literal fails: a kanban board that groups tickets with `columns[ticket.status].push(...)` crashes on a `review` status it doesn't know. Write every consumer of an enumeration so it handles a value it doesn't declare, even when you add no literal today.
+A new literal merges without error, so an older build holds a value its schema doesn't declare. Code that indexes by the literal fails: a kanban board that groups tickets with `columns[ticket.status].push(...)` crashes on a `review` status it doesn't know. Write every consumer of an enumeration so it handles a value it doesn't declare, even when you add no literal today.
+
+`Infer` includes such a value as `UndeclaredLiteral`. Key lookup objects by the declared literals, `(typeof status.literals)[number]`, and TypeScript rejects an unchecked `columns[ticket.status]`. Keyed by `Infer`, the same crash compiles.
 
 ```ts
 import { enumeration, type Infer } from "@goodstate/schema";
 
 const status = enumeration("backlog", "todo", "in-progress", "done");
 
-export type Status = Infer<typeof status>;
+export type Status = (typeof status.literals)[number];
 
 export interface TicketColumns {
 	known: Record<Status, string[]>;
 	other: string[];
 }
 
-export function groupByStatus(tickets: ReadonlyArray<{ id: string; status: Status }>): TicketColumns {
+export function groupByStatus(tickets: ReadonlyArray<{ id: string; status: Infer<typeof status> }>): TicketColumns {
 	const known: Record<Status, string[]> = { backlog: [], todo: [], "in-progress": [], done: [] };
 	const other: string[] = [];
 
@@ -85,10 +87,10 @@ export function groupByStatus(tickets: ReadonlyArray<{ id: string; status: Statu
 }
 ```
 
-- Narrow with `literals.find`, not with the inferred type: TypeScript believes the value is always known.
+- Narrow with `literals.find`, which returns a declared literal or `undefined`. After `ticket.status === "todo"`, the type still includes `UndeclaredLiteral`.
 - Render the `other` bucket somewhere, such as an "Other" column, so the row doesn't vanish.
 - Don't rewrite an unknown value to a known one. An edit that leaves the field alone keeps the value on every replica.
-- The same goes for lookups such as `labels[ticket.status]`, `switch` statements with no default branch and exhaustive `never` checks.
+- The same goes for lookups such as `labels[ticket.status]` and for `switch` statements, which need a default branch. An exhaustive `never` check doesn't compile, because `UndeclaredLiteral` is always left over.
 
 ## Step 3: Deprecate instead of renaming, retyping or removing
 
@@ -135,7 +137,7 @@ The data already holds `title`. Replicas on the old schema keep writing it, the 
 const ticket = object({ id: string(), estimate: string() });
 ```
 
-When `estimate` was a `number()`, merge checks only the entry's kind, so a number can sit in a property that now claims to be a string, and old builds keep writing numbers. Deprecate `estimate` and add `estimateLabel: string()` beside it.
+When `estimate` was a `number()`, merge checks only the entry's kind, so existing rows still store numbers. New builds read them as `""`, and old builds keep writing numbers. Deprecate `estimate` and add `estimateLabel: string()` beside it.
 
 **Writing a migration function.**
 
@@ -155,7 +157,7 @@ const columns: Record<Status, string[]> = { backlog: [], todo: [], done: [] };
 for (const ticket of tickets) columns[ticket.status].push(ticket.id);
 ```
 
-An unknown literal makes `columns[ticket.status]` `undefined`, and the `TypeError` takes the whole screen down. Group as `groupByStatus` does in Step 2.
+This compiles when `Status` is `Infer<typeof status>`. An undeclared literal makes `columns[ticket.status]` `undefined`, and the `TypeError` takes the whole screen down. Group as `groupByStatus` does in Step 2.
 
 **Adding a field "temporarily", or expecting old builds to drop what they don't know.**
 

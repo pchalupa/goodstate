@@ -1,18 +1,68 @@
 import type { Entity } from "@goodstate/entities/entity";
+import { GMap } from "@goodstate/entities/kinds/g-map";
+import { RGA } from "@goodstate/entities/kinds/rga";
+import type { Readable, Reader, Shape, ShapesOf } from "@goodstate/schema/shape";
 
-import type { Tracker } from "./tracker/tracker";
-import type { Trackers } from "./tracker/trackers";
+import { ProjectionCache } from "./projection-cache";
 
-/** Read side of the store for one shape, in a tree of projectors that mirrors the schema and shares one cache. */
-export interface Projector {
-	/** Returns the frozen value of `entity` for `Store.query`. */
-	read(entity: Entity): unknown;
-	/** Returns the entity behind a value `read` returned anywhere in this tree. */
-	identify(value: object): Entity | undefined;
-	/** Drops the value `read` kept for `entity` anywhere in this tree, and tells whether there was one. */
-	invalidate(entity: Entity): boolean;
-	/** Returns the draft value of `entity` for `Store.mutate`. */
-	track(entity: Entity, trackers: Trackers, parent?: Tracker): unknown;
-	/** Returns the value a parent tracker stores for `entity` until something reads it. */
-	defer(entity: Entity, trackers: Trackers): unknown;
+/** Reader that turns entities into the frozen snapshots `Store.query` hands out. */
+export class Projector implements Reader<Entity> {
+	readonly #cache = new ProjectionCache();
+
+	/** Returns the entity behind a list or object this projector returned. */
+	public identify(value: object): Entity | undefined {
+		return this.#cache.identify(value);
+	}
+
+	/** Drops the value kept for `entity`, and tells whether there was one. */
+	public invalidate(entity: Entity): boolean {
+		return this.#cache.invalidate(entity);
+	}
+
+	public scalar(entity: Entity): unknown {
+		return entity.current;
+	}
+
+	public list<Item>(entity: Entity, items: Shape<Item>, schema: Readable<Item[]>): Item[] {
+		RGA.assert(entity);
+
+		let list = this.#cache.get(entity, schema);
+
+		if (list === undefined) {
+			list = entity.current.map((row) => items.read(row, this));
+			this.#cache.set(entity, schema, list);
+		}
+
+		return list;
+	}
+
+	public map<State extends object>(
+		entity: Entity,
+		properties: ShapesOf<State>,
+		defaults: State,
+		schema: Readable<State>,
+	): State {
+		GMap.assert(entity);
+
+		let state = this.#cache.get(entity, schema);
+
+		if (state === undefined) {
+			state = { ...defaults };
+
+			for (const name in properties) {
+				const shape = properties[name];
+				const field = entity.get(name);
+
+				if (field) {
+					state[name] = shape.read(field, this);
+				} else {
+					state[name] = shape.createDefault();
+				}
+			}
+
+			this.#cache.set(entity, schema, state);
+		}
+
+		return state;
+	}
 }

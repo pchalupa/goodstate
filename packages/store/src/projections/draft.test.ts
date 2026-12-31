@@ -1,4 +1,5 @@
 import { Entity } from "@goodstate/entities/entity";
+import { EntityMismatchError } from "@goodstate/entities/errors/entity-mismatch-error";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
@@ -8,11 +9,8 @@ import { isObject } from "@goodstate/guards/is-object";
 import { array, boolean, object, string } from "@goodstate/schema";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createProjector } from "./create-projector";
 import { Draft } from "./draft";
-import { MapProjector } from "./map-projector";
-import { ProjectionCache } from "./projection-cache";
-import { RegisterProjector } from "./register-projector";
+import { Projector } from "./projector";
 
 const at = (value: unknown, ...path: PropertyKey[]): unknown => {
 	let current = value;
@@ -39,7 +37,7 @@ const fixtureSchema = object({
 const fixture = () => {
 	const items = new RGA([item("A"), item("B"), item("C")], "items");
 	const root = new GMap({ items, language: new LWWRegister("en", "language") }, "root");
-	const draft = new Draft(root, createProjector(fixtureSchema));
+	const draft = new Draft(root, fixtureSchema, new Projector());
 
 	return { items, root, draft };
 };
@@ -72,7 +70,7 @@ describe("Draft", () => {
 		expect(at(draft.value, "items", 1, "title")).toBe("B");
 		expect(lists).toHaveBeenCalledOnce();
 		expect(new Set(maps.mock.contexts)).toStrictEqual(new Set([root, items.current[1]]));
-		expect(draft.inspect(at(draft.value, "items"))?.filled).toBe(false);
+		expect(draft.inspect(at(draft.value, "items"))?.unread(0)).toBe(items.current[0]);
 	});
 
 	it("answers length without reading the list", () => {
@@ -124,13 +122,11 @@ describe("Draft", () => {
 
 		draft.fill(items);
 
-		const placeholder = at(draft.inspect(list)?.target, 1);
+		expect(draft.inspect(list)?.unread(1)).toBe(items.current[1]);
 
-		expect(Entity.is(placeholder)).toBe(true);
+		const resolved = at(list, 1);
 
-		const resolved = draft.resolve(placeholder, list, 1);
-
-		expect(Entity.is(resolved)).toBe(false);
+		expect(draft.inspect(list)?.unread(1)).toBeUndefined();
 		assertObject(resolved);
 		expect(draft.identify(resolved)).toBe(items.current[1]);
 		expect(resolved).toStrictEqual({ title: "B", assignee: { name: "Ann" } });
@@ -156,7 +152,7 @@ describe("Draft", () => {
 
 	it("keeps fields named like inherited properties as own properties", () => {
 		const root = new GMap({ constructor: new LWWRegister("c"), toString: new LWWRegister("t") });
-		const value = new Draft(root, createProjector(object({ constructor: string(), toString: string() }))).value;
+		const value = new Draft(root, object({ constructor: string(), toString: string() }), new Projector()).value;
 
 		assertObject(value);
 		const toString = Object.getOwnPropertyDescriptor(Object.prototype, "toString");
@@ -209,12 +205,12 @@ describe("Draft", () => {
 		const first = at(draft.value, "items", 0);
 
 		expect(at(first, "title")).toBe("A");
-		expect(draft.inspect(first)?.filled).toBe(false);
+		expect(draft.inspect(first)?.unread("assignee")).toBeDefined();
 	});
 
 	it("lists every field in schema order after reading a later field", () => {
 		const root = new GMap({ title: new LWWRegister("A", "title"), note: new LWWRegister("a", "note") }, "root");
-		const value = new Draft(root, createProjector(object({ title: string(), note: string() }))).value;
+		const value = new Draft(root, object({ title: string(), note: string() }), new Projector()).value;
 
 		expect(at(value, "note")).toBe("a");
 		assertObject(value);
@@ -224,7 +220,7 @@ describe("Draft", () => {
 
 	it("reads a declared __proto__ field through the fast path", () => {
 		const root = new GMap({ ["__proto__"]: new LWWRegister("saved") });
-		const value = new Draft(root, createProjector(object({ ["__proto__"]: string() }))).value;
+		const value = new Draft(root, object({ ["__proto__"]: string() }), new Projector()).value;
 
 		expect(at(value, "__proto__")).toBe("saved");
 		assertObject(value);
@@ -245,21 +241,31 @@ describe("Draft", () => {
 		expect(at(first, "title")).toBe("B");
 	});
 
-	it.each([
-		{ kind: "object", stored: { tags: ["a"] }, key: "owner", edited: { tags: ["a"], owner: "Ann" } },
-		{ kind: "array", stored: ["a"], key: "1", edited: ["a", "Ann"] },
-	])("keeps an in-place edit to an $kind-valued register in the draft", ({ stored, key, edited }) => {
-		const meta = new LWWRegister<unknown>(structuredClone(stored), "meta");
-		const cache = new ProjectionCache();
-		const projector = new MapProjector(new Map([["meta", new RegisterProjector(cache)]]), cache);
-		const draft = new Draft(new GMap({ meta }, "root"), projector);
-		const copy = at(draft.value, "meta");
+	it("keeps the value of an unread field or item that only gets new attributes", () => {
+		const { value } = fixture().draft;
 
-		assertObject(copy);
-		Reflect.set(copy, key, "Ann");
+		Object.defineProperty(value, "language", { writable: false });
+		Object.defineProperty(value.items, "1", { writable: false });
 
-		expect(at(draft.value, "meta")).toStrictEqual(edited);
-		expect(meta.current).toStrictEqual(stored);
+		expect(value.language).toBe("en");
+		expect(value.items[1].title).toBe("B");
+	});
+
+	it("lets an accessor the recipe defines read and write the other fields", () => {
+		const { value } = fixture().draft;
+
+		Object.defineProperty(value, "label", {
+			get(this: typeof value) {
+				return `Language ${this.language}`;
+			},
+			set(this: typeof value, language: string) {
+				this.language = language;
+			},
+		});
+
+		expect(at(value, "label")).toBe("Language en");
+		Reflect.set(value, "label", "cs");
+		expect(value.language).toBe("cs");
 	});
 
 	it("fills an unfilled draft when its entity is filled", () => {
@@ -274,7 +280,7 @@ describe("Draft", () => {
 
 	it("does not recognize objects of another draft", () => {
 		const { root, draft } = fixture();
-		const other = new Draft(root, createProjector(fixtureSchema));
+		const other = new Draft(root, fixtureSchema, new Projector());
 
 		expect(draft.inspect(other.value)).toBeUndefined();
 	});
@@ -298,7 +304,7 @@ describe("Draft", () => {
 	it("hides undeclared fields from a draft", () => {
 		const schema = object({ title: string() });
 		const root = new GMap({ title: new LWWRegister("Ticket"), secret: new LWWRegister("hidden") });
-		const value = new Draft(root, createProjector(schema)).value;
+		const value = new Draft(root, schema, new Projector()).value;
 
 		expect(at(value, "secret")).toBeUndefined();
 		assertObject(value);
@@ -307,23 +313,21 @@ describe("Draft", () => {
 	});
 
 	it("hides undeclared fields in a tracker created by fill", () => {
-		const root = new GMap({
-			settings: new GMap({ language: new LWWRegister("en"), theme: new LWWRegister("dark") }),
-		});
-		const projector = createProjector(object({ settings: object({ language: string() }) }));
-		const draft = new Draft(root, projector);
-		const copy = draft.value;
+		const fields = { language: new LWWRegister("en"), theme: new LWWRegister("dark") };
+		const schema = object({ settings: object({ language: string() }) });
+		const draft = new Draft(new GMap({ settings: new GMap(fields) }), schema, new Projector());
+		const root = draft.identify(draft.value);
+
+		GMap.assert(root);
 		const settings = root.get("settings");
 
-		assertObject(copy);
-		expect("settings" in copy).toBe(true);
-		Entity.assert(settings);
-		draft.fill(settings);
 		GMap.assert(settings);
+		draft.fill(root);
+		draft.fill(settings);
 		settings.get("language")?.set(() => "cs");
 
-		expect(at(copy, "settings", "language")).toBe("en");
-		expect(Object.keys(at(copy, "settings") ?? {})).toStrictEqual(["language"]);
+		expect(draft.value.settings.language).toBe("en");
+		expect(Object.keys(draft.value.settings)).toStrictEqual(["language"]);
 	});
 
 	it("ignores fill for an entity the draft never handed out", () => {
@@ -333,11 +337,23 @@ describe("Draft", () => {
 		expect(() => draft.fill(stranger)).not.toThrow();
 	});
 
-	it("leaves out a declared field the entity doesn't have", () => {
+	it("shows a default of its own for a declared field the entity doesn't have", () => {
+		const schema = object({ title: string(), done: boolean(), tags: array(string()) });
 		const root = new GMap({ title: new LWWRegister("A") });
-		const value = new Draft(root, createProjector(object({ title: string(), done: boolean() }))).value;
+		const { value } = new Draft(root, schema, new Projector());
 
-		assertObject(value);
-		expect(Object.keys(value)).toStrictEqual(["title"]);
+		value.tags.push("red");
+
+		expect(value).toStrictEqual({ title: "A", done: false, tags: ["red"] });
+		expect(new Draft(root, schema, new Projector()).value.tags).toStrictEqual([]);
+	});
+
+	it("rejects an entity of the wrong kind", () => {
+		const projector = new Projector();
+
+		expect(() => new Draft(new RGA([]), object({ title: string() }), projector)).toThrow(
+			new EntityMismatchError("GMap"),
+		);
+		expect(() => new Draft(new GMap({}), array(string()), projector)).toThrow(new EntityMismatchError("RGA"));
 	});
 });

@@ -3,12 +3,14 @@ import { BooleanShape } from "./boolean-shape";
 import { EnumerationShape } from "./enumeration-shape";
 import { NumberShape } from "./number-shape";
 import { ObjectShape } from "./object-shape";
-import type { Shape } from "./shape";
+import type { Infer, Shape, Shapes } from "./shape";
 import { StringShape } from "./string-shape";
 
 export { Schema } from "./schema";
 
-export type { Infer, Shape } from "./shape";
+export type { UndeclaredLiteral } from "./enumeration-shape";
+
+export type { Infer, Readable, Shape, Shapes } from "./shape";
 
 /**
  * Describes a string that defaults to `""`.
@@ -27,7 +29,8 @@ export function string(): StringShape {
 /**
  * Describes a number that defaults to `0`.
  *
- * Replicas keep the later of two concurrent writes, so increments made on two replicas at once don't add up.
+ * Replicas keep the later of two concurrent writes, so increments made on two replicas at once don't add up. `NaN`
+ * and `Infinity` don't fit, because JSON can't hold them.
  *
  * @example
  * import { number } from "@goodstate/schema";
@@ -53,7 +56,8 @@ export function boolean(): BooleanShape {
 /**
  * Describes one of a fixed list of string literals.
  *
- * Merging doesn't check values, so a replica on a newer schema can send a literal this list doesn't declare.
+ * Merging doesn't check values, so a replica on a newer schema can send a literal this list doesn't declare. The
+ * inferred type includes it as an {@link UndeclaredLiteral}.
  *
  * @param literals Allowed values, kept as literal types without `as const`. The first one is the default.
  *
@@ -62,7 +66,7 @@ export function boolean(): BooleanShape {
  *
  * const status = enumeration("todo", "in-progress", "done");
  *
- * type Status = Infer<typeof status>; // "todo" | "in-progress" | "done"
+ * type Status = Infer<typeof status>; // "todo" | "in-progress" | "done" | UndeclaredLiteral
  */
 export function enumeration<const Literals extends readonly [string, ...string[]]>(
 	...literals: Literals
@@ -81,8 +85,10 @@ export function enumeration<const Literals extends readonly [string, ...string[]
  * 	tickets: array(object({ id: string(), title: string() })),
  * });
  */
-export function object<Properties extends Record<string, Shape>>(properties: Properties): ObjectShape<Properties> {
-	return new ObjectShape(properties);
+export function object<Properties extends Record<string, Shape>>(
+	properties: Properties & Shapes<Properties>,
+): ObjectShape<Properties> {
+	return new ObjectShape<Properties>(properties);
 }
 
 /**
@@ -96,6 +102,6 @@ export function object<Properties extends Record<string, Shape>>(properties: Pro
  *
  * const tags = array(object({ name: string() }));
  */
-export function array<Item extends Shape>(items: Item): ArrayShape<Item> {
-	return new ArrayShape(items);
+export function array<Item extends Shape>(items: Item & Shape<Infer<Item>>): ArrayShape<Item> {
+	return new ArrayShape<Item>(items);
 }

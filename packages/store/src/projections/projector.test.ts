@@ -1,4 +1,5 @@
 import type { Entity } from "@goodstate/entities/entity";
+import { EntityMismatchError } from "@goodstate/entities/errors/entity-mismatch-error";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
@@ -8,13 +9,13 @@ import { array, boolean, object, type Shape, string } from "@goodstate/schema";
 import { describe, expect, it } from "vitest";
 
 import { EntityDelegate } from "../observation/entity-delegate";
-import { createProjector } from "./create-projector";
+import { Projector } from "./projector";
 
-const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
+const read = (schema: Shape, entity: Entity, projector = new Projector()) => schema.read(entity, projector);
 
 /** A projector over a tree that drops a changed container's projection and the ones above it, as `Store` does */
-const watch = (schema: Shape, entity: Entity) => {
-	const projector = createProjector(schema);
+const watch = (entity: Entity) => {
+	const projector = new Projector();
 
 	EntityDelegate.attach(entity, {
 		report: (_changed, delegate) => {
@@ -80,8 +81,8 @@ describe("Projector", () => {
 	it("freezes each container and records the entity behind it without tagging it", () => {
 		const tags = new RGA([new LWWRegister("red")]);
 		const settings = new GMap({ tags });
-		const projector = createProjector(object({ tags: array(string()) }));
-		const value = projector.read(settings);
+		const projector = new Projector();
+		const value = read(object({ tags: array(string()) }), settings, projector);
 
 		assertObject(value);
 		assertArray(value.tags);
@@ -98,18 +99,15 @@ describe("Projector", () => {
 	it("drops the value it kept for a container anywhere in its tree and tells whether there was one", () => {
 		const tags = new RGA([new LWWRegister("red")]);
 		const settings = new GMap({ tags });
-		const projector = createProjector(object({ tags: array(string()) }));
-		const before = projector.read(settings);
-
-		assertObject(before);
+		const projector = new Projector();
+		const schema = object({ tags: array(string()) });
+		const before = schema.read(settings, projector);
 
 		expect(projector.invalidate(tags)).toBe(true);
 		expect(projector.invalidate(tags)).toBe(false);
 		expect(projector.invalidate(settings)).toBe(true);
 
-		const after = projector.read(settings);
-
-		assertObject(after);
+		const after = schema.read(settings, projector);
 
 		expect(after).not.toBe(before);
 		expect(after.tags).not.toBe(before.tags);
@@ -119,11 +117,12 @@ describe("Projector", () => {
 	it("rebuilds after a change and leaves earlier values intact", () => {
 		const title = new LWWRegister("First");
 		const item = new GMap({ title });
-		const projector = watch(object({ title: string() }), item);
-		const before = projector.read(item);
+		const projector = watch(item);
+		const schema = object({ title: string() });
+		const before = schema.read(item, projector);
 
 		title.current = "Changed";
-		const after = projector.read(item);
+		const after = schema.read(item, projector);
 
 		assertObject(before);
 		assertObject(after);
@@ -141,19 +140,17 @@ describe("Projector", () => {
 		const settings = new GMap({ theme: new LWWRegister("dark") });
 		const tickets = new RGA([new GMap({ title, assignee }), second]);
 		const root = new GMap({ tickets, settings });
-		const projector = watch(
-			object({
-				tickets: array(object({ title: string(), assignee: object({ name: string() }) })),
-				settings: object({ theme: string() }),
-			}),
-			root,
-		);
-		const before = projector.read(root);
+		const projector = watch(root);
+		const schema = object({
+			tickets: array(object({ title: string(), assignee: object({ name: string() }) })),
+			settings: object({ theme: string() }),
+		});
+		const before = schema.read(root, projector);
 
-		expect(projector.read(root)).toBe(before);
+		expect(schema.read(root, projector)).toBe(before);
 
 		title.current = "Changed";
-		const after = projector.read(root);
+		const after = schema.read(root, projector);
 
 		assertObject(before);
 		assertObject(after);
@@ -176,14 +173,15 @@ describe("Projector", () => {
 	it("reuses surviving items at their new positions", () => {
 		const first = new GMap({ title: new LWWRegister("First") }, "first");
 		const items = new RGA([first, new GMap({ title: new LWWRegister("Second") })]);
-		const projector = watch(array(object({ title: string() })), items);
-		const before = projector.read(items);
+		const projector = watch(items);
+		const schema = array(object({ title: string() }));
+		const before = schema.read(items, projector);
 
 		items.current = [
 			...items.current.filter((row) => row.key !== first.key),
 			new GMap({ title: new LWWRegister("Replacement") }, "replacement"),
 		];
-		const after = projector.read(items);
+		const after = schema.read(items, projector);
 
 		assertArray(before);
 		assertArray(after);
@@ -192,9 +190,24 @@ describe("Projector", () => {
 		expect(after[0]).toBe(before[1]);
 	});
 
-	it("leaves out a declared field the entity doesn't have", () => {
-		const value = read(object({ title: string(), done: boolean() }), new GMap({ title: new LWWRegister("A") }));
+	it("shows a default of its own for a declared field the entity doesn't have", () => {
+		const schema = object({ title: string(), done: boolean(), tags: array(string()) });
+		const show = () => schema.read(new GMap({ title: new LWWRegister("A") }), new Projector());
 
-		expect(value).toStrictEqual({ title: "A" });
+		expect(show()).toStrictEqual({ title: "A", done: false, tags: [] });
+		expect(show().tags).not.toBe(show().tags);
+	});
+
+	it("keeps what two schemas read from one entity apart", () => {
+		const root = new GMap({ title: new LWWRegister("A"), done: new LWWRegister(true) });
+		const projector = new Projector();
+
+		expect(object({ title: string() }).read(root, projector)).toStrictEqual({ title: "A" });
+		expect(object({ done: boolean() }).read(root, projector)).toStrictEqual({ done: true });
+	});
+
+	it("rejects an entity of the wrong kind", () => {
+		expect(() => read(object({ title: string() }), new RGA([]))).toThrow(new EntityMismatchError("GMap"));
+		expect(() => read(array(string()), new GMap({}))).toThrow(new EntityMismatchError("RGA"));
 	});
 });

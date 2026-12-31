@@ -3,6 +3,7 @@ import { GMap } from "@goodstate/entities/kinds/g-map";
 import { isObject } from "@goodstate/guards/is-object";
 import { Time } from "@goodstate/time";
 
+import type { ReadonlyTracker } from "../projections/tracker/tracker";
 import type { ReconcileContext, Reconciler } from "./reconciler";
 
 /** Reconciler of an object shape, which writes its declared fields into a `GMap` entity. */
@@ -27,21 +28,11 @@ export class MapReconciler implements Reconciler {
 	public reconcile(entity: Entity, value: unknown, context: ReconcileContext): void {
 		const tracker = context.inspect(value);
 
-		if (tracker?.entity === entity && !tracker.dirty) return;
-
-		const target = tracker?.entity === entity ? tracker.target : value;
-
-		if (GMap.is(entity) && isObject(target)) {
+		if (tracker?.entity === entity) {
+			if (tracker.dirty) this.#assign(entity, tracker.target, context, tracker);
+		} else {
 			context.fill(entity);
-
-			for (const [name, reconciler] of this.#fields) {
-				const field = entity.get(name);
-				const item = target[name];
-
-				if (field && field !== item) {
-					reconciler.reconcile(field, context.resolve(item, value, name), context);
-				}
-			}
+			this.#assign(entity, value, context);
 		}
 	}
 
@@ -79,5 +70,16 @@ export class MapReconciler implements Reconciler {
 	/** Returns the reconciler of the declared field `name`, or `undefined` when the schema doesn't declare it. */
 	public get(name: string): Reconciler | undefined {
 		return this.#fields.get(name);
+	}
+
+	/** Gives the declared fields the values in `value`, except the ones the recipe behind `tracker` hasn't read. */
+	#assign(entity: Entity, value: unknown, context: ReconcileContext, tracker?: ReadonlyTracker): void {
+		if (GMap.is(entity) && isObject(value)) {
+			for (const [name, reconciler] of this.#fields) {
+				const field = entity.get(name);
+
+				if (field && !tracker?.unread(name)) reconciler.reconcile(field, value[name], context);
+			}
+		}
 	}
 }

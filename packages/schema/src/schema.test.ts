@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { JSONSchemaUnsupportedError } from "./errors/json-schema-unsupported-error";
 import { ShapeUnsupportedError } from "./errors/shape-unsupported-error";
-import { array, boolean, enumeration, number, object, Schema, string } from "./index";
+import { array, boolean, enumeration, number, object, Schema, string, type UndeclaredLiteral } from "./index";
 import { JSON_SCHEMA_DIALECT } from "./json-schema/json-schema-document";
 import type { ObjectShape } from "./object-shape";
 import { type Infer, Shape } from "./shape";
@@ -47,7 +47,7 @@ describe("Schema", () => {
 
 		expectTypeOf<Infer<typeof schema>>().toEqualTypeOf<{
 			tickets: Array<{ title: string }>;
-			language: "en" | "cs";
+			language: "en" | "cs" | UndeclaredLiteral;
 		}>();
 	});
 
@@ -121,8 +121,16 @@ describe("toJSONSchema", () => {
 	});
 
 	it("throws when a shape isn't a built-in shape", () => {
-		class CustomShape extends Shape {
+		class CustomShape extends Shape<string> {
 			public readonly type = "string";
+
+			public createDefault(): string {
+				return "";
+			}
+
+			public read(): string {
+				return "";
+			}
 		}
 
 		const exportCustomShape = () => new Schema({ value: new CustomShape() }).toJSONSchema();

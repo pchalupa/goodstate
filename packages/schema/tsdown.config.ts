@@ -9,6 +9,7 @@ const config: UserConfig = libraryConfig({
 	"enumeration-shape": "src/enumeration-shape.ts",
 	"number-shape": "src/number-shape.ts",
 	"object-shape": "src/object-shape.ts",
+	"scalar-shape": "src/scalar-shape.ts",
 	"string-shape": "src/string-shape.ts",
 	"errors/json-schema-unsupported-error": "src/errors/json-schema-unsupported-error.ts",
 	"errors/schema-error": "src/errors/schema-error.ts",

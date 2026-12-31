@@ -5,6 +5,8 @@ date: 2026-12-10
 
 # ADR-35: Merge maps as grow-only maps
 
+Amended by [ADR-44](ADR-44-let-shapes-read-their-own-values.md): `createProjector` and the projector tree are gone. Each shape reads its own value, through one `Projector` for `Store.query` and a `Draft` for `Store.mutate`. Undeclared fields still never appear in either.
+
 ## Context
 
 Apps of different versions run different schemas against the same store and connectors. A newer version declares a field that an older one doesn't know.

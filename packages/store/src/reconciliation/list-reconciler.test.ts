@@ -2,6 +2,7 @@ import type { Entity } from "@goodstate/entities/entity";
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 import { RGA } from "@goodstate/entities/kinds/rga";
+import { string } from "@goodstate/schema";
 import { Time } from "@goodstate/time";
 import { assert, describe, expect, it, vi } from "vitest";
 
@@ -25,11 +26,11 @@ describe("ListReconciler", () => {
 	const context: ReconcileContext = {
 		inspect: () => undefined,
 		fill: () => undefined,
+		capture: () => undefined,
 		identify: (value) => entities.get(value),
-		resolve: (item) => item,
 	};
-	const tags = new ListReconciler(new RegisterReconciler(""));
-	const items = new ListReconciler(new MapReconciler(new Map([["title", new RegisterReconciler("")]])));
+	const tags = new ListReconciler(new RegisterReconciler(string()));
+	const items = new ListReconciler(new MapReconciler(new Map([["title", new RegisterReconciler(string())]])));
 
 	describe("create", () => {
 		it("creates default items for holes in a sparse list", () => {
@@ -41,7 +42,7 @@ describe("ListReconciler", () => {
 		});
 
 		it("assigns item keys independently of a declared key field", () => {
-			const reconciler = new ListReconciler(new MapReconciler(new Map([["key", new RegisterReconciler("")]])));
+			const reconciler = new ListReconciler(new MapReconciler(new Map([["key", new RegisterReconciler(string())]])));
 
 			expect(reconciler.create([{ key: "c1" }], "items").current[0]?.key).not.toBe("c1");
 		});
@@ -71,6 +72,14 @@ describe("ListReconciler", () => {
 			tags.reconcile(list, value, context);
 
 			expect(list.current.map((item) => item.current)).toStrictEqual(["x", "", "z"]);
+		});
+
+		it("puts the default in place of a scalar that doesn't fit", () => {
+			const list = tags.create(["x", "y"], "tags");
+
+			tags.reconcile(list, [1, "x", "y"], context);
+
+			expect(list.current.map((item) => item.current)).toStrictEqual(["", "x", "y"]);
 		});
 
 		it("matches object items by identity", () => {

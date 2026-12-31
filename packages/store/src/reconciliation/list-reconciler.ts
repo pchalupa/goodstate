@@ -1,11 +1,13 @@
-import { Entity } from "@goodstate/entities/entity";
+import type { Entity } from "@goodstate/entities/entity";
 import { RGA } from "@goodstate/entities/kinds/rga";
 import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 import { ID } from "@goodstate/id";
 import type { Time } from "@goodstate/time";
 
+import type { ReadonlyTracker } from "../projections/tracker/tracker";
 import type { ReconcileContext, Reconciler } from "./reconciler";
+import { RegisterReconciler } from "./register-reconciler";
 
 /** Reconciler of an array shape, which writes its items into an `RGA` entity. */
 export class ListReconciler implements Reconciler {
@@ -32,42 +34,16 @@ export class ListReconciler implements Reconciler {
 	/** Reconciles list rows and their changed items. */
 	public reconcile(entity: Entity, value: unknown, context: ReconcileContext): void {
 		const tracker = context.inspect(value);
-		const drafted = tracker?.entity === entity;
 
-		if (drafted && !tracker.written) {
-			for (const item of tracker.changed) {
-				this.#items.reconcile(item.entity, item.proxy, context);
+		if (tracker?.entity === entity) {
+			if (tracker.written) {
+				this.#assign(entity, tracker.target, context, tracker);
+			} else {
+				for (const item of tracker.changed) this.#items.reconcile(item.entity, item.proxy, context);
 			}
 		} else {
-			const target = drafted ? tracker.target : value;
-
-			if (RGA.is(entity) && isArray(target)) {
-				context.fill(entity);
-
-				const matches = this.#match(entity, target, context);
-				const rows: Entity[] = [];
-
-				for (let index = 0; index < matches.length; index++) {
-					const match = matches[index];
-
-					if (match) {
-						rows.push(match);
-					} else {
-						rows.push(this.#items.create(context.resolve(target[index], value, index), ID.create()));
-					}
-				}
-
-				if (rows.length !== entity.current.length || rows.some((row, index) => row !== entity.current[index])) {
-					entity.current = rows;
-				}
-
-				for (let index = 0; index < matches.length; index++) {
-					const match = matches[index];
-					const item = target[index];
-
-					if (match && match !== item) this.#items.reconcile(match, item, context);
-				}
-			}
+			context.fill(entity);
+			this.#assign(entity, value, context);
 		}
 	}
 
@@ -76,27 +52,72 @@ export class ListReconciler implements Reconciler {
 		if (RGA.is(remote)) return remote.derive((item) => this.#items.conform(item));
 	}
 
+	/** Makes the list hold the items in `value`, except unread ones. A scalar that doesn't fit becomes the default. */
+	#assign(entity: Entity, value: unknown, context: ReconcileContext, tracker?: ReadonlyTracker): void {
+		if (RGA.is(entity) && isArray(value)) {
+			const matches = this.#match(entity, value, context, tracker);
+			const rows: Entity[] = [];
+
+			for (let index = 0; index < matches.length; index++) {
+				const match = matches[index];
+
+				if (match) {
+					rows.push(match);
+				} else {
+					let item = value[index];
+
+					if (tracker?.unread(index)) item = Reflect.get(tracker.proxy, index);
+
+					rows.push(this.#items.create(item, ID.create()));
+				}
+			}
+
+			if (rows.length !== entity.current.length || rows.some((row, index) => row !== entity.current[index])) {
+				entity.current = rows;
+			}
+
+			for (let index = 0; index < matches.length; index++) {
+				const match = matches[index];
+
+				if (match && !tracker?.unread(index)) {
+					let item = value[index];
+
+					if (this.#items instanceof RegisterReconciler) item = this.#items.fit(item);
+
+					this.#items.reconcile(match, item, context);
+				}
+			}
+		}
+	}
+
 	/** Pairs each value with the row it keeps: objects by identity, primitives by index. */
-	#match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {
+	#match(
+		list: RGA<Entity>,
+		value: readonly unknown[],
+		context: ReconcileContext,
+		tracker: ReadonlyTracker | undefined,
+	): Array<Entity | undefined> {
 		const matches: Array<Entity | undefined> = [];
 
 		for (let index = 0; index < value.length; index++) {
 			const item = value[index];
 
 			if (isObject(item)) {
-				matches.push(this.#find(list, item, context));
+				const drafted = tracker?.unread(index) ?? context.inspect(item)?.entity;
+				const row = drafted ?? context.identify(item);
+
+				if (row && list.get(row.key) === row) {
+					if (!drafted) context.capture(list, row);
+
+					matches.push(row);
+				} else {
+					matches.push(undefined);
+				}
 			} else {
 				matches.push(list.current[index]);
 			}
 		}
 
 		return matches;
-	}
-
-	/** Returns the row of `list` that `item` stands for, or `undefined` for a new object or a removed row. */
-	#find(list: RGA<Entity>, item: object, context: ReconcileContext): Entity | undefined {
-		const previous = context.identify(item) ?? (Entity.is(item) ? item : undefined);
-
-		return previous !== undefined && list.get(previous.key) === previous ? previous : undefined;
 	}
 }
