@@ -1,5 +1,5 @@
 import { AssertionFailedError } from "./errors/assertion-failed-error";
-import { isJson, type JSONValue } from "./is-json";
+import { isJSON, type JSONValue } from "./is-json";
 
 /**
  * Asserts that `value` is JSON data at every level: strings, numbers, booleans, `null`, arrays and plain objects.
@@ -11,13 +11,13 @@ import { isJson, type JSONValue } from "./is-json";
  * @throws {RangeError} When `value` contains itself.
  *
  * @example
- * import { assertJson } from "@goodstate/guards/assert-json";
+ * import { assertJSON } from "@goodstate/guards/assert-json";
  *
  * function save(settings: unknown): void {
- * 	assertJson(settings, "Expected settings that JSON can hold.");
+ * 	assertJSON(settings, "Expected settings that JSON can hold.");
  * 	localStorage.setItem("settings", JSON.stringify(settings)); // settings is a JSONValue here
  * }
  */
-export function assertJson(value: unknown, message?: string): asserts value is JSONValue {
-	if (!isJson(value)) throw new AssertionFailedError("JSON data", message);
+export function assertJSON(value: unknown, message?: string): asserts value is JSONValue {
+	if (!isJSON(value)) throw new AssertionFailedError("JSON data", message);
 }

@@ -1,4 +1,4 @@
-import { isJson } from "@goodstate/guards/is-json";
+import { isJSON } from "@goodstate/guards/is-json";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
@@ -64,7 +64,7 @@ export class QueryTool extends Tool<QueryContext> {
 
 	/** Evaluates a JSONPath expression on the state. */
 	#find(state: unknown, expression: string): QueryResult {
-		if (isJson(state)) {
+		if (isJSON(state)) {
 			try {
 				const matches = this.#environment.find(expression, state);
 
