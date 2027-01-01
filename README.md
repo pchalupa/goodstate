@@ -72,6 +72,20 @@ A server is another replica with its own store. There is no server package. Add 
 
 To keep the state across restarts or share it between serverless instances, add [`@goodstate/redis-connector`](packages/redis-connector). On Cloudflare Workers, keep the store in a Durable Object and persist it with [`@goodstate/durable-object-connector`](packages/durable-object-connector). A Node server with a disk can keep it in a file with [`@goodstate/file-system-connector`](packages/file-system-connector). For other storage, merge the stored state with `store.merge` before serving requests and write back the roots each `store.onChange` call names.
 
+## Connect AI agents
+
+[`@goodstate/mcp-server`](packages/mcp-server) serves a store to AI agents over the [Model Context Protocol](https://modelcontextprotocol.io). An MCP client such as Claude Code, Claude Desktop or Cursor gets three tools: one returns the schema, one reads the state with JSONPath and one edits it with JSON Patch. The agent is one more replica, so its edits sync to the others and merge with theirs.
+
+```ts
+import { McpServer } from "@goodstate/mcp-server";
+
+const server = new McpServer(store);
+
+server.serveStdio();
+```
+
+[`examples/mcp-server`](examples/mcp-server) serves the kanban board this way.
+
 ## Agent skills
 
 Each package ships [agent skills](https://agentskills.io) for its API. Install them with the skills CLI, which adds them from `main`:
@@ -114,4 +128,5 @@ The store carries all state on board, like a spacecraft that keeps flying withou
 - [`examples/astro`](examples/astro) lists the boards on an Astro page without a UI framework.
 - [`examples/node`](examples/node) watches this repository for `TODO` comments and adds them to the board as tickets over server-sent events.
 - [`examples/agent`](examples/agent) is an AI agent that reviews the descriptions of tickets assigned to it.
+- [`examples/mcp-server`](examples/mcp-server) lets AI agents such as Claude Code read and edit the board over the Model Context Protocol.
 - [`examples/schema`](examples/schema) holds the schema all the examples share.
