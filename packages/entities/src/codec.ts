@@ -6,7 +6,7 @@ import { LWWRegister } from "./kinds/lww-register";
 import { RGA } from "./kinds/rga";
 
 /**
- * Entity classes {@link Codec} decodes, keyed by the `metadata.kind` they encode.
+ * Decoders indexed by `metadata.kind`.
  *
  * @example
  * import { entities } from "@goodstate/entities/codec";
@@ -20,21 +20,22 @@ export const entities: { LWWRegister: typeof LWWRegister; GMap: typeof GMap; RGA
 };
 
 /**
- * Asserts that `kind` names an entity class {@link Codec} decodes.
+ * Checks that `Codec` recognizes the entity kind.
  *
- * @throws {EntityKindUnknownError} When {@link entities} has no own entry for `kind`.
+ * @throws {EntityKindUnknownError} If `kind` is absent from {@link entities}.
  *
  * @example
  * import { assertDecodable } from "@goodstate/entities/codec";
  *
- * assertDecodable(entry.metadata.kind); // throws EntityKindUnknownError for a kind only a newer version knows
+ * assertDecodable("GMap");
+ * assertDecodable("Unknown"); // throws EntityKindUnknownError
  */
 export function assertDecodable(kind: string): asserts kind is keyof typeof entities {
 	if (!Object.hasOwn(entities, kind)) throw new EntityKindUnknownError(kind, Object.keys(entities));
 }
 
 /**
- * Converts entities to and from their {@link Encoded} form.
+ * Encodes and decodes entire entity trees.
  *
  * @example
  * import { Codec } from "@goodstate/entities/codec";
@@ -43,19 +44,18 @@ export function assertDecodable(kind: string): asserts kind is keyof typeof enti
  * const copy = codec.decode(JSON.parse(JSON.stringify(codec.encode(entity))));
  */
 export class Codec {
-	/** Returns `entity` and its children in encoded form. */
+	/** Includes all nested entities. */
 	public encode(entity: Entity): Encoded {
 		return entity.encode();
 	}
 
 	/**
-	 * Decodes an untrusted value into a new entity tree and advances the local clock to its newest timestamp, so local
-	 * writes made afterwards win over it.
+	 * Decodes an entity tree and advances the local clock so later local writes win.
 	 *
-	 * @throws {EncodedEntityMalformedError} When the value isn't a valid encoded entity.
-	 * @throws {EntityKindUnknownError} When `metadata.kind` names no registered entity class.
-	 * @throws {RGAItemsUnplacedError} When an encoded RGA has items its positions don't order.
-	 * @throws {TimestampMalformedError} When a timestamp can't be parsed.
+	 * @throws {EncodedEntityMalformedError} For invalid entity data.
+	 * @throws {EntityKindUnknownError} For an unregistered `metadata.kind`.
+	 * @throws {RGAItemsUnplacedError} For list items without a reachable position.
+	 * @throws {TimestampMalformedError} For an invalid timestamp.
 	 */
 	public decode(value: unknown): Entity {
 		assertEncoded(value);

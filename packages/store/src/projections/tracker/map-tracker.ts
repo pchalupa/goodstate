@@ -8,10 +8,9 @@ import type { Projector } from "../projector";
 import { Tracker } from "./tracker";
 import type { Trackers } from "./trackers";
 
-/** Tracker of a map in a draft, which shows only the declared fields. */
 export class MapTracker extends Tracker<GMap<Record<string, Entity>>, Record<string, unknown>> {
 	readonly #fields: ReadonlyMap<string, Projector>;
-	/** Primitive fields read before the tracker filled, kept so a later fill shows the same values. */
+	/** A later fill must preserve primitive values the recipe already read. */
 	#reads?: Map<string, unknown>;
 
 	constructor(

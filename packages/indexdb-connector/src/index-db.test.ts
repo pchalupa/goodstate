@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IndexDb } from "./index-db";
 
-/** Reads what the object store `root` of the database `name` holds under the key `root`, without `IndexDb`. */
+/** Bypasses `IndexDb` to check the persisted layout directly. */
 const readStored = (name: string, root: string) =>
 	new Promise<unknown>((resolve, reject) => {
 		const opening = indexedDB.open(name);

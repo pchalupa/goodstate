@@ -10,17 +10,17 @@ import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 import { RGAItemsUnplacedError } from "../errors/rga-items-unplaced-error";
 
-/** One placement of a key in the list, made when the key was added or moved. */
+/** Each insertion or move creates a distinct position. */
 interface Position {
 	readonly key: string;
-	/** When the key was placed, which also identifies the position. */
+	/** Unique identifier for this placement. */
 	readonly at: Time;
-	/** `at` of the position this one follows, or `undefined` at the head of the list. */
+	/** Previous position's timestamp, or `undefined` at the head. */
 	readonly after: Time | undefined;
 }
 
 /**
- * Replicated growable array (RGA): a list of child entities whose order converges and whose removals stay removed.
+ * Replicated list with deterministic ordering and permanent removals.
  *
  * @example
  * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
@@ -35,16 +35,15 @@ interface Position {
 export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	readonly #items = new Map<string, Value>();
 	readonly #cachedItems = new InvalidatableCache<Value[]>();
-	/** Every position ever recorded, keyed by its `at` timestamp. */
+	/** Includes old positions because later inserts may still refer to them. */
 	readonly #positions = new Map<string, Position>();
-	/** Newest position of each key. */
 	readonly #currentPositions = new Map<string, Position>();
 	readonly #tombstones = new Set<string>();
 
 	/**
-	 * Creates a list holding `items` in order.
+	 * Preserves the initial item order.
 	 *
-	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
+	 * @param key Shared by all copies. Defaults to a random UUID.
 	 */
 	constructor(items: Value[] = [], key?: string) {
 		super("RGA", key);
@@ -53,11 +52,9 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Live items as a frozen array, each at its newest position, kept as the same array until items are added, removed
-	 * or moved.
+	 * Frozen live items, reused until membership or order changes.
 	 *
-	 * Every position is followed by the ones placed after it, newest first, so concurrent inserts at the same place end
-	 * up in the same order on every replica.
+	 * Concurrent inserts at the same position appear newest first.
 	 */
 	public get current(): Value[] {
 		return this.#cachedItems.ensure(() => {
@@ -93,10 +90,9 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Makes the list hold exactly `items` in that order, moving as few items as possible.
+	 * Reorders live items and permanently removes omitted keys.
 	 *
-	 * Repeated and removed keys are skipped, and an item under a live key merges into the live one, which stays as it is
-	 * when their kinds differ.
+	 * Skips repeated and removed keys. Existing items merge only with items of the same kind.
 	 */
 	public set current(items: Value[]) {
 		const before = this.current;
@@ -176,7 +172,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Iterates the live items in order, unaffected by changes made during the iteration.
+	 * Iterates a snapshot of the live item order.
 	 *
 	 * @example
 	 * for (const tag of tags) console.log(tag.current);
@@ -186,7 +182,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Returns the item with `key`, or `undefined` when it's missing or removed.
+	 * Returns `undefined` for unknown or removed keys.
 	 *
 	 * @example
 	 * tags.get(tagId)?.set(() => "urgent");
@@ -196,10 +192,9 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Returns a copy with each item replaced by `transform`'s result, leaving out items it returns `undefined` or another
-	 * key for.
+	 * Transforms live items while preserving positions and tombstones.
 	 *
-	 * Left-out items aren't removed, since the copy keeps every position and tombstone.
+	 * Returning `undefined` or changing a key omits the item without marking it removed.
 	 *
 	 * @example
 	 * const open = tickets.derive((ticket) => {
@@ -223,13 +218,11 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Merges `other`, a copy of this list from another replica, where removals win and items with the same key and kind
-	 * merge.
-	 *
-	 * Items only `other` holds move into this list.
+	 * Removals win. Items with matching keys and kinds merge, and new items are adopted by reference.
 	 *
 	 * @example
-	 * tags.merge(RGA.decode(JSON.parse(message), new Codec()));
+	 * const local = RGA.decode(JSON.parse(saved), new Codec());
+	 * local.merge(RGA.decode(JSON.parse(message), new Codec()));
 	 */
 	public merge(other: RGA<Value>): this {
 		const before = this.current;
@@ -251,8 +244,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Returns the list in encoded form: live items in order in `data`, and the positions and tombstones merges need in
-	 * `metadata`.
+	 * Encodes live items in order, preserving positions and tombstones for future merges.
 	 *
 	 * @example
 	 * localStorage.setItem("tags", JSON.stringify(tags.encode()));
@@ -278,12 +270,12 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Decodes a list, decoding its items with `decoder` and advancing the local clock to its newest position.
+	 * Restores the list and advances the local clock to account for its positions.
 	 *
-	 * @throws {EncodedEntityMalformedError} When `data` isn't an array or holds items of two kinds under one key, or when
-	 * the tombstones or positions are malformed.
-	 * @throws {TimestampMalformedError} When a position's timestamp can't be parsed.
-	 * @throws {RGAItemsUnplacedError} When an item has no position that places it in the list.
+	 * @throws {EncodedEntityMalformedError} For malformed items, tombstones, positions or conflicting kinds under one
+	 * key.
+	 * @throws {TimestampMalformedError} For an invalid position timestamp.
+	 * @throws {RGAItemsUnplacedError} For a live item without a reachable position.
 	 *
 	 * @example
 	 * const tags = RGA.decode(JSON.parse(text), new Codec());
@@ -347,7 +339,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Checks whether `entity` is a list, whatever its items.
+	 * Checks the list kind without inspecting its items.
 	 *
 	 * @example
 	 * if (RGA.is(entity)) console.log(entity.size);
@@ -357,9 +349,9 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 	}
 
 	/**
-	 * Asserts that `entity` is a list, whatever its items.
+	 * Narrows to a list without checking individual items.
 	 *
-	 * @throws {EntityMismatchError} When it isn't.
+	 * @throws {EntityMismatchError} If the value isn't an `RGA`.
 	 *
 	 * @example
 	 * const tags = settings.get("tags");
@@ -371,7 +363,7 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 		if (!RGA.is(entity)) throw new EntityMismatchError("RGA");
 	}
 
-	/** Makes `item` live, or merges it into the live item with its key when their kinds match; ignores removed keys. */
+	/** A removed key can never become live again. */
 	#adopt(item: Value): void {
 		const live = this.#items.get(item.key);
 
@@ -385,7 +377,6 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 		}
 	}
 
-	/** Stores `position` unless known. */
 	#record(position: Position): void {
 		const id = position.at.toString();
 
@@ -400,7 +391,6 @@ export class RGA<Value extends Entity> extends Entity<Value[], "RGA"> {
 		}
 	}
 
-	/** Drops the item under `key` and marks the key removed. */
 	#bury(key: string): void {
 		this.#items.delete(key);
 		this.#tombstones.add(key);

@@ -3,7 +3,7 @@ import type { Unsubscribe } from "@goodstate/observable/observable";
 import type { Entries } from "./connector";
 
 /**
- * State a `SyncEngine` keeps in sync, such as a `Store` from `@goodstate/store`.
+ * State source and merge target for `SyncEngine`, typically a `Store`.
  *
  * @example
  * import { BroadcastConnector } from "@goodstate/broadcast-connector";
@@ -15,13 +15,13 @@ import type { Entries } from "./connector";
  * shareBetweenTabs(store).connect();
  */
 export interface Replica {
-	/** Schema whose property names are the roots the engine syncs, the only part of it the engine reads. */
+	/** Only the property names determine which roots sync. */
 	readonly schema: { readonly properties: Readonly<Record<string, unknown>> };
 
-	/** Returns the encoded entries of `roots` in `data`, which the engine asks for when it sends a batch. */
+	/** Encodes the requested roots for one outgoing batch. */
 	encode(roots: readonly string[]): { data: Entries };
-	/** Merges received entries, keyed by root name, in one change; the engine passes only the roots `schema` declares. */
+	/** Merges a batch of declared roots in one change. */
 	merge(entries: Entries): void;
-	/** Calls `listener` with the names of the roots each change touched, which the engine pushes. */
+	/** Reports changed root names for the next push. */
 	onChange(listener: (roots: readonly string[]) => void): Unsubscribe;
 }

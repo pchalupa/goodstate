@@ -1,14 +1,11 @@
 import type { Delegatable } from "@goodstate/observable";
 
-/** Receiver of what other tabs write under a {@link LocalStorage}'s name. */
 export interface LocalStorageDelegate {
-	/** Reports an entry another tab wrote, with `name` stripped of the prefix. */
+	/** The key prefix has already been stripped. */
 	localStorageDidChange(name: string, entry: unknown): void;
-	/** Reports a value another tab wrote that isn't JSON. */
 	localStorageDidFail(error: unknown): void;
 }
 
-/** JSON entries stored under one name in `localStorage`. */
 export class LocalStorage implements Delegatable<LocalStorageDelegate> {
 	public delegate?: LocalStorageDelegate;
 
@@ -18,7 +15,6 @@ export class LocalStorage implements Delegatable<LocalStorageDelegate> {
 		this.#prefix = `${name}:`;
 	}
 
-	/** Reads the entry saved under `name`, or `undefined` when there is none, and throws when it isn't JSON. */
 	public get(name: string): unknown {
 		const value = localStorage.getItem(this.#prefix + name);
 
@@ -29,7 +25,6 @@ export class LocalStorage implements Delegatable<LocalStorageDelegate> {
 		localStorage.setItem(this.#prefix + name, JSON.stringify(entry));
 	}
 
-	/** Tells the delegate about entries other tabs write until `signal` aborts. */
 	public listen(signal: AbortSignal): void {
 		addEventListener(
 			"storage",

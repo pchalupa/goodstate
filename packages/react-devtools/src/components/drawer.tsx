@@ -3,17 +3,13 @@ import type { ReactNode } from "react";
 import { css } from "../styles/css";
 import { Button } from "./button";
 
-/** Props of the devtools drawer. */
 export interface DrawerProps {
-	/** Heading shown in the drawer's bar. */
 	title: string;
-	/** Accessible name of the drawer. */
 	label: string;
 	children: ReactNode;
 	onClose: () => void;
 }
 
-/** Renders a panel docked to the bottom of the viewport, with a title bar and a close button. */
 export function Drawer({ title, label, children, onClose }: DrawerProps): ReactNode {
 	return (
 		<aside className="drawer" aria-label={label}>

@@ -1,6 +1,4 @@
-/** One IndexedDB transaction whose outcome settles a single shared promise. */
 export class IndexDbTransaction {
-	/** Promise that resolves when the transaction commits and rejects with its error when it aborts. */
 	public readonly completion: Promise<void>;
 
 	readonly #transaction: IDBTransaction;
@@ -14,7 +12,7 @@ export class IndexDbTransaction {
 		this.completion.catch(() => undefined);
 	}
 
-	/** Queues a write, aborting the whole transaction when queueing it throws. */
+	/** Abort the entire batch even if a write fails before it enters the queue. */
 	public put(storeName: string, key: string, value: unknown): void {
 		try {
 			this.#transaction.objectStore(storeName).put(value, key);
@@ -24,7 +22,7 @@ export class IndexDbTransaction {
 		}
 	}
 
-	/** Reads the value stored under `key`, resolving once the whole transaction completes. */
+	/** Waits for the transaction to commit before exposing the result. */
 	public async get(storeName: string, key: string): Promise<unknown> {
 		const request = this.#transaction.objectStore(storeName).get(key);
 

@@ -5,7 +5,7 @@ import type { DurableObjectStorage } from "./durable-object-storage";
 export type { DurableObjectStorage } from "./durable-object-storage";
 
 /**
- * Connector that persists a replica in a Durable Object's storage, one key per root.
+ * Saves each root under its own key in Durable Object storage.
  *
  * @example
  * import { DurableObjectConnector } from "@goodstate/durable-object-connector";
@@ -18,7 +18,7 @@ export type { DurableObjectStorage } from "./durable-object-storage";
  * await sync.ready();
  */
 export class DurableObjectConnector implements Connector {
-	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
+	/** Set by the `SyncEngine` that owns this connector. */
 	public delegate?: ConnectorDelegate;
 
 	readonly #storage: DurableObjectStorage;
@@ -27,18 +27,18 @@ export class DurableObjectConnector implements Connector {
 		this.#storage = storage;
 	}
 
-	/** Reads every stored root and hands them to the engine in one batch. */
+	/** Delivers all saved roots in one batch. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		const stored = await this.#storage.get([...roots]);
 
 		if (!signal.aborted) this.delegate?.connectorDidReceive(Object.fromEntries(stored));
 	}
 
-	/** Writes the provided roots in one `put`, each under its own key. */
+	/** Writes the batch atomically with one `put`. */
 	public async send(entries: Entries): Promise<void> {
 		if (Object.keys(entries).length) await this.#storage.put({ ...entries });
 	}
 
-	/** Does nothing, since reading and writing storage needs no open connection. */
+	/** No connection to release. */
 	public close(): void {}
 }

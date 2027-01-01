@@ -1,7 +1,7 @@
 const stale: unique symbol = Symbol("stale");
 
 /**
- * Lazily computed value kept until invalidated, falsy values included.
+ * Caches the first result, including falsy values, until invalidated.
  *
  * @example
  * import { InvalidatableCache } from "@goodstate/cache/invalidatable-cache";
@@ -16,14 +16,14 @@ const stale: unique symbol = Symbol("stale");
 export class InvalidatableCache<Value> {
 	#value: Value | typeof stale = stale;
 
-	/** Returns the kept value, computing it with `load` first when there's none. */
+	/** Runs `load` only on a cache miss. */
 	public ensure(load: () => Value): Value {
 		if (this.#value === stale) this.#value = load();
 
 		return this.#value;
 	}
 
-	/** Drops the kept value, so the next {@link InvalidatableCache.ensure} computes it again. */
+	/** Forces the next `ensure` to reload. */
 	public invalidate(): void {
 		this.#value = stale;
 	}

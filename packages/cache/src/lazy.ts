@@ -1,7 +1,7 @@
 const unloaded: unique symbol = Symbol("unloaded");
 
 /**
- * Value computed on first use and kept for good, falsy values included.
+ * Computes once on demand and caches even falsy results.
  *
  * @example
  * import { Lazy } from "@goodstate/cache/lazy";
@@ -19,7 +19,7 @@ export class Lazy<Value> {
 		this.#load = load;
 	}
 
-	/** Returns the value, computing it on the first call. */
+	/** Reuses the first successful result. */
 	public ensure(): Value {
 		if (this.#value === unloaded) this.#value = this.#load();
 

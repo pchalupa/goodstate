@@ -6,15 +6,13 @@ import { libraryConfig } from "@goodstate/build-config/tsdown";
 import { build } from "tsdown";
 import type { Plugin } from "vitest/config";
 
-/** Pattern of each value import of a relative or `@goodstate/*` module, capturing its specifier. */
 const bundledImport = /^import (?!type )[^;]*? from "((?:\.{1,2}\/|@goodstate\/)[^"]+)";$/gm;
 
-/** Returns the CodSpeed plugin plus {@link bundleForBenchmark}, so benchmarks measure built code. */
+/** Benchmarks the bundled code consumers run. */
 export function benchmarkPlugin(): Plugin[] {
 	return [codspeedPlugin(), bundleForBenchmark()];
 }
 
-/** Bundles the modules benchmark files import when benchmarking, and resolves those imports to the bundles. */
 function bundleForBenchmark(): Plugin {
 	const bundled = new Map<string, string>();
 

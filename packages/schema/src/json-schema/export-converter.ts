@@ -10,9 +10,7 @@ import type { Shape } from "../shape";
 import { StringShape } from "../string-shape";
 import { JSON_SCHEMA_DIALECT, type JSONSchemaDocument, type JSONSchemaNode } from "./json-schema-document";
 
-/** Converter that writes shapes into a JSON Schema document, every node inline. */
 export class ExportConverter {
-	/** Exports root properties as a JSON Schema 2020-12 document. */
 	public static export(properties: Record<string, Shape>): JSONSchemaDocument {
 		const document: JSONSchemaDocument = {
 			$schema: JSON_SCHEMA_DIALECT,
@@ -23,7 +21,6 @@ export class ExportConverter {
 		return document;
 	}
 
-	/** Exports properties, all of them required. */
 	static #exportProperties(properties: Record<string, Shape>): {
 		properties: Record<string, JSONSchemaNode>;
 		required: string[];
@@ -42,7 +39,6 @@ export class ExportConverter {
 		return { properties: Object.fromEntries(nodes), required };
 	}
 
-	/** Writes a shape's node with its annotations. */
 	static #exportShape(shape: Shape): JSONSchemaNode {
 		const annotations: Pick<Shape, "title" | "description"> = {};
 

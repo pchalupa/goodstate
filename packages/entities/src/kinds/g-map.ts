@@ -7,32 +7,23 @@ import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
- * Grow-only map of named child entities: merging keeps every field from both sides and merges same-named fields.
+ * Grow-only map that merges child entities by field name.
  *
  * @example
  * import { GMap } from "@goodstate/entities/kinds/g-map";
  * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
  *
- * const user = new GMap({ name: new LWWRegister("Ada"), age: new LWWRegister(36) });
- *
- * user.get("name")?.set(() => "Ada Lovelace");
- *
- * @example
- * import { Codec } from "@goodstate/entities/codec";
- * import { GMap } from "@goodstate/entities/kinds/g-map";
- *
- * const remote = new Codec().decode(JSON.parse(message));
- *
- * GMap.assert(remote);
- * settings.merge(remote);
+ * const user = new GMap({ name: new LWWRegister("Ada") });
+ * user.current.name.set(() => "Ada Lovelace");
+ * user.current.name.current; // "Ada Lovelace"
  */
 export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, "GMap"> {
 	#fields: Fields;
 
 	/**
-	 * Creates a map of `fields`, copying the object.
+	 * Shallow-copies and freezes the field map.
 	 *
-	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
+	 * @param key Shared by all copies. Defaults to a random UUID.
 	 */
 	constructor(fields: Fields, key?: string) {
 		super("GMap", key);
@@ -43,17 +34,17 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 		this.#fields = copy;
 	}
 
-	/** Name `Object.prototype.toString` reports, as in `[object GMap]`. */
+	/** Tag used by `Object.prototype.toString`. */
 	public get [Symbol.toStringTag](): string {
 		return "GMap";
 	}
 
-	/** Fields by name, as a frozen object. */
+	/** Frozen field map with live child entities. */
 	public get current(): Fields {
 		return this.#fields;
 	}
 
-	/** Puts `fields` in place of the same-named fields, keeping the others. */
+	/** Replaces only the supplied fields. */
 	public set current(fields: Fields) {
 		const next = { ...this.#fields, ...fields };
 
@@ -62,16 +53,12 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 		this.didChange();
 	}
 
-	/** Returns the field named `name`, or `undefined` when the map has none. */
+	/** Returns `undefined` for missing or inherited fields. */
 	public get(name: string): Entity | undefined {
 		if (Object.hasOwn(this.#fields, name)) return this.#fields[name];
 	}
 
-	/**
-	 * Merges same-named fields of the same kind and adopts the fields only `remote` has.
-	 *
-	 * The adopted fields move into this map.
-	 */
+	/** Merges matching kinds and adopts new fields by reference. Existing fields win on kind conflicts. */
 	public merge(remote: GMap<Fields>): this {
 		let next: Fields | undefined;
 
@@ -103,7 +90,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 	}
 
 	/**
-	 * Returns a copy with each field replaced by `transform`'s result, leaving out fields it returns `undefined` for.
+	 * Transforms fields and omits any for which `transform` returns `undefined`.
 	 *
 	 * @example
 	 * const shared = settings.derive((field, name) => {
@@ -125,7 +112,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 	}
 
 	/**
-	 * Returns the map in encoded form, each field encoded under its name.
+	 * Encodes each field under its name.
 	 *
 	 * @example
 	 * localStorage.setItem("settings", JSON.stringify(settings.encode()));
@@ -146,9 +133,9 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 	}
 
 	/**
-	 * Decodes a map from its encoded form, decoding each field with `decoder`.
+	 * Rebuilds the map using `decoder` for each field.
 	 *
-	 * @throws {EncodedEntityMalformedError} When `encoded.data` isn't an object of encoded fields.
+	 * @throws {EncodedEntityMalformedError} If `encoded.data` isn't a field map.
 	 *
 	 * @example
 	 * const settings = GMap.decode(JSON.parse(text), new Codec());
@@ -175,7 +162,7 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 	}
 
 	/**
-	 * Checks whether `entity` is a map, whatever its fields.
+	 * Checks the map kind without inspecting its fields.
 	 *
 	 * @example
 	 * if (GMap.is(entity)) console.log(Object.keys(entity.current));
@@ -185,9 +172,14 @@ export class GMap<Fields extends Record<string, Entity>> extends Entity<Fields, 
 	}
 
 	/**
-	 * Asserts that `entity` is a map, whatever its fields.
+	 * Narrows to a map without checking individual fields.
 	 *
-	 * @throws {EntityMismatchError} When it isn't.
+	 * @throws {EntityMismatchError} If the value isn't a `GMap`.
+	 *
+	 * @example
+	 * const remote = new Codec().decode(JSON.parse(message));
+	 * GMap.assert(remote);
+	 * settings.merge(remote);
 	 */
 	public static override assert(entity: unknown): asserts entity is GMap<Record<string, Entity>> {
 		if (!GMap.is(entity)) throw new EntityMismatchError("GMap");

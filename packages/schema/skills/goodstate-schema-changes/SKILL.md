@@ -105,7 +105,7 @@ export const schema = new Schema({
 	notes: array(
 		object({
 			id: string(),
-			/** @deprecated Write `heading`. Old builds and backups still hold `title`. */
+			/** @deprecated Write `heading`. Older builds and backups still use `title`. */
 			title: string(),
 			heading: string(),
 		}),

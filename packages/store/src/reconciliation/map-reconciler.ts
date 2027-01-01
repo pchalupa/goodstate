@@ -5,7 +5,6 @@ import { Time } from "@goodstate/time";
 
 import type { ReconcileContext, Reconciler } from "./reconciler";
 
-/** Reconciler of an object shape, which writes its declared fields into a `GMap` entity. */
 export class MapReconciler implements Reconciler {
 	readonly #fields: ReadonlyMap<string, Reconciler>;
 
@@ -45,7 +44,7 @@ export class MapReconciler implements Reconciler {
 		}
 	}
 
-	/** Conforms declared fields to the schema and keeps undeclared fields unchanged. */
+	/** Preserves unknown fields so older replicas can pass them on. */
 	public conform(remote: Entity): Entity | undefined {
 		if (GMap.is(remote)) {
 			const derived = remote.derive((field, name) => {
@@ -76,7 +75,6 @@ export class MapReconciler implements Reconciler {
 		}
 	}
 
-	/** Returns the reconciler of the declared field `name`, or `undefined` when the schema doesn't declare it. */
 	public get(name: string): Reconciler | undefined {
 		return this.#fields.get(name);
 	}

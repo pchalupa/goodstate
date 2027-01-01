@@ -63,7 +63,7 @@ const move = <Value extends Entity>(rga: RGA<Value>, key: string, anchorKey?: st
 	rga.current = items;
 };
 
-/** Returns a pseudo-random generator of numbers in [0, 1) that repeats its sequence for the same `seed`. */
+/** Reuse the seed to replay a failing sequence. */
 const seeded = (seed: number): (() => number) => {
 	let state = seed;
 

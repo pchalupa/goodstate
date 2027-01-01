@@ -1,5 +1,5 @@
 /**
- * Object that reports its events to a single delegate, unlike an `Observable`.
+ * Sends events to a single delegate.
  *
  * @example
  * import type { Delegatable } from "@goodstate/observable";
@@ -8,15 +8,12 @@
  * 	uploadDidFinish(url: string): void;
  * }
  *
- * class Upload implements Delegatable<UploadDelegate> {
- * 	public delegate?: UploadDelegate;
- *
- * 	private finish(url: string): void {
- * 		this.delegate?.uploadDidFinish(url);
- * 	}
- * }
+ * const upload: Delegatable<UploadDelegate> = {
+ * 	delegate: { uploadDidFinish: (url) => console.log(url) },
+ * };
+ * upload.delegate?.uploadDidFinish("/photo.jpg");
  */
 export interface Delegatable<Delegate> {
-	/** Receiver of this object's events, which are dropped while it's unset. */
+	/** Events are dropped while the delegate is unset. */
 	delegate?: Delegate;
 }

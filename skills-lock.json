@@ -43,7 +43,7 @@
 			"source": "pchalupa/skills",
 			"sourceType": "github",
 			"skillPath": "skills/development/jsdoc-authoring/SKILL.md",
-			"computedHash": "914cda10245fa5d7c1c179399f23f1cd9bf96ce5737beff53db467977a368b30"
+			"computedHash": "dbd830d3e1de63ffead9e3ebd5bdb5f0010d33c6f4c568a2b1f00cd9b4fb9b72"
 		},
 		"pull-request-authoring": {
 			"source": "pchalupa/skills",

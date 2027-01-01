@@ -1,5 +1,5 @@
 /**
- * The part of a Durable Object's `ctx.storage` the connector uses.
+ * Storage operations required from a Durable Object's `ctx.storage`.
  *
  * @example
  * import { DurableObjectConnector, type DurableObjectStorage } from "@goodstate/durable-object-connector";
@@ -10,8 +10,8 @@
  * persist(ctx.storage).connect();
  */
 export interface DurableObjectStorage {
-	/** Reads the values stored under `keys`, leaving out the keys with nothing stored. */
+	/** Omits missing keys from the result. */
 	get(keys: string[]): Promise<Map<string, unknown>>;
-	/** Writes every entry under its own key in one atomic call. */
+	/** Writes all entries atomically. */
 	put(entries: Record<string, unknown>): Promise<void>;
 }

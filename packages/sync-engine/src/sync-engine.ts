@@ -7,10 +7,9 @@ import type { Replica } from "./replica";
 import { Session, type SessionState } from "./session";
 
 /**
- * Engine that keeps a {@link Replica} in sync with storage, another tab or a remote peer through a {@link Connector}.
+ * Syncs a replica with storage or another peer through one connector.
  *
- * A new engine is idle: add the `onError` and `onStateChange` listeners first, then call `connect()`. It never retries
- * by itself, so call `retry()` once it's `disconnected`.
+ * Subscribe before `connect()`. After disconnection, call `retry()` to resume.
  *
  * @example
  * import { SseConnector } from "@goodstate/sse-connector";
@@ -22,11 +21,7 @@ import { Session, type SessionState } from "./session";
  * remote.connect();
  */
 export class SyncEngine<Wire extends Connector = Connector> {
-	/**
-	 * The connector this engine drives, typed as the one passed to the constructor.
-	 *
-	 * Its `delegate` and its `open`, `send` and `close` calls belong to the engine.
-	 */
+	/** The engine owns this connector's delegate and lifecycle. */
 	public readonly connector: Wire;
 
 	readonly #outbox: Outbox = new Outbox();
@@ -35,9 +30,9 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	readonly #replica: Replica;
 
 	/**
-	 * Creates an idle engine, which loads and saves nothing until `connect()`.
+	 * Starts idle until `connect()`.
 	 *
-	 * @param connector Connector no other engine uses, since the engine takes over its `delegate`.
+	 * @param connector Give each engine its own connector.
 	 */
 	constructor(replica: Replica, connector: Wire) {
 		this.#replica = replica;
@@ -96,43 +91,43 @@ export class SyncEngine<Wire extends Connector = Connector> {
 		};
 	}
 
-	/** Current connection state, which `onStateChange` reports as it changes. */
+	/** Current connection state. */
 	public get state(): SessionState {
 		return this.#session.state;
 	}
 
-	/** Whether the engine waits for its first `connect()`, so nothing loads or saves yet. */
+	/** Waiting for the first `connect()`. */
 	public get idle(): boolean {
 		return this.#session.idle;
 	}
 
-	/** Whether the connector is opening and loading the initial state. */
+	/** Opening the connection and loading initial state. */
 	public get connecting(): boolean {
 		return this.#session.connecting;
 	}
 
-	/** Whether the initial state is merged and the engine pushes every change. */
+	/** Ready to push changes. */
 	public get connected(): boolean {
 		return this.#session.connected;
 	}
 
-	/** Whether the last attempt failed or the connector gave up, and nothing syncs until `retry()` or `reconnect()`. */
+	/** Sync has stopped until `retry()` or `reconnect()`. */
 	public get disconnected(): boolean {
 		return this.#session.disconnected;
 	}
 
-	/** Whether `dispose()` stopped the engine for good. */
+	/** Permanently stopped by `dispose()`. */
 	public get disposed(): boolean {
 		return this.#session.disposed;
 	}
 
-	/** Opens the first connection of an idle engine, and does nothing in any other state. */
+	/** Starts the first connection. Only takes effect while idle. */
 	public connect(): void {
 		this.#session.connect();
 	}
 
 	/**
-	 * Opens a new connection for a disconnected engine, and does nothing in any other state.
+	 * Retries only when disconnected.
 	 *
 	 * @example
 	 * document.addEventListener("visibilitychange", () => {
@@ -144,10 +139,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Replaces a connected or disconnected engine's connection with a new one, which merges the initial state and pushes
-	 * the full state.
-	 *
-	 * Does nothing while the engine is idle, connecting or disposed.
+	 * Opens a fresh connection from `connected` or `disconnected`, then pushes all roots after loading initial state.
 	 *
 	 * @example
 	 * addEventListener("online", () => remote.reconnect());
@@ -161,16 +153,13 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Stops the engine for good, closing any connection, so it can't connect again.
+	 * Closes the connection permanently. Flush pending changes first if they must be delivered.
 	 *
 	 * @example
-	 * sync.connect();
-	 *
 	 * try {
-	 * 	await sync.ready({ signal: AbortSignal.timeout(5_000) });
-	 * 	render(store.query((state) => state.todos));
+	 * 	await remote.flush();
 	 * } finally {
-	 * 	sync.dispose();
+	 * 	remote.dispose();
 	 * }
 	 */
 	public dispose(): void {
@@ -178,20 +167,15 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Resolves once the engine is connected and has merged its initial state, waiting while it's idle or connecting.
+	 * Waits for the initial load. An idle engine still needs `connect()`.
 	 *
-	 * @throws {Error} When the engine is or becomes disconnected. The error behind it, if any, goes to `onError`.
-	 * @throws {DOMException} When the engine is or becomes disposed, with the name `AbortError`.
-	 * @throws When `signal` aborts, with its reason. Aborting stops only the wait, not the engine.
+	 * @throws {Error} On disconnection. Subscribe to `onError` for the underlying failure.
+	 * @throws {DOMException} With name `AbortError` on disposal.
+	 * @throws The signal's reason if aborted. Only the wait is cancelled.
 	 *
 	 * @example
 	 * remote.connect();
 	 * await remote.ready({ signal: AbortSignal.timeout(5_000) });
-	 *
-	 * @example
-	 * sync.connect(); // the first time
-	 * sync.retry(); // after a failure
-	 * await sync.ready();
 	 */
 	public ready({ signal }: { signal?: AbortSignal } = {}): Promise<void> {
 		return new Promise((resolve, reject) => {
@@ -228,18 +212,16 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Resolves once every change made before the call has been delivered, resending roots from a failed batch.
+	 * Waits for changes made before this call, retrying pending roots from failed batches.
 	 *
-	 * It doesn't wait for later changes, so stop making them before the last `flush()` when you shut down.
+	 * Stop making changes before the final flush. Later edits can remain pending.
 	 *
-	 * @throws {SyncEngineNotConnectedError} When the engine isn't connected, or loses its connection before the changes
-	 * are delivered and isn't connected again by then.
-	 * @throws When the batch with these changes fails, with the connector's error, which `onError` also gets while the
-	 * engine is connected.
+	 * @throws {SyncEngineNotConnectedError} If the engine isn't connected when the wait starts or ends.
+	 * @throws The connector's error if the batch fails. A connected engine also reports it to `onError`.
 	 *
 	 * @example
 	 * store.merge(entries);
-	 * await sync.flush();
+	 * await remote.flush();
 	 */
 	public async flush(): Promise<void> {
 		if (!this.connected) throw new SyncEngineNotConnectedError();
@@ -250,7 +232,7 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Calls `listener` with every state the engine moves to, but not with the current one.
+	 * Reports future state transitions without replaying the current state.
 	 *
 	 * @example
 	 * remote.onStateChange((state) => {
@@ -262,18 +244,14 @@ export class SyncEngine<Wire extends Connector = Connector> {
 	}
 
 	/**
-	 * Calls `listener` with errors from opening, sending and merging, and with failures the connector reports.
+	 * Reports connection, send and merge failures. Subscribe before `connect()` to catch opening errors.
 	 *
-	 * Errors are dropped while no listener is subscribed, so subscribe before `connect()`.
-	 *
-	 * Don't call `flush()` or change the replica right in `listener`. Both send a failed batch again at once, which can
-	 * repeat for as long as sending fails.
+	 * Calling `flush()` or editing the replica inside the listener can trigger an immediate retry loop.
 	 */
 	public onError(listener: (error: unknown) => void): Unsubscribe {
 		return this.#errorObservable.subscribe(listener);
 	}
 
-	/** Merges the received entries the schema declares in one change. */
 	#merge(entries: Entries): void {
 		const known: Record<string, unknown> = {};
 

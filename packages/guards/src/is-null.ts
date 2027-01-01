@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is `null`, not `undefined`.
+ * Accepts only `null`.
  *
  * @example
  * import { isNull } from "@goodstate/guards/is-null";

@@ -19,27 +19,22 @@ type ReadonlyData<Value> = {
 };
 
 /**
- * In-memory replica of schema-typed state that applies local edits, merges entries from other replicas and reports
- * what changed.
- *
- * A new store holds only the schema defaults and does no I/O: create one per app and connect a `SyncEngine` to load,
- * save and share its state.
+ * In-memory replica initialized with schema defaults. Connect a `SyncEngine` for persistence or sync.
  *
  * @example
  * import { array, enumeration, object, Schema, string } from "@goodstate/schema";
  * import { Store } from "@goodstate/store";
  *
- * const store = new Store(new Schema({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) }));
+ * const schema = new Schema({ language: enumeration("en", "cs"), tags: array(object({ name: string() })) });
+ * const store = new Store(schema);
  *
  * store.mutate((draft) => {
- * 	draft.language = "cs";
  * 	draft.tags.push({ name: "urgent" });
  * });
- *
  * store.query((state) => state.tags.length); // 1
  */
 export class Store<StateSchema extends Schema = Schema> {
-	/** Schema that defines the store's roots, their types and their defaults. */
+	/** Defines the roots and their defaults. */
 	public readonly schema: StateSchema;
 
 	readonly #codec = new Codec();
@@ -47,7 +42,6 @@ export class Store<StateSchema extends Schema = Schema> {
 	readonly #changedRoots = new UniqueQueue<string>();
 	readonly #reconciler: MapReconciler;
 	readonly #projector: MapProjector;
-	/** Map entity whose fields are the roots. */
 	readonly #root: GMap<Record<string, Entity>>;
 
 	constructor(schema: StateSchema) {
@@ -57,7 +51,7 @@ export class Store<StateSchema extends Schema = Schema> {
 		this.#root = this.#reconciler.create(undefined, "state", Time.epoch());
 
 		EntityDelegate.attach(this.#root, {
-			/** Drops the projections a change of `entity` made stale and queues the top-level field it happened under. */
+			/** An uncached container has no cached ancestors to invalidate. */
 			report: (entity, delegate) => {
 				let stale: EntityDelegate | undefined = delegate;
 
@@ -69,12 +63,7 @@ export class Store<StateSchema extends Schema = Schema> {
 	}
 
 	/**
-	 * Runs `selector` once on a frozen snapshot of the current state, without subscribing to later changes.
-	 *
-	 * Unchanged parts of the snapshot keep their references between calls, so `===` tells whether a part changed.
-	 *
-	 * @example
-	 * const urgent = store.query((state) => state.tags.filter((tag) => tag.name === "urgent"));
+	 * Reads a frozen snapshot once without subscribing. Unchanged subtrees keep their references.
 	 *
 	 * @example
 	 * const tags = store.query((state) => state.tags);
@@ -94,10 +83,11 @@ export class Store<StateSchema extends Schema = Schema> {
 	}
 
 	/**
-	 * Applies the edits `recipe` makes to a draft of the state as one change.
+	 * Commits synchronous draft edits as one change.
 	 *
-	 * A recipe that throws applies nothing, what it returns is ignored, and its draft is detached once it returns. Array
-	 * items are matched by object identity, so a spread copy of an item replaces it with a new item.
+	 * Throw to discard edits. The draft detaches on return and the return value is ignored.
+	 *
+	 * Arrays match objects by identity and primitives by index. Spreading an object creates a new item.
 	 *
 	 * @example
 	 * store.mutate((draft) => {
@@ -121,14 +111,10 @@ export class Store<StateSchema extends Schema = Schema> {
 	}
 
 	/**
-	 * Returns one encoded entry per root property in `data`.
-	 *
-	 * @param roots Names of the roots to encode, every root by default. Unknown names are ignored.
+	 * Encodes all roots by default, ignoring unknown names.
 	 *
 	 * @example
-	 * for (const [name, entry] of Object.entries(store.encode().data)) localStorage.setItem(name, JSON.stringify(entry));
-	 *
-	 * @example
+	 * Object.keys(store.encode().data); // ["language", "tags"]
 	 * Object.keys(store.encode(["tags"]).data); // ["tags"]
 	 */
 	public encode(roots: readonly string[] = Object.keys(this.schema.properties)): Encoded<Record<string, Encoded>> {
@@ -144,18 +130,17 @@ export class Store<StateSchema extends Schema = Schema> {
 	}
 
 	/**
-	 * Merges encoded entries from another replica in one change.
+	 * Merges encoded roots in one change. Decoding failures leave the store unchanged.
 	 *
-	 * Every entry is decoded before any is merged, so an entry that throws leaves the store unchanged.
-	 *
-	 * @param entries Encoded entries keyed by root name. Unknown roots and entries of another kind or key are ignored.
-	 * @throws {EncodedEntityMalformedError} When an entry isn't a valid encoded entity.
-	 * @throws {EntityKindUnknownError} When an entry holds an entity kind this version can't decode.
-	 * @throws {RGAItemsUnplacedError} When an encoded list has items its positions don't order.
-	 * @throws {TimestampMalformedError} When a timestamp can't be parsed.
+	 * @param entries Encoded entries by root name. Skips unknown roots and decoded entries with mismatched keys or
+	 * kinds.
+	 * @throws {EncodedEntityMalformedError} For invalid entity data.
+	 * @throws {EntityKindUnknownError} For an unregistered entity kind.
+	 * @throws {RGAItemsUnplacedError} For a list item without a reachable position.
+	 * @throws {TimestampMalformedError} For an invalid timestamp.
 	 *
 	 * @example
-	 * worker.onmessage = (event) => store.merge(event.data.entries);
+	 * store.merge(otherStore.encode().data);
 	 */
 	public merge(entries: Readonly<Record<string, unknown>>): void {
 		const remotes = new Map<string, Entity>();
@@ -177,10 +162,9 @@ export class Store<StateSchema extends Schema = Schema> {
 	}
 
 	/**
-	 * Calls `listener` after each `mutate` or `merge` that changes something, with the names of the changed roots.
+	 * Reports changed root names synchronously during `mutate` or `merge`.
 	 *
-	 * Listeners run synchronously inside that call. Every listener runs even when one throws, and the call then rethrows
-	 * the first error.
+	 * All listeners run before the first listener error is rethrown. Changes remain applied.
 	 *
 	 * @example
 	 * const unsubscribe = store.onChange((roots) => {
@@ -191,7 +175,7 @@ export class Store<StateSchema extends Schema = Schema> {
 		return this.#changeObservable.subscribe(listener);
 	}
 
-	/** Runs `work` and notifies listeners of the roots it changed, even if it throws. */
+	/** Report even partial changes if reconciliation throws. */
 	#commit(work: () => void): void {
 		try {
 			work();

@@ -1,6 +1,6 @@
 import { defineRule, type ESTree, type Rule } from "@oxlint/plugins";
 
-/** Reports `this.#member` in static methods, because it throws when a subclass calls the method. */
+/** Static `this.#member` throws when a subclass calls the method. */
 export const noStaticPrivateThroughThis: Rule = defineRule({
 	meta: {
 		type: "problem",

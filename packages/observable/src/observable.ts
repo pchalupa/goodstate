@@ -1,5 +1,5 @@
 /**
- * Callback that receives the arguments of every notification it's subscribed to.
+ * Receives each notification synchronously.
  *
  * @example
  * import type { Observer, Unsubscribe } from "@goodstate/observable/observable";
@@ -11,20 +11,20 @@
 export type Observer<Arguments extends unknown[] = []> = (...args: Arguments) => void;
 
 /**
- * Function that ends the subscription it was returned for.
+ * Stops future notifications for one subscription.
  *
  * @example
  * import { Observable, type Unsubscribe } from "@goodstate/observable/observable";
  *
  * const changeObservable = new Observable();
- * const unsubscribe: Unsubscribe = changeObservable.subscribe(() => render());
- *
- * unsubscribe(); // render no longer runs on changes
+ * const unsubscribe: Unsubscribe = changeObservable.subscribe(() => console.log("changed"));
+ * unsubscribe();
+ * changeObservable.notify(); // No output.
  */
 export type Unsubscribe = () => void;
 
 /**
- * Synchronous publish and subscribe for any number of observers.
+ * Notifies subscribers synchronously.
  *
  * @example
  * import { Observable } from "@goodstate/observable/observable";
@@ -39,10 +39,9 @@ export class Observable<Arguments extends unknown[] = []> {
 	readonly #observers = new Set<Observer<Arguments>>();
 
 	/**
-	 * Calls `observer` on every notification until the returned function runs or `signal` aborts.
+	 * Calls the observer until the subscription ends or its signal aborts.
 	 *
-	 * Each call adds a separate subscription, so an observer subscribed twice is called twice. An already aborted
-	 * `signal` subscribes nothing.
+	 * Duplicate subscriptions fire separately. An already aborted signal skips registration.
 	 *
 	 * @example
 	 * const controller = new AbortController();
@@ -66,7 +65,7 @@ export class Observable<Arguments extends unknown[] = []> {
 	}
 
 	/**
-	 * Subscribes an observer to the next notification only and returns a function to cancel it.
+	 * Listens once. Call the returned function to cancel before the next notification.
 	 *
 	 * @example
 	 * const next = new Promise<string>((resolve) => stateChangeObservable.once(resolve));
@@ -80,7 +79,7 @@ export class Observable<Arguments extends unknown[] = []> {
 		return unsubscribe;
 	}
 
-	/** Calls every observer, then rethrows the first error any of them threw. */
+	/** Runs all observers before rethrowing the first error. */
 	public notify(...args: Arguments): void {
 		const errors: unknown[] = [];
 

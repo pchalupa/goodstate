@@ -1,7 +1,7 @@
 import { EntityError } from "./entity-error";
 
 /**
- * Raised when a value isn't an instance of the expected entity class.
+ * Raised when an entity assertion receives the wrong kind of value.
  *
  * @example
  * import { Codec } from "@goodstate/entities/codec";

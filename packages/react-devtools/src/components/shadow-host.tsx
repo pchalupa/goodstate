@@ -7,7 +7,7 @@ interface ShadowHostProps {
 	children: ReactNode;
 }
 
-/** Isolates devtools styles from the app in a shadow root. */
+/** Keeps the app's styles separate from the devtools panel. */
 export function ShadowHost({ children }: ShadowHostProps): ReactNode {
 	const [shadowRoot, setShadowRoot] = useState<ShadowRoot | null>(null);
 	const hostRef = useRef<HTMLDivElement>(null);

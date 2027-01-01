@@ -7,7 +7,7 @@ import { EncodedEntityMalformedError } from "../errors/encoded-entity-malformed-
 import { EntityMismatchError } from "../errors/entity-mismatch-error";
 
 /**
- * Single value where the write with the later {@link Time} wins.
+ * Keeps the write with the latest {@link Time}.
  *
  * @example
  * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
@@ -19,16 +19,16 @@ import { EntityMismatchError } from "../errors/entity-mismatch-error";
  * local.current; // "cs", the later write
  */
 export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
-	/** Time of the write the current value comes from. */
+	/** Timestamp of the winning write. */
 	public timestamp: Time;
 
 	#value: Value;
 
 	/**
-	 * Creates a register holding `value` as written at `timestamp`.
+	 * Records the initial write.
 	 *
-	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
-	 * @param timestamp {@link Time.now} when omitted. Pass {@link Time.epoch} for a default any real write overrides.
+	 * @param key Shared by all copies. Defaults to a random UUID.
+	 * @param timestamp Defaults to `Time.now()`. Use `Time.epoch()` for a default that yields to later writes.
 	 */
 	constructor(value: Value, key?: string, timestamp: Time = Time.now()) {
 		super("LWWRegister", key);
@@ -37,12 +37,12 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 		this.timestamp = timestamp;
 	}
 
-	/** Name `Object.prototype.toString` reports, as in `[object LWWRegister]`. */
+	/** Tag used by `Object.prototype.toString`. */
 	public get [Symbol.toStringTag](): string {
 		return "LWWRegister";
 	}
 
-	/** Writes `value` stamped with {@link Time.now}, notifying the delegate even when the value is unchanged. */
+	/** Updates the timestamp and notifies the delegate even if the value stays the same. */
 	public set current(value: Value) {
 		this.#value = value;
 		this.timestamp = Time.now();
@@ -54,7 +54,7 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 		return this.#value;
 	}
 
-	/** Leaves both registers with the later write, notifying the delegate of the one that changed. */
+	/** Copies the later write to both registers and notifies the changed register's delegate. */
 	public merge(remote: LWWRegister<Value>): LWWRegister<Value> {
 		if (this.timestamp.isAfter(remote.timestamp)) {
 			remote.#value = this.#value;
@@ -72,7 +72,7 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	}
 
 	/**
-	 * Returns this register, which has no children to replace.
+	 * Returns this register unchanged because it has no children.
 	 *
 	 * @example
 	 * language.derive() === language; // true
@@ -82,7 +82,7 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	}
 
 	/**
-	 * Returns the value in encoded form, with the write's time in `metadata.timestamp`.
+	 * Includes the write time in `metadata.timestamp`.
 	 *
 	 * @example
 	 * socket.send(JSON.stringify(language.encode()));
@@ -96,10 +96,10 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	}
 
 	/**
-	 * Decodes a register and advances the local clock to its timestamp, so later local writes win over it.
+	 * Advances the local clock to account for the decoded write.
 	 *
-	 * @throws {EncodedEntityMalformedError} When `metadata.timestamp` isn't a string.
-	 * @throws {TimestampMalformedError} When `metadata.timestamp` isn't a valid timestamp.
+	 * @throws {EncodedEntityMalformedError} If `metadata.timestamp` isn't a string.
+	 * @throws {TimestampMalformedError} If the timestamp string is invalid.
 	 *
 	 * @example
 	 * const language = LWWRegister.decode(JSON.parse(text));
@@ -119,7 +119,7 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	}
 
 	/**
-	 * Checks whether `entity` is a register, whatever its value.
+	 * Checks the register kind without inspecting its value.
 	 *
 	 * @example
 	 * if (LWWRegister.is(entity)) console.log(entity.timestamp.toString());
@@ -129,9 +129,9 @@ export class LWWRegister<Value> extends Entity<Value, "LWWRegister"> {
 	}
 
 	/**
-	 * Asserts that `entity` is a register, whatever its value.
+	 * Narrows to a register without checking its value.
 	 *
-	 * @throws {EntityMismatchError} When it isn't.
+	 * @throws {EntityMismatchError} If the value isn't an `LWWRegister`.
 	 *
 	 * @example
 	 * const language = settings.get("language");

@@ -7,7 +7,6 @@ import type { Time } from "@goodstate/time";
 
 import type { ReconcileContext, Reconciler } from "./reconciler";
 
-/** Reconciler of an array shape, which writes its items into an `RGA` entity. */
 export class ListReconciler implements Reconciler {
 	readonly #items: Reconciler;
 
@@ -29,7 +28,6 @@ export class ListReconciler implements Reconciler {
 		return new RGA([], key);
 	}
 
-	/** Reconciles list rows and their changed items. */
 	public reconcile(entity: Entity, value: unknown, context: ReconcileContext): void {
 		const tracker = context.inspect(value);
 		const drafted = tracker?.entity === entity;
@@ -71,12 +69,12 @@ export class ListReconciler implements Reconciler {
 		}
 	}
 
-	/** Drops items whose kind doesn't fit the item schema. */
+	/** Drops items incompatible with the local schema. */
 	public conform(remote: Entity): Entity | undefined {
 		if (RGA.is(remote)) return remote.derive((item) => this.#items.conform(item));
 	}
 
-	/** Pairs each value with the row it keeps: objects by identity, primitives by index. */
+	/** Matches objects by identity and primitives by index. */
 	#match(list: RGA<Entity>, value: readonly unknown[], context: ReconcileContext): Array<Entity | undefined> {
 		const matches: Array<Entity | undefined> = [];
 
@@ -93,7 +91,6 @@ export class ListReconciler implements Reconciler {
 		return matches;
 	}
 
-	/** Returns the row of `list` that `item` stands for, or `undefined` for a new object or a removed row. */
 	#find(list: RGA<Entity>, item: object, context: ReconcileContext): Entity | undefined {
 		const previous = context.identify(item) ?? (Entity.is(item) ? item : undefined);
 

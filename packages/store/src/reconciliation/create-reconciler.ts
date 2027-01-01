@@ -12,17 +12,13 @@ import { MapReconciler } from "./map-reconciler";
 import type { Reconciler } from "./reconciler";
 import { RegisterReconciler } from "./register-reconciler";
 
-/** Builds the reconciler tree of a store's schema. */
 export function createReconciler(schema: Schema): MapReconciler;
-/** Builds a reconciler that writes an object shape into a `GMap`. */
 export function createReconciler(schema: ObjectShape<Record<string, Shape>>): MapReconciler;
-/** Builds a reconciler that writes an array shape into an `RGA`. */
 export function createReconciler(schema: ArrayShape<Shape>): ListReconciler;
-/** Builds a scalar shape's reconciler, defaulting to `""`, `0`, `false` or the first literal. */
+/** Missing scalar values default to `""`, `0`, `false` or the first literal. */
 export function createReconciler(
 	schema: StringShape | NumberShape | BooleanShape | EnumerationShape<readonly [string, ...string[]]>,
 ): RegisterReconciler;
-/** Builds the reconciler of a built-in shape, throwing {@link SchemaUnsupportedError} for any other shape. */
 export function createReconciler(schema: Shape): Reconciler;
 export function createReconciler(schema: Schema | Shape): Reconciler {
 	if (Schema.is(schema) || ObjectShape.is(schema)) {

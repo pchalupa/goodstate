@@ -1,25 +1,19 @@
 import type { Delegatable } from "@goodstate/observable";
 import { Observable } from "@goodstate/observable/observable";
 
-/** Connection state of a sync engine, which events move as {@link Session.transition} defines. */
 export type SessionState = "idle" | "connecting" | "connected" | "disconnected" | "disposed";
 
-/** Event that drives a {@link Session}: one of its method calls, or `succeed` or `fail` from an open attempt. */
 export type SessionEvent = "connect" | "succeed" | "fail" | "drop" | "reopen" | "retry" | "dispose";
 
-/** Receiver of a {@link Session}'s lifecycle, which opens and closes the actual connection. */
 export interface SessionDelegate {
-	/** Opens a connection: resolving connects the session and rejecting disconnects it, unless `signal` aborted first. */
+	/** Ignore the result if the attempt was aborted. */
 	sessionWillOpen(signal: AbortSignal): Promise<void>;
-	/** Reports that a connection ended, after its `signal` aborted. */
+	/** Runs after the connection signal aborts. */
 	sessionDidClose(): void;
 	sessionDidConnect(): void;
 }
 
-/**
- * Connection state machine of a `SyncEngine` that ignores events the current state doesn't accept and queues events
- * dispatched during a state change.
- */
+/** Queues events raised during a transition until the current transition finishes. */
 export class Session implements Delegatable<SessionDelegate> {
 	public readonly stateChangeObservable: Observable<[SessionState]> = new Observable();
 	public delegate?: SessionDelegate;
@@ -72,7 +66,6 @@ export class Session implements Delegatable<SessionDelegate> {
 		this.#dispatch("retry");
 	}
 
-	/** Asks the delegate to open a connection and dispatches its outcome, unless the attempt was aborted by then. */
 	#open(): void {
 		const controller = new AbortController();
 
@@ -83,7 +76,6 @@ export class Session implements Delegatable<SessionDelegate> {
 			.catch(() => controller.signal.aborted || this.#dispatch("fail"));
 	}
 
-	/** Aborts the current connection's signal and reports the connection closed, if there is one. */
 	#close(): void {
 		if (this.#controller) {
 			this.#controller.abort();
@@ -92,7 +84,6 @@ export class Session implements Delegatable<SessionDelegate> {
 		}
 	}
 
-	/** Applies `event`, or queues it behind the event being applied. */
 	#dispatch(event: SessionEvent): void {
 		this.#queue.push(event);
 
@@ -126,7 +117,7 @@ export class Session implements Delegatable<SessionDelegate> {
 		}
 	}
 
-	/** Returns the state `event` moves `state` to, which is `state` itself when the event doesn't apply. */
+	/** Unsupported events leave the state unchanged. */
 	public static transition(state: SessionState, event: SessionEvent): SessionState {
 		if (state === "disposed") return state;
 

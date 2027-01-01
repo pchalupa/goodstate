@@ -2,17 +2,16 @@ import { AssertionFailedError } from "./errors/assertion-failed-error";
 import { isFunction } from "./is-function";
 
 /**
- * Asserts that `value` is a function, class constructors included.
+ * Accepts functions and class constructors.
  *
- * @param message Replaces the default message, `Expected a function.`
- * @throws {AssertionFailedError} When `value` isn't a function.
+ * @param message Defaults to `Expected a function.`
+ * @throws {AssertionFailedError} If the check fails.
  *
  * @example
  * import { assertFunction } from "@goodstate/guards/assert-function";
  *
- * const { setup } = await import(pluginUrl);
- *
- * assertFunction(setup, "A plugin must export a setup function.");
+ * const { setup } = plugin;
+ * assertFunction(setup, "A plugin must provide a setup function.");
  * setup();
  */
 export function assertFunction(value: unknown, message?: string): asserts value is Function {

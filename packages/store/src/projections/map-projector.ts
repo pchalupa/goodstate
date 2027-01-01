@@ -7,7 +7,7 @@ import { MapTracker } from "./tracker/map-tracker";
 import type { Tracker } from "./tracker/tracker";
 import type { Trackers } from "./tracker/trackers";
 
-/** Projector of an object shape, which reads only the declared fields of a `GMap` entity. */
+/** Exposes only fields declared in the local schema. */
 export class MapProjector implements Projector {
 	readonly #fields: ReadonlyMap<string, Projector>;
 	readonly #cache: ProjectionCache;

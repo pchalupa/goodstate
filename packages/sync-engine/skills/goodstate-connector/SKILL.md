@@ -44,10 +44,10 @@ export class FileConnectorError extends Error {
 	public override readonly name: string = "FileConnectorError";
 }
 
-/** Raised when the file of a root can't be read or written. */
+/** Raised when a root's file can't be read or written. */
 export class FileAccessError extends FileConnectorError {
 	public override readonly name = "FileAccessError";
-	/** Schema root whose file couldn't be read or written. */
+	/** Root affected by the file error. */
 	public readonly root: string;
 
 	constructor(root: string, action: "read" | "write", cause: unknown) {
@@ -56,18 +56,18 @@ export class FileAccessError extends FileConnectorError {
 	}
 }
 
-/** Persists each root as a JSON file in a directory and delivers what other processes write there. */
+/** Saves each root separately and watches for changes from other processes. */
 export class FileConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 	private readonly directory: string;
 	private signal?: AbortSignal;
 
-	/** Creates a connector that keeps each root in `<directory>/<root>.json`. */
+	/** Stores each root in `<directory>/<root>.json`. */
 	constructor(directory: string) {
 		this.directory = directory;
 	}
 
-	/** Watches the directory, then hands every saved root to `connectorDidReceive` in one batch. */
+	/** Starts watching before loading saved roots to avoid missing concurrent writes. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		this.signal = signal;
 
@@ -85,7 +85,7 @@ export class FileConnector implements Connector {
 		if (!signal.aborted) this.delegate?.connectorDidReceive(saved);
 	}
 
-	/** Writes each root to its own temporary file and renames it over the saved one. */
+	/** Replaces each file by renaming a temporary file. */
 	public async send(entries: Entries): Promise<void> {
 		const signal = this.signal;
 
@@ -105,10 +105,9 @@ export class FileConnector implements Connector {
 		}
 	}
 
-	/** Does nothing, because aborting the `open` signal already stops the watcher and any write in flight. */
+	/** The `open` signal already cancels the watcher and pending writes. */
 	public close(): void {}
 
-	/** Delivers each root another process writes, and gives up when the watcher fails. */
 	private async watch(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		try {
 			for await (const { filename } of watch(this.directory, { signal })) {
@@ -124,7 +123,6 @@ export class FileConnector implements Connector {
 		}
 	}
 
-	/** Reports a root another process wrote, or the failure to read it. */
 	private async deliver(root: string, signal: AbortSignal): Promise<void> {
 		try {
 			const entry = await this.read(root);
@@ -135,7 +133,6 @@ export class FileConnector implements Connector {
 		}
 	}
 
-	/** Reads the saved entry of a root, or `undefined` when none is saved. */
 	private async read(root: string): Promise<unknown> {
 		try {
 			const entry: unknown = JSON.parse(await readFile(this.path(root), "utf8"));

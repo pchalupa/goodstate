@@ -1,5 +1,5 @@
 /**
- * Queue that runs async tasks one at a time, first in, first out.
+ * Runs async tasks one at a time in submission order.
  *
  * @example
  * import { FifoQueue } from "@goodstate/queue/fifo-queue";
@@ -10,15 +10,15 @@
  * await Promise.all([save("Buy milk"), save("Buy milk and bread")]); // the second request waits for the first
  */
 export class FifoQueue {
-	/** Resolves once the last task has finished or failed, so a failure doesn't stop the queue. */
+	/** A rejected task must not block later tasks. */
 	#tail: Promise<unknown> = Promise.resolve();
 
 	/**
-	 * Runs `task` once all tasks added before it have finished or failed, and returns its result.
+	 * Waits for earlier tasks, including failed ones, then returns this task's result.
 	 *
-	 * A task that awaits `add` on its own queue never finishes, because both wait for each other.
+	 * Never await another `add` on the same queue inside a task. It would wait for itself.
 	 *
-	 * @throws When `task` fails, with its error.
+	 * @throws The task's error if it fails.
 	 */
 	public async add<Result>(task: () => Promise<Result>): Promise<Result> {
 		const turn = this.#tail.then(task);
