@@ -13,6 +13,28 @@ test.describe("Start", () => {
 		await expect(page.getByRole("heading", { level: 1, name: "Quick start" })).toBeVisible();
 	});
 
+	test("describes Goodstate as structured data on the landing page only", async ({ page }) => {
+		const structuredData = page.locator('script[type="application/ld+json"]');
+
+		await page.goto("/");
+
+		const identity: unknown = JSON.parse((await structuredData.textContent()) ?? "");
+
+		expect(identity).toMatchObject({
+			"@context": "https://schema.org",
+			"@type": "SoftwareApplication",
+			name: "Goodstate",
+			url: "https://goodstate.dev/",
+			offers: { "@type": "Offer", price: "0" },
+			author: { "@type": "Person" },
+			sameAs: expect.arrayContaining(["https://github.com/pchalupa/goodstate"]),
+		});
+
+		await page.goto("/start/introduction/");
+
+		await expect(structuredData).toHaveCount(0);
+	});
+
 	test("lists the Start pages in the sidebar", async ({ page }) => {
 		await page.goto("/start/introduction/");
 
