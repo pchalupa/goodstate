@@ -1,20 +1,28 @@
 # example-astro
 
-Astro page that lists the boards from the sync server. It has no UI framework, so its script waits for `ready()` on a `SyncEngine` over an `SseConnector` before it renders the synced state once. It uses `@goodstate/store`, `@goodstate/sync-engine` and `@goodstate/sse-connector`.
+An Astro page that lists boards and ticket counts once the first sync completes.
 
-## Running
+## Run locally
+
+Start Astro and the [sync server](../server) from the repository root with Node.js 24+ and pnpm 12.31.0.
 
 ```sh
 pnpm install
-pnpm --filter example-astro --filter example-server dev
+pnpm --filter example-astro --filter example-server --parallel run dev
 ```
 
-This starts the page on http://localhost:3002 and the [`example-server`](../server) sync server on http://localhost:3001.
+Open [localhost:3002](http://localhost:3002). **Synced** with an empty list means there are no boards yet.
 
-## Configuration
+To add a board, start [React](../react) in a second terminal.
 
-| Variable            | Default                      | Description            |
-| ------------------- | ---------------------------- | ---------------------- |
-| `PUBLIC_REMOTE_URL` | `http://localhost:3001/sync` | URL of the sync server |
+```sh
+pnpm --filter example-react dev
+```
 
-To sync with the deployed server, set `PUBLIC_REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
+Create a board at [localhost:3000](http://localhost:3000), then reload Astro. [The page](src/main.ts) waits up to five seconds for `ready()` and renders once.
+
+If Astro stays running after Ctrl+C, stop it with `pnpm --filter example-astro exec astro dev stop`.
+
+## Change servers
+
+`PUBLIC_REMOTE_URL` defaults to `http://localhost:3001/sync`. Set it to `https://example-server.goodstate.dev/sync` to list boards from the deployed server.

@@ -1,8 +1,6 @@
 # @goodstate/schema
 
-Typed schema builders that describe the shape of store state.
-
-The package ships the `goodstate-schema-changes` agent skill in `skills/goodstate-schema-changes`, which teaches coding agents which schema changes are safe, how to deprecate a property instead of renaming or removing it, and how to handle unknown enumeration values.
+Describe store state and infer its TypeScript types.
 
 ## Installation
 
@@ -11,6 +9,8 @@ npm install @goodstate/schema
 ```
 
 ## Usage
+
+Each top-level property is a **root**. A change syncs the whole root, so give independent data separate roots.
 
 ```ts
 import { array, boolean, enumeration, type Infer, number, object, Schema, string } from "@goodstate/schema";
@@ -28,18 +28,40 @@ export const schema = new Schema({ todos: array(todo) });
 export type Todo = Infer<typeof todo>;
 ```
 
-The root of a store is a `Schema`. Each of its properties is a root the store persists and syncs on its own. Use `object()` for objects inside it.
+Every property is required. A new store starts with `todos: []`.
+
+| Builder                             | Default              |
+| ----------------------------------- | -------------------- |
+| `string()`, `number()`, `boolean()` | `""`, `0`, `false`   |
+| `enumeration(...)`                  | First literal        |
+| `array(...)`                        | Empty array          |
+| `object(...)`                       | Each field's default |
 
 ## JSON Schema
 
-A `Schema` converts to and from a [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) document, so you can store it next to your data or send it to a server.
+Export a [JSON Schema 2020-12](https://json-schema.org/draft/2020-12/schema) document and read it back.
 
 ```ts
 const document = schema.toJSONSchema();
 const restored = Schema.fromJSONSchema(document);
 ```
 
-Every property is listed in `required`, and every node is written inline, with its `title` and `description` beside it. For the schema above, the document is:
+- `toJSONSchema()` writes built-in shapes inline, including titles and descriptions. Custom shapes throw `ShapeUnsupportedError`.
+- `fromJSONSchema()` accepts only documents Goodstate can express. Optional properties, `$ref`, `anyOf` and `minLength` throw `JSONSchemaUnsupportedError`.
+
+```ts
+import { JSONSchemaUnsupportedError } from "@goodstate/schema/errors/json-schema-unsupported-error";
+
+try {
+	Schema.fromJSONSchema({ ...document, minLength: 1 });
+} catch (error) {
+	if (error instanceof JSONSchemaUnsupportedError) console.error(error.message);
+	else throw error;
+}
+```
+
+<details>
+<summary>Generated JSON for the todo schema</summary>
 
 ```json
 {
@@ -66,17 +88,6 @@ Every property is listed in `required`, and every node is written inline, with i
 }
 ```
 
-`toJSONSchema()` throws a `ShapeUnsupportedError` when a shape isn't one of the built-in shapes.
+</details>
 
-`fromJSONSchema()` reads only what a goodstate schema can express, which is exactly what `toJSONSchema()` writes. Anything else, such as `minLength`, `anyOf`, an optional property or a `$ref`, throws a `JSONSchemaUnsupportedError` whose message names what it couldn't read:
-
-```ts
-import { Schema } from "@goodstate/schema";
-import { JSONSchemaUnsupportedError } from "@goodstate/schema/errors/json-schema-unsupported-error";
-
-try {
-	Schema.fromJSONSchema(document);
-} catch (error) {
-	if (error instanceof JSONSchemaUnsupportedError) console.error(error.message); // Unsupported keyword "minLength"
-}
-```
+[Agent skill](https://github.com/pchalupa/goodstate#agent-skills) · `goodstate-schema-changes`

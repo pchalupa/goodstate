@@ -1,8 +1,6 @@
 # @goodstate/store
 
-Schema-typed state container that merges concurrent changes without conflicts.
-
-The package ships the `goodstate` agent skill in `skills/goodstate`, which teaches coding agents the store, its schema and how replicas merge.
+Read and edit typed state in memory. Merge offline edits from other replicas when they reconnect.
 
 ## Installation
 
@@ -12,49 +10,69 @@ npm install @goodstate/store @goodstate/schema
 
 ## Usage
 
+Create one store for your app in `store.ts`. Arrays start empty.
+
 ```ts
 import { array, object, Schema, string } from "@goodstate/schema";
 import { Store } from "@goodstate/store";
 
 const schema = new Schema({ todos: array(object({ id: string(), title: string() })) });
+export const store = new Store(schema);
+```
 
-const store = new Store(schema);
+Add a todo and read the count in another module.
+
+```ts
+import { store } from "./store";
 
 store.mutate((draft) => {
-	draft.todos.push({ id: "1", title: "Write README" });
+	draft.todos.push({ id: crypto.randomUUID(), title: "Write README" });
 });
 
-store.query((state) => state.todos);
+console.log(store.query((state) => state.todos.length));
 ```
 
-`query` runs the selector once and returns its result. To read again after a change, call it from an `onChange` listener.
+This prints `1`. Each `mutate` applies the draft as one change. If the callback throws, the store discards the edits. `query` reads a frozen snapshot once. Unchanged parts keep their references.
 
-### Listening for changes
+## Listening for changes
 
-`onChange` calls a listener with the names of the top-level properties that changed and returns a function that stops listening. Pass the names to `encode` to get the encoded entries of those properties.
+`onChange` reports the names of changed top-level properties (roots). Pass them to `encode` to get just those entries.
 
 ```ts
-const unsubscribe = store.onChange((names) => {
-	socket.send(JSON.stringify(store.encode(names).data));
+const unsubscribe = store.onChange((roots) => {
+	console.log(store.encode(roots).data);
 });
-
-unsubscribe();
 ```
 
-### Merging replicas
+Call `unsubscribe()` to stop listening.
 
-Each store that uses the same schema is a replica. `encode()` returns the whole state as one entry per top-level property under `data`, or only the properties whose names you pass. `merge(entries)` merges any set of those entries, keyed by property name, into another replica. Entries are plain JSON, so they can be sent over any transport. To bring two replicas up to date with each other, merge each one's entries into the other:
+## Merging replicas
+
+Copy the todo you just added to a second replica.
 
 ```ts
-const fromFirst = first.encode().data;
-const fromSecond = second.encode().data;
+import { Store } from "@goodstate/store";
 
-first.merge(fromSecond);
-second.merge(fromFirst);
+const other = new Store(store.schema);
+other.merge(store.encode().data);
+
+console.log(other.query((state) => state.todos[0]?.title));
 ```
 
-`merge` applies the whole batch as one change, so `onChange` listeners hear about it once. It decodes every entry before it applies any, so an entry that can't be decoded throws and leaves the store unchanged. Names the schema doesn't declare are ignored.
+This prints `Write README`. To sync both ways, call `store.merge(other.encode().data)` after editing the other replica.
 
-When both replicas write the same value, the later write wins. Arrays merge as a union keyed by item. An item one replica added appears on both, an item one replica removed stays removed, and the order of items converges across replicas. When replicas use different schemas, nested fields the local schema doesn't declare still merge and reach other replicas, but `query` and `mutate` don't see them. Replacing an array item with a spread copy drops them. A value that changed between an object, an array and a single value keeps its local value, and array items that changed the same way are skipped.
+`encode().data` contains one JSON entry per root. `merge` skips unknown roots and reports at most one change per batch. A decoding error cancels the entire batch.
 
-To keep a store in sync continuously, use a sync engine such as [`@goodstate/broadcast-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/broadcast-connector) or [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector), or write a connector for [`@goodstate/sync-engine`](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine).
+| Concurrent edits        | Result                                                           |
+| ----------------------- | ---------------------------------------------------------------- |
+| Same scalar field       | The later timestamp wins.                                        |
+| Different object fields | Both edits survive.                                              |
+| Array items             | Additions combine, removals persist and replicas agree on order. |
+
+**Edit rows in place.** A spread copy replaces the row, even with the same `id`. This drops nested fields unknown to the local schema.
+
+Nested fields from newer schemas otherwise survive merges and sync, hidden from `query` and `mutate`. If a value changes between object, array and scalar, the local value stays. Incompatible array items are skipped.
+
+For continuous sync, pair a [sync engine](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine) with a [tab](https://github.com/pchalupa/goodstate/tree/main/packages/broadcast-connector) or [server](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector) connector.
+
+[Agent skill](https://github.com/pchalupa/goodstate#agent-skills) · `goodstate`

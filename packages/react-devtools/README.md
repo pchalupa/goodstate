@@ -1,8 +1,10 @@
 # @goodstate/react-devtools
 
-DevTools for Goodstate stores.
+Inspect live store state in a floating React panel. The button appears only in development or under browser automation.
 
 ## Installation
+
+Use React 19 and React DOM 19.
 
 ```sh
 npm install @goodstate/react-devtools
@@ -10,10 +12,12 @@ npm install @goodstate/react-devtools
 
 ## Usage
 
-Render `Devtools` next to the app root and pass it the store.
+In your app's existing `root.render` call, put `Devtools` beside `App`. Import your [store](https://github.com/pchalupa/goodstate/tree/main/packages/store#usage) from `store.ts`.
 
 ```tsx
 import { Devtools } from "@goodstate/react-devtools";
+
+import { store } from "./store";
 
 root.render(
 	<>
@@ -23,4 +27,4 @@ root.render(
 );
 ```
 
-The panel renders only in development or under browser automation.
+Click **DevTools** to open the store tree.

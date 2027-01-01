@@ -1,3 +1,3 @@
 # example-schema
 
-Schema of the kanban board, shared by `example-react` and `example-node`. It uses `@goodstate/schema`.
+All examples share the [kanban schema](src/index.ts) for users, boards and language, defined with [`@goodstate/schema`](../../packages/schema).
