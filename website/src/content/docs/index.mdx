@@ -5,6 +5,41 @@ template: splash
 head:
   - tag: title
     content: "goodstate: Local-first state management for TypeScript"
+  - tag: script
+    attrs:
+      type: application/ld+json
+    content: |
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Goodstate",
+        "alternateName": "goodstate",
+        "description": "Local-first state management for TypeScript. Your app keeps working offline. When it reconnects, Goodstate merges changes across tabs and devices using CRDTs.",
+        "url": "https://goodstate.dev/",
+        "image": "https://goodstate.dev/social-preview.png",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "State management library",
+        "operatingSystem": "Any",
+        "keywords": "local-first, CRDT, state management, TypeScript, offline, sync",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Petr Chalupa",
+          "url": "https://github.com/pchalupa"
+        },
+        "sameAs": [
+          "https://github.com/pchalupa/goodstate",
+          "https://www.npmjs.com/org/goodstate"
+        ],
+        "downloadUrl": "https://www.npmjs.com/org/goodstate",
+        "softwareHelp": "https://goodstate.dev/start/introduction/"
+      }
 hero:
   title: State that survives the dark side.
   tagline: Local-first state management for TypeScript. Your app keeps working offline. When it reconnects, Goodstate merges changes across tabs and devices using CRDTs.
