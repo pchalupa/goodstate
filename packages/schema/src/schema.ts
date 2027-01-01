@@ -4,18 +4,18 @@ import type { JSONSchemaDocument } from "./json-schema/json-schema-document";
 import type { Shape } from "./shape";
 
 /**
- * Description of a store's whole state, whose properties are roots that the store persists and syncs separately.
- *
- * A root is the unit of sync: any change to a root sends the whole root to other replicas, so give independent parts
- * of the state their own roots.
+ * Defines the store's roots. A change syncs the entire root, so give independent data separate roots.
  *
  * @example
  * import { array, enumeration, object, Schema, string } from "@goodstate/schema";
  *
- * const schema = new Schema({ language: enumeration("en", "cs"), tickets: array(object({ title: string() })) });
+ * const schema = new Schema({
+ * 	language: enumeration("en", "cs"),
+ * 	tickets: array(object({ title: string() })),
+ * });
  */
 export class Schema<Properties extends Record<string, Shape> = Record<string, Shape>> {
-	/** Shapes of the roots, keyed by root name. */
+	/** Root shapes keyed by name. */
 	public readonly properties: Properties;
 
 	constructor(properties: Properties) {
@@ -23,9 +23,9 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	}
 
 	/**
-	 * Returns the schema as a JSON Schema 2020-12 document, with every property required and every node inline.
+	 * Exports JSON Schema 2020-12 with inline nodes and all properties required.
 	 *
-	 * @throws {ShapeUnsupportedError} When a shape isn't one of the built-in shapes.
+	 * @throws {ShapeUnsupportedError} For a custom shape.
 	 *
 	 * @example
 	 * await writeFile("schema.json", JSON.stringify(schema.toJSONSchema()));
@@ -35,9 +35,9 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	}
 
 	/**
-	 * Builds a schema from a document `toJSONSchema` could have produced.
+	 * Reads the JSON Schema subset produced by `toJSONSchema()`.
 	 *
-	 * @throws {JSONSchemaUnsupportedError} When the document uses anything a schema can't express.
+	 * @throws {JSONSchemaUnsupportedError} For invalid or unsupported documents.
 	 *
 	 * @example
 	 * const schema = Schema.fromJSONSchema(JSON.parse(await readFile("schema.json", "utf8")));
@@ -47,7 +47,7 @@ export class Schema<Properties extends Record<string, Shape> = Record<string, Sh
 	}
 
 	/**
-	 * Returns whether `value` is a {@link Schema} instance rather than an object shape or a look-alike plain object.
+	 * Checks for a `Schema` instance. An `ObjectShape` is a separate type.
 	 *
 	 * @example
 	 * Schema.is(object({ title: string() })); // false

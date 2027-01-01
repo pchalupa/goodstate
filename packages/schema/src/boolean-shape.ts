@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /**
- * Shape of a boolean that defaults to `false`, as `boolean()` builds it.
+ * Boolean field defaulting to `false`.
  *
  * @example
  * import { boolean } from "@goodstate/schema";
@@ -13,7 +13,7 @@ import { Shape } from "./shape";
 export class BooleanShape extends Shape {
 	public override readonly type = "boolean" as const;
 
-	/** Returns whether `shape` is a {@link BooleanShape} instance rather than a look-alike plain object. */
+	/** Checks for a `BooleanShape` instance. */
 	public static override is(shape: unknown): shape is BooleanShape {
 		return shape instanceof BooleanShape;
 	}

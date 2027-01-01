@@ -1,7 +1,7 @@
 import { EntityError } from "./entity-error";
 
 /**
- * Raised when decoded RGA items have no position that orders them into the list.
+ * Raised when a decoded list item has no reachable position.
  *
  * @example
  * import { Codec } from "@goodstate/entities/codec";

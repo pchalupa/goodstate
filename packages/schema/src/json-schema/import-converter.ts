@@ -12,9 +12,8 @@ import type { Shape } from "../shape";
 import { StringShape } from "../string-shape";
 import { JSON_SCHEMA_DIALECT } from "./json-schema-document";
 
-/** Converter that reads shapes back from a document `ExportConverter` could have written. */
+/** Only accepts the subset of JSON Schema produced by `ExportConverter`. */
 export class ImportConverter {
-	/** Imports root properties from a JSON Schema 2020-12 document, rejecting anything a schema can't express. */
 	public static import(document: unknown): Record<string, Shape> {
 		if (!isPlainObject(document) || document.$schema !== JSON_SCHEMA_DIALECT || document.type !== "object") {
 			throw new JSONSchemaUnsupportedError(`Expected a "${JSON_SCHEMA_DIALECT}" document of type "object"`);
@@ -25,7 +24,7 @@ export class ImportConverter {
 		return ImportConverter.#importProperties(document);
 	}
 
-	/** Imports properties, checking that `required` lists each of them once. */
+	/** Every property must appear exactly once in `required`. */
 	static #importProperties({ properties, required }: Record<string, unknown>): Record<string, Shape> {
 		if (!isPlainObject(properties)) throw new JSONSchemaUnsupportedError('Expected "properties" to be an object');
 
@@ -42,7 +41,6 @@ export class ImportConverter {
 		return Object.fromEntries(shapes);
 	}
 
-	/** Reads a node's shape with its annotations. */
 	static #importNode(node: unknown): Shape {
 		if (!isPlainObject(node)) throw new JSONSchemaUnsupportedError("Expected a schema object");
 
@@ -63,7 +61,6 @@ export class ImportConverter {
 		return shape;
 	}
 
-	/** Builds the shape a node's `type` names. */
 	static #importShape(keywords: Record<string, unknown>): Shape {
 		switch (keywords.type) {
 			case "string":
@@ -103,7 +100,6 @@ export class ImportConverter {
 		}
 	}
 
-	/** Rejects any keyword outside `allowed`. */
 	static #assertOnlyKeywords(value: Record<string, unknown>, allowed: string[]): void {
 		for (const key of Object.keys(value)) {
 			if (!allowed.includes(key)) throw new JSONSchemaUnsupportedError(`Unsupported keyword "${key}"`);

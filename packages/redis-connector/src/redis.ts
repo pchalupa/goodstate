@@ -7,17 +7,13 @@ import { RedisMessageError } from "./errors/redis-message-error";
 import { RedisReplyError } from "./errors/redis-reply-error";
 import type { RedisClient, RedisSubscription } from "./redis-client";
 
-/** Receiver of what a {@link Redis} channel subscription delivers. */
 export interface RedisDelegate {
-	/** Reports the entries of a message published on the channel, this instance's own included. */
+	/** Includes this instance's own messages. */
 	redisDidReceive(entries: Record<string, unknown>): void;
-	/** Reports a published message that isn't a JSON object of entries. */
 	redisDidFailToRead(error: unknown): void;
-	/** Reports that the subscription failed after Redis confirmed it. */
 	redisDidDisconnect(error: Error): void;
 }
 
-/** Promise-based wrapper around one Redis hash and the pub/sub channel of the same name. */
 export class Redis implements Delegatable<RedisDelegate> {
 	public delegate?: RedisDelegate;
 
@@ -30,7 +26,7 @@ export class Redis implements Delegatable<RedisDelegate> {
 		this.#key = key;
 	}
 
-	/** Resolves once Redis confirms the subscription, and reports a failure after that as a disconnect. */
+	/** Failures before confirmation reject the call. Later failures signal a disconnect. */
 	public subscribe(signal: AbortSignal): Promise<void> {
 		return new Promise((resolve, reject) => {
 			const subscription = this.#client.subscribe(this.#key);
@@ -55,7 +51,6 @@ export class Redis implements Delegatable<RedisDelegate> {
 		});
 	}
 
-	/** Reads each root's entry with one `HGETALL`, leaving out roots with nothing stored. */
 	public async get(roots: readonly string[]): Promise<Record<string, unknown>> {
 		const reply = await this.#client.hgetall(this.#key);
 		const entries: Record<string, unknown> = {};
@@ -76,7 +71,6 @@ export class Redis implements Delegatable<RedisDelegate> {
 		return entries;
 	}
 
-	/** Stores each entry as JSON under its root in one `HSET`. */
 	public async set(entries: Entries): Promise<void> {
 		const fields: Record<string, string> = {};
 
@@ -85,12 +79,11 @@ export class Redis implements Delegatable<RedisDelegate> {
 		if (Object.keys(fields).length) await this.#client.hset(this.#key, fields);
 	}
 
-	/** Publishes the entries as one JSON message on the channel. */
 	public async publish(entries: Entries): Promise<void> {
 		await this.#client.publish(this.#key, JSON.stringify(entries));
 	}
 
-	/** Unsubscribes and ignores whatever the subscription reports after that. */
+	/** Ignore late events while unsubscribe is pending. */
 	public async close(): Promise<void> {
 		const subscription = this.#subscription;
 
@@ -99,7 +92,6 @@ export class Redis implements Delegatable<RedisDelegate> {
 		await subscription?.unsubscribe();
 	}
 
-	/** Reads a message that arrives as JSON, or already parsed when the client deserializes it. */
 	#receive(message: unknown): void {
 		let entries = message;
 

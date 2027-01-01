@@ -1,7 +1,7 @@
 import { TimeError } from "./time-error";
 
 /**
- * Raised when a timestamp doesn't match the `<ISO 8601 time>+<hex counter>+<replica>` format.
+ * Raised when a timestamp has an invalid date, counter or replica ID.
  *
  * @example
  * import { Time } from "@goodstate/time";

@@ -2,10 +2,10 @@ import { AssertionFailedError } from "./errors/assertion-failed-error";
 import { isNull } from "./is-null";
 
 /**
- * Asserts that `value` is `null`, not `undefined`.
+ * Rejects every value except `null`.
  *
- * @param message Replaces the default message, `Expected null.`
- * @throws {AssertionFailedError} When `value` isn't `null`.
+ * @param message Defaults to `Expected null.`
+ * @throws {AssertionFailedError} If the check fails.
  *
  * @example
  * import { assertNull } from "@goodstate/guards/assert-null";

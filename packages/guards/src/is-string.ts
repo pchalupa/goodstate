@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is a string primitive, not a `String` object.
+ * Accepts only primitive strings.
  *
  * @example
  * import { isString } from "@goodstate/guards/is-string";

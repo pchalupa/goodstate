@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /**
- * Shape of a string that defaults to `""`, as `string()` builds it.
+ * Text field defaulting to `""`.
  *
  * @example
  * import { string } from "@goodstate/schema";
@@ -13,7 +13,7 @@ import { Shape } from "./shape";
 export class StringShape extends Shape {
 	public override readonly type = "string" as const;
 
-	/** Returns whether `shape` is a {@link StringShape} instance rather than a look-alike plain object. */
+	/** Checks for a `StringShape` instance. */
 	public static override is(shape: unknown): shape is StringShape {
 		return shape instanceof StringShape;
 	}

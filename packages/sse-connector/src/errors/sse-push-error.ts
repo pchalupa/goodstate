@@ -1,7 +1,7 @@
 import { SseConnectorError } from "./sse-connector-error";
 
 /**
- * Raised when the server answers a push with a non-`2xx` status.
+ * Raised when a push receives an HTTP status outside `2xx`.
  *
  * @example
  * import { SsePushError } from "@goodstate/sse-connector/errors/sse-push-error";
@@ -12,9 +12,9 @@ import { SseConnectorError } from "./sse-connector-error";
  */
 export class SsePushError extends SseConnectorError {
 	public override readonly name = "SsePushError";
-	/** HTTP status the server answered with. */
+	/** HTTP response status. */
 	public readonly status: number;
-	/** Code of the `failure` message in the answer's body, or `undefined` when the body isn't one. */
+	/** Server failure code, if the response contains a valid `failure` body. */
 	public readonly code?: string;
 
 	constructor(url: URL, status: number, code?: string) {

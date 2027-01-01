@@ -1,43 +1,37 @@
 import { FifoQueue } from "./fifo-queue";
 
 /**
- * Queue that processes one batch of values at a time, with only the newest value of every key.
+ * Processes one batch at a time, keeping the latest value per key.
  *
- * Values added while a batch runs wait and go into the next one together. The values of a failed batch wait for the
- * next one too, unless newer ones replaced them.
+ * New arrivals and failed writes wait for the next batch. Newer values replace failed ones.
  *
  * @example
  * import { BatchQueue } from "@goodstate/queue/batch-queue";
  *
- * const settings = new BatchQueue<string>(async (changes) => {
- * 	const response = await fetch("/settings", { method: "PATCH", body: JSON.stringify(changes) });
- *
- * 	if (!response.ok) throw new Error(`Saving failed with status ${response.status}`);
- * });
- *
- * await Promise.all([settings.add({ theme: "dark" }), settings.add({ theme: "light" })]); // one request, with "light"
+ * const settings = new BatchQueue<string>(async (changes) => console.log(changes));
+ * await Promise.all([settings.add({ theme: "dark" }), settings.add({ theme: "light" })]);
+ * // Logs { theme: "light" } once.
  */
 export class BatchQueue<Value> {
 	readonly #processBatch: (batch: Record<string, Value>) => Promise<unknown>;
 	readonly #turns: FifoQueue = new FifoQueue();
 	#waiting: Map<string, Value> = new Map();
-	/** Run of the batch at the end of the queue, which every `add` and `flush` shares until it starts. */
+	/** Calls share the next batch's promise until processing starts. */
 	#tail?: Promise<void>;
 
 	/**
-	 * Creates an empty queue.
+	 * Starts with no pending writes.
 	 *
-	 * @param processBatch Function that runs on every batch and rejects when that fails, so the queue keeps the values.
-	 * It never finishes when it awaits `add` or `flush` on the same queue, because both wait for it.
+	 * @param processBatch Never await this queue's `add` or `flush` inside the callback. Both wait for it.
 	 */
 	constructor(processBatch: (batch: Record<string, Value>) => Promise<unknown>) {
 		this.#processBatch = processBatch;
 	}
 
 	/**
-	 * Adds values to the next batch, replacing waiting ones with the same key, and resolves once that batch is done.
+	 * Replaces pending values by key and waits for their batch.
 	 *
-	 * @throws When that batch fails, with its error.
+	 * @throws The batch error if processing fails.
 	 */
 	public add(values: Record<string, Value>): Promise<void> {
 		for (const key in values) {
@@ -50,9 +44,9 @@ export class BatchQueue<Value> {
 	}
 
 	/**
-	 * Resolves once all values added before it are done, processing those of a failed batch again.
+	 * Waits for earlier additions and retries pending values from failed batches.
 	 *
-	 * @throws When the batch with these values fails, with its error.
+	 * @throws The batch error if processing fails.
 	 */
 	public flush(): Promise<void> {
 		this.#tail ??= this.#turns.add(async () => {

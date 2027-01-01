@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is a function, class constructors included.
+ * Accepts functions, including class constructors.
  *
  * @example
  * import { isFunction } from "@goodstate/guards/is-function";

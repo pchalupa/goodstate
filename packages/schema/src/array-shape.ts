@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /**
- * Shape of an ordered list whose items all have one shape, as `array()` builds it.
+ * Ordered list with one shared item shape.
  *
  * @example
  * import { array, string } from "@goodstate/schema";
@@ -15,7 +15,7 @@ import { Shape } from "./shape";
 export class ArrayShape<Item extends Shape> extends Shape {
 	public override readonly type = "array" as const;
 
-	/** Shape of every item. */
+	/** Shape shared by all items. */
 	public readonly items: Item;
 
 	constructor(items: Item) {
@@ -24,7 +24,7 @@ export class ArrayShape<Item extends Shape> extends Shape {
 		this.items = items;
 	}
 
-	/** Returns whether `shape` is an {@link ArrayShape} instance rather than a look-alike plain object. */
+	/** Checks for an instance of `ArrayShape`. */
 	public static override is(shape: unknown): shape is ArrayShape<Shape> {
 		return shape instanceof ArrayShape;
 	}

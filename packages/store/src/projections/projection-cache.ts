@@ -1,11 +1,10 @@
 import type { Entity } from "@goodstate/entities/entity";
 
-/** Frozen `Store.query` projections, kept per container so unchanged subtrees keep their reference. */
+/** Preserves reference equality for unchanged subtrees across queries. */
 export class ProjectionCache {
 	readonly #entities = new WeakMap<object, Entity>();
 	readonly #projections = new WeakMap<Entity, object>();
 
-	/** Returns the projection kept for `entity`, or freezes and keeps the one `build` returns. */
 	public ensure(entity: Entity, build: () => object): object {
 		let value = this.#projections.get(entity);
 
@@ -20,12 +19,10 @@ export class ProjectionCache {
 		return value;
 	}
 
-	/** Drops the projection kept for `entity`, and tells whether there was one. */
 	public invalidate(entity: Entity): boolean {
 		return this.#projections.delete(entity);
 	}
 
-	/** Returns the entity a projection was built from. */
 	public identify(value: object): Entity | undefined {
 		return this.#entities.get(value);
 	}

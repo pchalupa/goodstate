@@ -1,9 +1,7 @@
 import type { Delegatable } from "@goodstate/observable";
 
 /**
- * Encoded entries keyed by root name, as `Replica.encode(roots).data` returns them.
- *
- * Connectors treat each entry as opaque: they store or send it as it is, and a JSON round trip keeps it intact.
+ * Encoded roots keyed by name. Forward them unchanged or round-trip them through JSON.
  *
  * @example
  * import type { Entries } from "@goodstate/sync-engine/connector";
@@ -15,83 +13,58 @@ import type { Delegatable } from "@goodstate/observable";
 export type Entries = Readonly<Record<string, unknown>>;
 
 /**
- * Transport that moves batches of encoded entries between a `SyncEngine` and storage, another tab or a remote peer.
+ * Connects a replica to storage or another peer through a `SyncEngine`.
  *
  * @example
- * import { SyncEngine } from "@goodstate/sync-engine";
- * import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
+ * import type { Connector, Entries } from "@goodstate/sync-engine/connector";
  *
- * class HttpConnector implements Connector {
- * 	public delegate?: ConnectorDelegate;
- * 	private signal?: AbortSignal;
- *
- * 	public async open(signal: AbortSignal): Promise<void> {
- * 		this.signal = signal;
- *
- * 		const response = await fetch("/state", { signal });
- *
- * 		if (!response.ok) throw new Error(`Loading failed with status ${response.status}`);
- *
- * 		this.delegate?.connectorDidReceive(await response.json());
- * 	}
- *
- * 	public async send(entries: Entries): Promise<void> {
- * 		const response = await fetch("/state", { method: "PATCH", body: JSON.stringify(entries), signal: this.signal });
- *
- * 		if (!response.ok) throw new Error(`Saving failed with status ${response.status}`);
- * 	}
- *
- * 	public close(): void {}
- * }
- *
- * new SyncEngine(store, new HttpConnector()).connect();
+ * let saved: Entries = {};
+ * const memory: Connector = {
+ * 	async open() {
+ * 		this.delegate?.connectorDidReceive(saved);
+ * 	},
+ * 	async send(entries) {
+ * 		saved = { ...saved, ...entries };
+ * 	},
+ * 	close() {},
+ * };
  */
 export interface Connector extends Delegatable<ConnectorDelegate> {
 	/**
-	 * Connects, hands any initial state to `connectorDidReceive`, then resolves, or rejects when it can't connect.
+	 * Call `connectorDidReceive` with any initial state before resolving, then expect a full push. Reject on
+	 * connection failure.
 	 *
-	 * Resolving connects the engine, which then pushes its full state, so deliver the initial state before resolving.
-	 *
-	 * @param signal Aborts when the engine closes this connection, before it calls `close()`.
-	 * @param roots Names of the replica's schema roots, for a storage connector to read.
+	 * @param signal Aborts before the engine calls `close()`.
+	 * @param roots Schema roots to load from storage.
 	 */
 	open(signal: AbortSignal, roots: readonly string[]): Promise<void>;
-	/**
-	 * Sends one batch, and rejects when it doesn't get through.
-	 *
-	 * The engine waits for each batch to settle before it sends the next, so a connector needn't order its writes.
-	 */
+	/** Reject on delivery failure. The engine waits for this batch before sending another. */
 	send(entries: Entries): Promise<void>;
-	/** Ends the connection without calling `connectorDidClose`, and settles sends in flight so the next one can send. */
+	/** Settle pending sends and close without reporting `connectorDidClose`. */
 	close(): void;
 }
 
 /**
- * Receiver of what a {@link Connector} reports, which the `SyncEngine` driving the connector sets as its `delegate`.
+ * Receives connector events on behalf of the `SyncEngine`.
  *
  * @example
  * import type { ConnectorDelegate } from "@goodstate/sync-engine/connector";
  *
  * const delegate: ConnectorDelegate = {
- * 	connectorDidReceive: (entries) => console.log("received", Object.keys(entries)),
+ * 	connectorDidReceive: (entries) => console.log(Object.keys(entries)),
  * 	connectorDidReconnect: () => console.log("reconnected"),
  * 	connectorDidFail: (error) => console.warn(error),
- * 	connectorDidClose: () => console.log("gave up"),
+ * 	connectorDidClose: () => console.log("closed"),
  * };
- *
- * connector.delegate = delegate; // drives the connector without an engine, as its tests do
- * await connector.open(new AbortController().signal, ["todos"]);
+ * connector.delegate = delegate;
  */
 export interface ConnectorDelegate {
-	/** Reports every batch that arrives, including the initial state, for the engine to merge in one change. */
+	/** Delivers an incoming batch, including any initial state, for merging. */
 	connectorDidReceive(entries: Entries): void;
-	/**
-	 * Reports that the connector reconnected or reloaded by itself and delivered its state again, so the engine pushes
-	 * its full state.
-	 */
+	/** Triggers a full push after the connector reconnects and delivers fresh state. */
 	connectorDidReconnect(): void;
-	/** Reports a problem the connector recovered from, which the engine passes to `onError`. */
+	/** Forwards a recoverable failure to `onError`. */
 	connectorDidFail(error: unknown): void;
-	/** Reports that the connector gave up on the connection, which leaves the engine `disconnected`. */
+	/** Moves the engine to `disconnected` when the connector gives up. */
 	connectorDidClose(): void;
 }

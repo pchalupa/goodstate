@@ -6,7 +6,6 @@ import { RedisReplyError } from "./errors/redis-reply-error";
 import { Redis, type RedisDelegate } from "./redis";
 import type { RedisClient } from "./redis-client";
 
-/** Sends every command to `client`, except the ones `overrides` replaces. */
 const withOverrides = (client: MemoryRedis, overrides: Partial<RedisClient>): RedisClient => ({
 	hgetall: (key) => client.hgetall(key),
 	hset: (key, values) => client.hset(key, values),

@@ -11,9 +11,7 @@ export { Schema } from "./schema";
 export type { Infer, Shape } from "./shape";
 
 /**
- * Describes a string that defaults to `""`.
- *
- * Replicas keep the later of two concurrent writes, so text edited on two replicas at once doesn't merge.
+ * String defaulting to `""`. Concurrent edits keep the later write.
  *
  * @example
  * import { string } from "@goodstate/schema";
@@ -25,21 +23,19 @@ export function string(): StringShape {
 }
 
 /**
- * Describes a number that defaults to `0`.
- *
- * Replicas keep the later of two concurrent writes, so increments made on two replicas at once don't add up.
+ * Number defaulting to `0`. Concurrent increments overwrite each other.
  *
  * @example
  * import { number } from "@goodstate/schema";
  *
- * const algorithm = number().describe("COSE algorithm identifier.");
+ * const estimate = number().describe("Estimated hours");
  */
 export function number(): NumberShape {
 	return new NumberShape();
 }
 
 /**
- * Describes a boolean that defaults to `false`.
+ * Boolean defaulting to `false`.
  *
  * @example
  * import { boolean } from "@goodstate/schema";
@@ -51,11 +47,9 @@ export function boolean(): BooleanShape {
 }
 
 /**
- * Describes one of a fixed list of string literals.
+ * String choice that defaults to the first literal.
  *
- * Merging doesn't check values, so a replica on a newer schema can send a literal this list doesn't declare.
- *
- * @param literals Allowed values, kept as literal types without `as const`. The first one is the default.
+ * Merging can introduce undeclared literals from newer schemas.
  *
  * @example
  * import { type Infer, enumeration } from "@goodstate/schema";
@@ -71,7 +65,7 @@ export function enumeration<const Literals extends readonly [string, ...string[]
 }
 
 /**
- * Describes an object with a fixed set of properties, which replicas merge property by property.
+ * Fixed set of properties that merge independently.
  *
  * @example
  * import { array, object, string } from "@goodstate/schema";
@@ -86,10 +80,7 @@ export function object<Properties extends Record<string, Shape>>(properties: Pro
 }
 
 /**
- * Describes an ordered list of items of one shape, which replicas merge item by item.
- *
- * An item added on one replica appears on all of them, and a removed item stays removed even when another replica
- * edited it.
+ * Ordered list that merges by item. Removal wins over a concurrent edit.
  *
  * @example
  * import { array, object, string } from "@goodstate/schema";

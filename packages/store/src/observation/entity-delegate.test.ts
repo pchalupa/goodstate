@@ -23,7 +23,6 @@ describe("EntityDelegate", () => {
 		return { root, tickets, ticket, title, assignee, name, settings, language, reports };
 	};
 
-	/** Returns the delegates from `delegate` up to the root's */
 	const climb = (delegate: EntityDelegate) => {
 		const delegates: EntityDelegate[] = [];
 

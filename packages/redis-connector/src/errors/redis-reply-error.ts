@@ -1,7 +1,7 @@
 import { RedisConnectorError } from "./redis-connector-error";
 
 /**
- * Raised when `HGETALL` replies something other than a flat array of strings.
+ * Raised when `HGETALL` returns malformed field and value pairs.
  *
  * @example
  * import { RedisReplyError } from "@goodstate/redis-connector/errors/redis-reply-error";

@@ -13,18 +13,14 @@ import { ProjectionCache } from "./projection-cache";
 import type { Projector } from "./projector";
 import { RegisterProjector } from "./register-projector";
 
-/** Builds the projector tree of a store's schema, whose projectors all share `cache`. */
+/** All projectors in the tree share one cache. */
 export function createProjector(schema: Schema, cache?: ProjectionCache): MapProjector;
-/** Builds a projector that reads an object shape from a `GMap`, sharing `cache` with its field projectors. */
 export function createProjector(schema: ObjectShape<Record<string, Shape>>, cache?: ProjectionCache): MapProjector;
-/** Builds a projector that reads an array shape from an `RGA`, sharing `cache` with its item projector. */
 export function createProjector(schema: ArrayShape<Shape>, cache?: ProjectionCache): ListProjector;
-/** Builds a projector that reads a scalar shape from an `LWWRegister`. */
 export function createProjector(
 	schema: StringShape | NumberShape | BooleanShape | EnumerationShape<readonly [string, ...string[]]>,
 	cache?: ProjectionCache,
 ): RegisterProjector;
-/** Builds the projector of a built-in shape, throwing {@link SchemaUnsupportedError} for any other shape. */
 export function createProjector(schema: Shape, cache?: ProjectionCache): Projector;
 export function createProjector(schema: Schema | Shape, cache = new ProjectionCache()): Projector {
 	if (Schema.is(schema) || ObjectShape.is(schema)) {

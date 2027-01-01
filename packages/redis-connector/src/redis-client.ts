@@ -1,5 +1,5 @@
 /**
- * Events a {@link RedisSubscription} emits, keyed by type.
+ * Events emitted by a Redis channel subscription.
  *
  * @example
  * import type { RedisSubscriptionEvents } from "@goodstate/redis-connector";
@@ -9,16 +9,16 @@
  * client.subscribe("board").on("error", logError);
  */
 export interface RedisSubscriptionEvents {
-	/** Confirmation that the subscription started, with a count of subscriptions the connector doesn't read. */
+	/** Active subscription count when Redis confirms the subscription. */
 	subscribe: number;
-	/** Message published on the channel, as a JSON string or already parsed when the client deserializes it. */
+	/** Published payload as JSON text or a deserialized value. */
 	message: { message: unknown };
-	/** Failure of the subscription, before or after Redis confirmed it. */
+	/** Subscription failure before or after confirmation. */
 	error: Error;
 }
 
 /**
- * One channel subscription.
+ * Subscription to a single Redis channel.
  *
  * @example
  * import type { RedisSubscription } from "@goodstate/redis-connector";
@@ -29,14 +29,14 @@ export interface RedisSubscriptionEvents {
  * await subscription.unsubscribe();
  */
 export interface RedisSubscription {
-	/** Adds `listener` for every event of `type`. */
+	/** Listens for every event of the selected type. */
 	on<T extends keyof RedisSubscriptionEvents>(type: T, listener: (event: RedisSubscriptionEvents[T]) => void): void;
-	/** Leaves the channel, after which no more messages arrive. */
+	/** Stops delivery on this channel. */
 	unsubscribe(): Promise<void>;
 }
 
 /**
- * A Redis client that reads and writes hashes and publishes and subscribes.
+ * Hash and pub/sub operations required by `RedisConnector`.
  *
  * @example
  * import { type RedisClient, RedisConnector } from "@goodstate/redis-connector";
@@ -45,12 +45,12 @@ export interface RedisSubscription {
  * const persist = (client: RedisClient) => new SyncEngine(store, new RedisConnector(client, "board"));
  */
 export interface RedisClient {
-	/** Replies the hash as a flat `[field, value, ...]` array of strings, or `null` when it doesn't exist. */
+	/** Return a flat `[field, value, ...]` array of strings or `null` for a missing hash. */
 	hgetall(key: string): Promise<unknown>;
-	/** Sets the given fields of the hash and keeps its other fields. */
+	/** Update only the supplied fields. */
 	hset(key: string, values: Record<string, string>): Promise<unknown>;
-	/** Sends `message` to every subscriber of `channel`. */
+	/** Deliver the message to all channel subscribers. */
 	publish(channel: string, message: string): Promise<unknown>;
-	/** Starts a subscription to `channel`, which emits `subscribe` once Redis confirms it. */
+	/** Emit `subscribe` when Redis confirms the subscription. */
 	subscribe(channel: string): RedisSubscription;
 }

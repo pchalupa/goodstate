@@ -1,8 +1,7 @@
 import { isObject } from "./is-object";
 
 /**
- * Checks whether `value` is an object with `Object.prototype` or `null` as its prototype, unlike arrays and class
- * instances.
+ * Accepts objects whose prototype is `Object.prototype` or `null`.
  *
  * @example
  * import { isPlainObject } from "@goodstate/guards/is-plain-object";

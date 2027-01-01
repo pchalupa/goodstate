@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /**
- * Shape of an object with a fixed set of properties, as `object()` builds it.
+ * Fixed collection of independently merged properties.
  *
  * @example
  * import { object, string } from "@goodstate/schema";
@@ -15,7 +15,7 @@ import { Shape } from "./shape";
 export class ObjectShape<Properties extends Record<string, Shape>> extends Shape {
 	public override readonly type = "object" as const;
 
-	/** Shapes of the properties, keyed by property name. */
+	/** Field shapes keyed by name. */
 	public readonly properties: Properties;
 
 	constructor(properties: Properties) {
@@ -24,7 +24,7 @@ export class ObjectShape<Properties extends Record<string, Shape>> extends Shape
 		this.properties = properties;
 	}
 
-	/** Returns whether `shape` is an {@link ObjectShape} instance rather than a look-alike plain object. */
+	/** Checks for an instance of `ObjectShape`. */
 	public static override is(shape: unknown): shape is ObjectShape<Record<string, Shape>> {
 		return shape instanceof ObjectShape;
 	}

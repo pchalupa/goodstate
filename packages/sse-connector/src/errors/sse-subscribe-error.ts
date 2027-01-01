@@ -1,7 +1,7 @@
 import { SseConnectorError } from "./sse-connector-error";
 
 /**
- * Raised when the stream closes for good before its first `snapshot` arrives.
+ * Raised when the stream closes permanently before its first `snapshot`.
  *
  * @example
  * import { SseSubscribeError } from "@goodstate/sse-connector/errors/sse-subscribe-error";

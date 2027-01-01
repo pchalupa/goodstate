@@ -12,7 +12,7 @@ import { createProjector } from "./create-projector";
 
 const read = (schema: Shape, entity: Entity) => createProjector(schema).read(entity);
 
-/** A projector over a tree that drops a changed container's projection and the ones above it, as `Store` does */
+/** Mirrors the store's invalidation of the changed container and its ancestors. */
 const watch = (schema: Shape, entity: Entity) => {
 	const projector = createProjector(schema);
 

@@ -5,15 +5,13 @@ import { css } from "../styles/css";
 import { TreeBranch } from "./tree-branch";
 import { TreeLeaf } from "./tree-leaf";
 
-/** Props of a tree row for a value of any type. */
 export interface TreeNodeProps {
 	label: string;
 	value: unknown;
-	/** Depth in the tree, 1 at the top, for `aria-level` and indentation. */
+	/** Depth starts at 1 for `aria-level`. */
 	level: number;
 }
 
-/** Renders `value` as a branch when it's an object or array and as a leaf otherwise. */
 export function TreeNode({ label, value, level }: TreeNodeProps): ReactNode {
 	if (isObject(value)) {
 		return (

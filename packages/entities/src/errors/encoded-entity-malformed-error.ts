@@ -1,17 +1,16 @@
 import { EntityError } from "./entity-error";
 
 /**
- * Raised when an encoded entity doesn't have the shape its kind requires.
+ * Raised when encoded data doesn't match its entity kind.
  *
  * @example
  * import { EncodedEntityMalformedError } from "@goodstate/entities/errors/encoded-entity-malformed-error";
  *
  * try {
- * 	store.merge(JSON.parse(backup));
+ * 	store.merge(entries);
  * } catch (error) {
- * 	if (!EncodedEntityMalformedError.is(error)) throw error;
- *
- * 	alert("The backup is damaged.");
+ * 	if (EncodedEntityMalformedError.is(error)) console.warn("Invalid entity data", error);
+ * 	else throw error;
  * }
  */
 export class EncodedEntityMalformedError extends EntityError {

@@ -3,10 +3,9 @@ import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engi
 import { type EntriesMessage, isEntriesMessage } from "./entries-message";
 
 /**
- * Connector that moves entries between the tabs, windows and workers of one origin through a `BroadcastChannel`.
+ * Shares new changes between tabs, windows and workers on the same origin.
  *
- * The channel holds no state, so a context that joins receives only what the others post afterwards. Pair it with a
- * persisting connector such as `IndexDbConnector`.
+ * Late joiners get no history. Pair with `IndexDbConnector` for persistence.
  *
  * @example
  * import { BroadcastConnector } from "@goodstate/broadcast-connector";
@@ -15,22 +14,22 @@ import { type EntriesMessage, isEntriesMessage } from "./entries-message";
  * new SyncEngine(store, new BroadcastConnector("my-app")).connect();
  */
 export class BroadcastConnector implements Connector {
-	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
+	/** Set by the `SyncEngine` that owns this connector. */
 	public delegate?: ConnectorDelegate;
 
 	readonly #name: string;
 	#channel?: BroadcastChannel;
 
 	/**
-	 * Creates a connector that joins the channel named `name` once the engine connects.
+	 * Joins the channel on connection.
 	 *
-	 * @param name Channel name. The default, `goodstate-default`, is shared by every app on the origin.
+	 * @param name Defaults to `goodstate-default`, shared across apps on the origin.
 	 */
 	constructor(name = "goodstate-default") {
 		this.#name = name;
 	}
 
-	/** Joins the channel and delivers each entries message posted on it; there is no initial state. */
+	/** Starts listening without loading an initial snapshot. */
 	public async open(): Promise<void> {
 		this.#channel = new BroadcastChannel(this.#name);
 		this.#channel.onmessage = (event: MessageEvent<unknown>) => {
@@ -38,14 +37,14 @@ export class BroadcastConnector implements Connector {
 		};
 	}
 
-	/** Posts the batch as one message. */
+	/** Posts one message per batch. */
 	public async send(entries: Entries): Promise<void> {
 		const message: EntriesMessage = { type: "entries", entries };
 
 		this.#channel?.postMessage(message);
 	}
 
-	/** Leaves the channel, after which `send` posts nothing until the next `open`. */
+	/** Leaves the channel. Sends are ignored until the next `open`. */
 	public close(): void {
 		this.#channel?.close();
 		this.#channel = undefined;

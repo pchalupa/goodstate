@@ -9,19 +9,14 @@ declare const process: { env: { NODE_ENV?: string } };
 const LazyDevtools = lazy(() => import("./devtools"));
 
 /**
- * Renders a floating panel with the store's live state, only in development or under browser automation.
- *
- * Keep it in production code: there it renders nothing and never loads the panel.
+ * Shows live store state in a floating panel during development or browser automation.
  *
  * @example
  * import { Devtools } from "@goodstate/react-devtools";
  *
- * root.render(
- * 	<>
- * 		<App />
- * 		<Devtools store={store} />
- * 	</>,
- * );
+ * function App() {
+ * 	return <Devtools store={store} />;
+ * }
  */
 export function Devtools(props: DevtoolsProps): ReactNode {
 	const isDevelopment = process.env.NODE_ENV === "development";

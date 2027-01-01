@@ -3,7 +3,7 @@ import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engi
 import { IndexDb } from "./index-db";
 
 /**
- * Connector that persists entries in IndexedDB, one object store per root, and loads them back on open.
+ * Persists each root in its own IndexedDB object store.
  *
  * @example
  * import { IndexDbConnector } from "@goodstate/indexdb-connector";
@@ -12,7 +12,7 @@ import { IndexDb } from "./index-db";
  * new SyncEngine(store, new IndexDbConnector("my-app")).connect();
  */
 export class IndexDbConnector implements Connector {
-	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
+	/** Set by the `SyncEngine` that owns this connector. */
 	public delegate?: ConnectorDelegate;
 
 	readonly #indexDb: IndexDb;
@@ -21,9 +21,9 @@ export class IndexDbConnector implements Connector {
 	#reopening?: Promise<void>;
 
 	/**
-	 * Creates a connector that opens the database named `name` once the engine connects.
+	 * Opens the database on connection.
 	 *
-	 * @param name Database name. The default, `goodstate-default`, is shared by every app on the origin.
+	 * @param name Defaults to `goodstate-default`, shared across apps on the origin.
 	 */
 	constructor(name = "goodstate-default") {
 		this.#indexDb = new IndexDb(name);
@@ -37,10 +37,7 @@ export class IndexDbConnector implements Connector {
 		};
 	}
 
-	/**
-	 * Waits for a reopen in progress, creates a store for every missing root, then hands every stored entry to
-	 * `connectorDidReceive` in one batch.
-	 */
+	/** Waits for the database to reopen if needed, creates missing stores and delivers saved roots in one batch. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		this.#roots = roots;
 		this.#signal = signal;
@@ -55,26 +52,25 @@ export class IndexDbConnector implements Connector {
 		}
 	}
 
-	/** Writes the batch in one transaction, after a reopen in progress. */
+	/** Writes one transaction per batch, waiting for any pending database upgrade. */
 	public async send(entries: Entries): Promise<void> {
 		if (this.#reopening) await this.#reopening;
 
 		await this.#indexDb.set(entries);
 	}
 
-	/** Closes the database, so a later `send` rejects with `IndexDbUninitializedError`. */
+	/** Subsequent sends reject with `IndexDbUninitializedError` until the database reopens. */
 	public close(): void {
 		this.#indexDb.close();
 	}
 
-	/** Opens the database, adding a store for every new root, and reads every root. */
 	async #load(): Promise<Record<string, unknown>> {
 		await this.#indexDb.init(this.#roots);
 
 		return this.#indexDb.get(this.#roots);
 	}
 
-	/** Reloads after another connection changed the database version, or gives up when that fails. */
+	/** A version change forces a reload. Failure disconnects the engine. */
 	async #reopen(): Promise<void> {
 		const signal = this.#signal;
 

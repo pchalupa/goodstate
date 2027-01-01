@@ -1,7 +1,7 @@
 import { StoreError } from "./store-error";
 
 /**
- * Raised when a store's schema holds a shape that isn't built in, so the store can't build entities for it.
+ * Raised when a custom shape has no built-in entity mapping.
  *
  * @example
  * import { Store } from "@goodstate/store";

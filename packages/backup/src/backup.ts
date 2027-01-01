@@ -10,7 +10,7 @@ import { BackupMalformedError } from "./errors/backup-malformed-error";
 import { BackupSchemaMismatchError } from "./errors/backup-schema-mismatch-error";
 
 /**
- * The part of a store a backup reads and writes.
+ * Store operations needed to export and restore backups.
  *
  * @example
  * import { Backup, type BackupStore } from "@goodstate/backup";
@@ -18,29 +18,28 @@ import { BackupSchemaMismatchError } from "./errors/backup-schema-mismatch-error
  * const toFile = (store: BackupStore) => new File([Backup.export(store)], "backup.json", { type: "application/json" });
  */
 export interface BackupStore {
-	/** Schema an export records and an import checks the backup's schema against. */
+	/** Schema stored in the backup and checked on import. */
 	readonly schema: Schema;
-	/** Returns every root's encoded entry in `data`, which an export writes as its `content`. */
+	/** Encodes all roots for the backup's `content`. */
 	encode(): { data: Readonly<Record<string, unknown>> };
-	/** Merges a backup's `content`, keyed by root name, in one change. */
+	/** Merges all backed-up roots in one change. */
 	merge(entries: Readonly<Record<string, unknown>>): void;
 }
 
 /**
- * Backups of a store as self-describing JSON, imported back by merging so an older backup never undoes later edits.
+ * Exports a store as JSON and restores it by merging newer edits.
  *
  * @example
  * import { Backup } from "@goodstate/backup";
  *
- * await saveFile("backup.json", Backup.export(store));
- *
- * Backup.import(store, await openFile());
+ * const json = Backup.export(store);
+ * Backup.import(otherStore, json);
  */
 export class Backup {
 	static readonly #formatUrl = "https://goodstate.dev/schemas/backup/v1.json";
 	static readonly #producer = { name: packageJson.name, version: packageJson.version };
 
-	/** Returns the store as backup JSON. */
+	/** Includes the schema and every encoded root in the backup. */
 	public static export(store: Pick<BackupStore, "schema" | "encode">): string {
 		const produced = new Date().toISOString();
 		const schema = store.schema.toJSONSchema();
@@ -57,12 +56,12 @@ export class Backup {
 	}
 
 	/**
-	 * Merges backup JSON into the store, keeping the newer edit wherever the two conflict.
+	 * Merges a backup into the store, preserving newer local edits.
 	 *
-	 * @throws {BackupMalformedError} When `json` isn't a backup this version can read, with the underlying error as its
-	 * `cause` if there is one. Nothing is merged then.
-	 * @throws {BackupSchemaMismatchError} When the store's schema can't hold the backup's, such as a property or an
-	 * enumeration literal it lacks or a changed type. Nothing is merged then.
+	 * @throws {BackupMalformedError} If reading or merging fails. Check `cause` for the original error. A throwing
+	 * change listener can leave the merge applied.
+	 * @throws {BackupSchemaMismatchError} Before merging if the local schema lacks a property or literal, or a type
+	 * changed.
 	 */
 	public static import(store: Pick<BackupStore, "schema" | "merge">, json: string): void {
 		try {
@@ -84,7 +83,7 @@ export class Backup {
 		}
 	}
 
-	/** Throws when the local schema can't hold every value of the remote schema. */
+	/** Every remote value must fit the local schema, even inside nested arrays. */
 	static #assertCompatible(local: Pick<Schema, "properties">, remote: Pick<Schema, "properties">): void {
 		for (const key in remote.properties) {
 			if (!Object.hasOwn(local.properties, key)) throw new BackupSchemaMismatchError();

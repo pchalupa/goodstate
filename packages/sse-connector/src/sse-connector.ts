@@ -7,8 +7,7 @@ import { EventStream } from "./event-stream";
 import { SseCodec, type SseFailure, type SseMessageKind } from "./sse-codec";
 
 /**
- * Connector that moves entries over server-sent events: `snapshot`, `entries` and `failure` events down and one `POST`
- * per batch up, both at one URL tagged with this connector's `client` id.
+ * Receives server-sent events and posts one batch per request to the same URL.
  *
  * @example
  * import { SseConnector } from "@goodstate/sse-connector";
@@ -20,20 +19,19 @@ import { SseCodec, type SseFailure, type SseMessageKind } from "./sse-codec";
  * remote.connect();
  */
 export class SseConnector implements Connector {
-	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
+	/** Set by the `SyncEngine` that owns this connector. */
 	public delegate?: ConnectorDelegate;
 
 	readonly #url: URL;
-	/** `url` with this connector's random `client` id, which every stream and push uses. */
 	readonly #sessionUrl: URL;
 	readonly #codec = new SseCodec();
 	#stream?: EventStream<SseMessageKind>;
 	#signal?: AbortSignal;
 
 	/**
-	 * Creates a connector with a random `client` id that every connection it opens keeps.
+	 * Reuses one random `client` ID across reconnects.
 	 *
-	 * @param url Sync endpoint, which streams on `GET` and takes pushes on `POST`. Its own query parameters are kept.
+	 * @param url Streams on `GET` and accepts pushes on `POST`. Other query parameters are preserved.
 	 */
 	constructor(url: URL) {
 		this.#url = url;
@@ -42,7 +40,7 @@ export class SseConnector implements Connector {
 		this.#sessionUrl.searchParams.set(SseCodec.queryParams.client, crypto.randomUUID());
 	}
 
-	/** Opens the stream, resolves after the first `snapshot` and keeps `signal` for pushes, so closing aborts them. */
+	/** Resolves after the first `snapshot`. Aborting `signal` also cancels pending pushes. */
 	public async open(signal: AbortSignal): Promise<void> {
 		const stream = new EventStream(this.#sessionUrl, ["snapshot", "entries", "failure"]);
 
@@ -112,16 +110,16 @@ export class SseConnector implements Connector {
 		});
 	}
 
-	/** Closes the stream, while the aborted `open` signal cancels a push in flight. */
+	/** Closes the event stream. The `open` signal controls pending pushes. */
 	public close(): void {
 		this.#stream?.close();
 	}
 
 	/**
-	 * Posts the batch as JSON, gzipped where `CompressionStream` exists.
+	 * Posts JSON with gzip compression when `CompressionStream` is available.
 	 *
-	 * @throws {SsePushError} When the server answers with a status outside `2xx`.
-	 * @throws {TypeError} When the request fails on the network.
+	 * @throws {SsePushError} For HTTP statuses outside `2xx`.
+	 * @throws {TypeError} For network failures.
 	 */
 	public async send(entries: Entries): Promise<void> {
 		const signal = this.#signal;
@@ -149,7 +147,6 @@ export class SseConnector implements Connector {
 		}
 	}
 
-	/** Wraps a `failure` the server sent in an {@link SseStreamError} that names `url`. */
 	#streamErrorOf({ code, message, fatal }: SseFailure): SseStreamError {
 		return new SseStreamError(this.#url, code, message, fatal);
 	}

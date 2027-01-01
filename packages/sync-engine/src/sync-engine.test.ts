@@ -12,7 +12,6 @@ import { SyncEngine } from "./sync-engine";
 
 const schema = new Schema({ tickets: array(object({ title: string() })), language: string() });
 
-/** Connector that delivers its initial state on open and records every batch it sends. */
 class MemoryConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 

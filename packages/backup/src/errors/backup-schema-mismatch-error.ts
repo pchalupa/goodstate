@@ -1,7 +1,7 @@
 import { BackupError } from "./backup-error";
 
 /**
- * Raised when a backup was written with a schema the store's schema can't hold.
+ * Raised when the store's schema can't represent the backup's data.
  *
  * @example
  * import { Backup } from "@goodstate/backup";

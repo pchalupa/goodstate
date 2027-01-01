@@ -1,7 +1,7 @@
 import { Shape } from "./shape";
 
 /**
- * Shape of one of a fixed list of string literals, as `enumeration()` builds it.
+ * String field restricted to a declared set of literals in TypeScript.
  *
  * @example
  * import { enumeration } from "@goodstate/schema";
@@ -15,7 +15,7 @@ import { Shape } from "./shape";
 export class EnumerationShape<Literals extends readonly [string, ...string[]]> extends Shape {
 	public override readonly type = "enumeration" as const;
 
-	/** Allowed values in declaration order, the first one being the default. */
+	/** Values in declaration order. The first is the default. */
 	public readonly literals: Literals;
 
 	constructor(literals: Literals) {
@@ -24,7 +24,7 @@ export class EnumerationShape<Literals extends readonly [string, ...string[]]> e
 		this.literals = literals;
 	}
 
-	/** Returns whether `shape` is an {@link EnumerationShape} instance rather than a look-alike plain object. */
+	/** Checks for an instance of `EnumerationShape`. */
 	public static override is(shape: unknown): shape is EnumerationShape<readonly [string, ...string[]]> {
 		return shape instanceof EnumerationShape;
 	}

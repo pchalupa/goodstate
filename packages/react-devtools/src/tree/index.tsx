@@ -6,12 +6,10 @@ import type { Inspectable } from "../inspectable";
 import { css } from "../styles/css";
 import { TreeNode } from "./tree-node";
 
-/** Props of the state tree. */
 export interface TreeProps {
 	store: Inspectable;
 }
 
-/** Renders the top-level fields of the store's state as a tree that follows live changes. */
 export function Tree({ store }: TreeProps): ReactNode {
 	const value = useStore(store);
 	const nodes = isObject(value) ? Object.entries(value) : [];
