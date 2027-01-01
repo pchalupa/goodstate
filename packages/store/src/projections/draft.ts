@@ -1,5 +1,4 @@
-import { Entity } from "@goodstate/entities/entity";
-import { isObject } from "@goodstate/guards/is-object";
+import type { Entity } from "@goodstate/entities/entity";
 
 import type { Projector } from "./projector";
 import { type ReadonlyTracker, Tracker } from "./tracker/tracker";
@@ -25,14 +24,6 @@ export class Draft {
 
 	public identify(value: object): Entity | undefined {
 		return Tracker.of(value)?.entity ?? this.#projector.identify(value);
-	}
-
-	public resolve(item: unknown, parent: unknown, key: string | number): unknown {
-		if (Entity.is(item) && isObject(parent)) {
-			return parent[key];
-		}
-
-		return item;
 	}
 
 	public fill(entity: Entity): void {

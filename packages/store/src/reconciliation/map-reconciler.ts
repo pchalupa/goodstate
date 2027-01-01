@@ -37,9 +37,7 @@ export class MapReconciler implements Reconciler {
 				const field = entity.get(name);
 				const item = target[name];
 
-				if (field && field !== item) {
-					reconciler.reconcile(field, context.resolve(item, value, name), context);
-				}
+				if (field && field !== item) reconciler.reconcile(field, item, context);
 			}
 		}
 	}
