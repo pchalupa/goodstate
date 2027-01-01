@@ -1,25 +1,28 @@
 # example-mcp-server
 
-[Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that lets AI agents such as Claude Code read and edit the kanban board. It uses `@goodstate/mcp-server`, `@goodstate/store`, `@goodstate/sync-engine` and `@goodstate/sse-connector`.
+Let Claude Code or another MCP client read and edit the kanban board.
 
-The server is one more replica of the board. It serves the agent right away and syncs in the background with a `SyncEngine` over an `SseConnector`, so the agent sees an empty board until the first sync. Edits the agent makes while the sync server is down wait in memory and are sent once it's back.
+## Run locally
 
-The agent learns what boards and tickets are from the titles and descriptions in [`example-schema`](../schema).
-
-## Running
-
-Start the [`example-server`](../server) sync server and the board in [`example-react`](../react), where you can watch the edits arrive:
+Start the [React board and sync server](../react#run-locally) and sign up. In a second terminal at the repository root, start [Claude Code](https://code.claude.com/docs/en/overview).
 
 ```sh
-pnpm install
-pnpm --filter example-react --filter example-server dev
+claude
 ```
 
-The MCP client starts this server itself, so you don't have to. Claude Code finds its `dev` script in [`.mcp.json`](../../.mcp.json). Run `claude` in the workspace root, approve the `kanban` server and ask for an edit, such as:
+Approve the `kanban` server from [`.mcp.json`](../../.mcp.json) and ask for an edit.
 
 > Add a board called Launch with three tickets for shipping a landing page, then move the first one to in progress.
 
-Claude Desktop, Cursor and other clients may start the server from another folder, so give them absolute paths:
+Watch the board appear at [localhost:3000](http://localhost:3000).
+
+Claude Code starts [the server](src/index.ts) itself. The agent sees an empty board until the first sync. Edits wait in memory while the sync server is down, and are lost if the session ends before it's back.
+
+The agent learns what boards and tickets are from the titles and descriptions in the [shared schema](../schema/src/index.ts).
+
+## Other clients
+
+Claude Desktop and Cursor can start the server from another folder, so give them absolute paths.
 
 ```json
 {
@@ -34,11 +37,11 @@ Claude Desktop, Cursor and other clients may start the server from another folde
 
 ## Configuration
 
-| Variable     | Default                      | Description            |
-| ------------ | ---------------------------- | ---------------------- |
-| `REMOTE_URL` | `http://localhost:3001/sync` | URL of the sync server |
+| Variable     | Default                      | Purpose                                                              |
+| ------------ | ---------------------------- | -------------------------------------------------------------------- |
+| `REMOTE_URL` | `http://localhost:3001/sync` | Use `https://example-server.goodstate.dev/sync` for the shared board |
 
-To sync with the deployed server, set `REMOTE_URL` to `https://example-server.goodstate.dev/sync`. Claude Code passes its own environment to the server:
+Everyone can see what the agent does on the shared board. Claude Code passes its own environment to the server.
 
 ```sh
 REMOTE_URL=https://example-server.goodstate.dev/sync claude
