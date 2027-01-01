@@ -2,10 +2,10 @@ import { AssertionFailedError } from "./errors/assertion-failed-error";
 import { isBoolean } from "./is-boolean";
 
 /**
- * Asserts that `value` is `true` or `false`, not a `Boolean` object.
+ * Requires a primitive boolean.
  *
- * @param message Replaces the default message, `Expected a boolean.`
- * @throws {AssertionFailedError} When `value` isn't a boolean.
+ * @param message Defaults to `Expected a boolean.`
+ * @throws {AssertionFailedError} If the check fails.
  *
  * @example
  * import { assertBoolean } from "@goodstate/guards/assert-boolean";

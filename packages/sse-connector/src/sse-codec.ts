@@ -7,24 +7,22 @@ import type { Entries } from "@goodstate/sync-engine/connector";
 import { SseMessageMalformedError } from "./errors/sse-message-malformed-error";
 
 /**
- * Kind of a message, which is also its event name on the stream.
+ * Event name on the stream.
  *
- * - `snapshot`: entries of every root, sent first and again after every reconnect.
- * - `entries`: entries of the roots a change touched, on the stream or as a push.
- * - `failure`: an {@link SseFailure}, on the stream or as a push's error answer. Not named `error`, which `EventSource`
- *   uses for its own connection errors.
+ * - `snapshot` carries all roots on connect and reconnect.
+ * - `entries` carries changed roots or a push.
+ * - `failure` reports a server error. `EventSource` reserves `error` for connection problems.
  *
  * @example
  * import type { SseMessageKind } from "@goodstate/sse-connector/sse-codec";
  *
  * const kinds: SseMessageKind[] = ["snapshot", "entries", "failure"];
- *
- * for (const kind of kinds) eventSource.addEventListener(kind, (event) => console.log(kind, event.data));
+ * for (const kind of kinds) eventSource.addEventListener(kind, () => console.log(kind));
  */
 export type SseMessageKind = "snapshot" | "entries" | "failure";
 
 /**
- * Failure the server reports on the stream or as a push's error answer.
+ * Server error sent on the stream or in a push response.
  *
  * @example
  * import type { SseFailure } from "@goodstate/sse-connector/sse-codec";
@@ -34,16 +32,16 @@ export type SseMessageKind = "snapshot" | "entries" | "failure";
  * await stream.writeSSE(codec.encode({ kind: "failure", failure: revoked }));
  */
 export interface SseFailure {
-	/** Machine-readable reason, such as `revoked`, that clients can branch on. */
+	/** Machine-readable reason such as `revoked`. */
 	code: string;
 	/** Human-readable explanation. */
 	message: string;
-	/** Whether the failure ends the stream, or, for a push's answer, whether sending the push again won't help. */
+	/** If true, close the stream or stop retrying the rejected push. */
 	fatal: boolean;
 }
 
 /**
- * Entries sent down as a `snapshot` or `entries` event, or up as a push.
+ * Full snapshot or batch of changed roots.
  *
  * @example
  * import type { SseEntriesMessage } from "@goodstate/sse-connector/sse-codec";
@@ -53,14 +51,14 @@ export interface SseFailure {
  * await stream.writeSSE(codec.encode(snapshot));
  */
 export interface SseEntriesMessage {
-	/** `snapshot` for every root's entry, or `entries` for the roots one change touched and for a push. */
+	/** Pushes always use `entries`. Only the stream sends `snapshot`. */
 	kind: "snapshot" | "entries";
-	/** Encoded entries keyed by root name, for the receiver to merge. */
+	/** Encoded entries keyed by root name. */
 	entries: Entries;
 }
 
 /**
- * A failure sent as a `failure` event, or as a push's error answer.
+ * Failure event or rejected push response.
  *
  * @example
  * import type { SseFailureMessage } from "@goodstate/sse-connector/sse-codec";
@@ -73,14 +71,14 @@ export interface SseEntriesMessage {
  * new Response(codec.encode(answer).data, { status: 400, headers: { "Content-Type": "application/json" } });
  */
 export interface SseFailureMessage {
-	/** Event name of every failure. */
+	/** Stream event name. */
 	kind: "failure";
-	/** What failed and whether trying again helps. */
+	/** Error details and retry guidance. */
 	failure: SseFailure;
 }
 
 /**
- * A message on the stream or in a push request.
+ * Message exchanged with a sync server.
  *
  * @example
  * import type { SseMessage } from "@goodstate/sse-connector/sse-codec";
@@ -90,9 +88,9 @@ export interface SseFailureMessage {
 export type SseMessage = SseEntriesMessage | SseFailureMessage;
 
 /**
- * Codec for the messages a sync server and `SseConnector` exchange on the stream and in pushes.
+ * Converts sync messages to and from SSE events.
  *
- * A push's body is the `data` of an `entries` message, and its error answer is the `data` of a `failure` message.
+ * Use the `data` of an `entries` event as the push body and the `data` of a `failure` event as its error response.
  *
  * @example
  * import { SseCodec } from "@goodstate/sse-connector/sse-codec";
@@ -102,10 +100,10 @@ export type SseMessage = SseEntriesMessage | SseFailureMessage;
  * await stream.writeSSE(codec.encode({ kind: "snapshot", entries: store.encode().data }));
  */
 export class SseCodec {
-	/** Names of the query parameters on stream and push URLs, where `client` carries a connector's random id. */
+	/** The `client` query parameter identifies the connector on both streams and pushes. */
 	public static readonly queryParams = { client: "client" } as const;
 
-	/** Converts a message to its event name and JSON `data`, ready for an SSE stream or a push body. */
+	/** Returns the event name and JSON payload. */
 	public encode(message: SseMessage): { event: SseMessageKind; data: string } {
 		switch (message.kind) {
 			case "snapshot":
@@ -117,10 +115,9 @@ export class SseCodec {
 	}
 
 	/**
-	 * Parses a stream event's `data` or a push body as a message of the given kind.
+	 * Parses JSON text from a stream event or push body.
 	 *
-	 * @param data JSON text, as an event's `data` or a push's body carries it.
-	 * @throws {SseMessageMalformedError} When the kind is unknown or the data doesn't match it.
+	 * @throws {SseMessageMalformedError} For an unknown kind or an invalid payload.
 	 *
 	 * @example
 	 * const { entries } = codec.decode("entries", await request.text());

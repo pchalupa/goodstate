@@ -1,7 +1,7 @@
 import { RedisConnectorError } from "./redis-connector-error";
 
 /**
- * Raised when a published message holds something other than a JSON object of entries.
+ * Raised when a published value isn't an object of entries.
  *
  * @example
  * import { RedisMessageError } from "@goodstate/redis-connector/errors/redis-message-error";

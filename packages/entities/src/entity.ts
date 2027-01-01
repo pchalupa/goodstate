@@ -5,7 +5,7 @@ import type { Encodable, Encoded } from "./codable";
 import { EntityMismatchError } from "./errors/entity-mismatch-error";
 
 /**
- * Plain value an entity type holds once nested entities are replaced by their values.
+ * Recursively unwraps an entity type into its plain value type.
  *
  * @example
  * import type { InferValueType } from "@goodstate/entities/entity";
@@ -22,90 +22,68 @@ export type InferValueType<Value> =
 		: Value;
 
 /**
- * Receiver of an entity's own changes, not the ones inside its children.
+ * Receives changes to one entity. Children report to their own delegates.
  *
  * @example
- * import type { Entity, EntityDelegate } from "@goodstate/entities/entity";
+ * import type { EntityDelegate } from "@goodstate/entities/entity";
  *
- * const changed = new Set<Entity>();
- * const collector: EntityDelegate = {
- * 	entityDidChange: (entity) => {
- * 		changed.add(entity);
- * 	},
+ * const logger: EntityDelegate = {
+ * 	entityDidChange: (entity) => console.log(entity.key),
  * };
- *
- * title.delegate = collector;
- * done.delegate = collector;
+ * title.delegate = logger;
  */
 export interface EntityDelegate {
-	/**
-	 * Reports that `entity` itself changed through a write or a merge.
-	 *
-	 * Its children report their own changes to their own delegates.
-	 */
+	/** Called after a local write or merge changes this entity. */
 	entityDidChange(entity: Entity): void;
 }
 
 /**
- * Base class of the replicated data types (CRDTs), whose copies on different replicas converge through
- * {@link Entity.merge}.
- *
- * Pass a subclass's kind name as `Kind`, as in `extends Entity<number, "Counter">`, to type `kind` and the encoded
- * `metadata.kind` as that name instead of `string`.
+ * Base class for replicated data types that converge through {@link Entity.merge}.
  *
  * @example
- * import { Codec } from "@goodstate/entities/codec";
  * import type { Entity } from "@goodstate/entities/entity";
- * import { GMap } from "@goodstate/entities/kinds/g-map";
  * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
  *
- * const title = new LWWRegister("Draft", "title");
- * const local: Entity = new GMap({ title }, "ticket");
- *
- * title.delegate = { entityDidChange: (entity) => console.log("changed", entity.key) };
- * local.merge(new Codec().decode(JSON.parse(message))); // logs "changed title" when the remote title is newer
+ * const title: Entity<string, "LWWRegister"> = new LWWRegister("Draft", "title");
+ * title.encode().metadata.kind; // "LWWRegister"
  */
 export abstract class Entity<Value = unknown, Kind extends string = string>
 	implements Delegatable<EntityDelegate>, Encodable
 {
-	/** Kind name the encoded form carries in `metadata.kind`, such as `GMap`. */
+	/** Discriminator stored in `metadata.kind`. */
 	public readonly kind: Kind;
-	/** Receiver of this entity's own changes. */
+	/** Receives this entity's own changes. */
 	public delegate?: EntityDelegate;
 
 	readonly #key: string;
 
 	/**
-	 * Creates an entity of `kind`, the name its encoded form carries.
+	 * Identifies an entity across replicas.
 	 *
-	 * @param key Identity every replica's copy must share. A new random UUID when omitted.
+	 * @param key Shared by all copies. Defaults to a random UUID.
 	 */
 	constructor(kind: Kind, key: string = ID.create()) {
 		this.kind = kind;
 		this.#key = key;
 	}
 
-	/** Identity shared by every replica's copy of this entity. */
+	/** Stable identity across replicas. */
 	public get key(): string {
 		return this.#key;
 	}
 
-	/** Value this entity holds, with child entities as entities rather than their values. */
+	/** Current value with child entities still wrapped. */
 	public abstract get current(): Value;
-	/** Writes `value` as a local change. */
+	/** Records a local write. */
 	public abstract set current(value: Value);
 
-	/**
-	 * Merges `remote`, a copy of this entity from another replica, into this one in place.
-	 *
-	 * It can change `remote` too and move its children into this entity, so merge a copy decoded with `Codec`.
-	 */
+	/** Merges in place. Pass a decoded copy because merging can mutate `remote` or adopt its children. */
 	public abstract merge(remote: Entity): Entity;
 
 	/**
-	 * Returns an entity with this key and `transform`'s results as children, dropping those it returns `undefined` for.
+	 * Transforms children while retaining the parent key.
 	 *
-	 * `transform` must keep each child's key.
+	 * Preserve each child's key or return `undefined` to omit it.
 	 *
 	 * @example
 	 * const registersOnly = entity.derive((child) => {
@@ -115,22 +93,19 @@ export abstract class Entity<Value = unknown, Kind extends string = string>
 	public abstract derive(transform: (child: Entity, key: string) => Entity | undefined): Entity;
 
 	/**
-	 * Returns this entity and its children in encoded form, as stored and sent to other replicas.
+	 * Encodes the entire subtree for storage or sync.
 	 *
 	 * @example
 	 * localStorage.setItem(entity.key, JSON.stringify(entity.encode()));
 	 */
 	public abstract encode(): Encoded<unknown, { kind: Kind }>;
 
-	/** Reports the change to the delegate. */
 	protected didChange(): void {
 		this.delegate?.entityDidChange(this);
 	}
 
 	/**
-	 * Replaces the value with what `updater` returns for the current one.
-	 *
-	 * Maps and lists pass a frozen value, so return a new one instead of changing it.
+	 * Updates the current value. For frozen maps and lists, return a new object or array.
 	 *
 	 * @example
 	 * counter.set((count) => count + 1);
@@ -140,7 +115,7 @@ export abstract class Entity<Value = unknown, Kind extends string = string>
 	}
 
 	/**
-	 * Returns the current value, so `JSON.stringify` writes the entity tree as plain values.
+	 * Lets `JSON.stringify` serialize the tree as plain values.
 	 *
 	 * @example
 	 * JSON.stringify(new GMap({ title: new LWWRegister("Draft") })); // '{"title":"Draft"}'
@@ -150,7 +125,7 @@ export abstract class Entity<Value = unknown, Kind extends string = string>
 	}
 
 	/**
-	 * Checks whether `entity` is an instance of any entity kind.
+	 * Accepts instances of every entity kind.
 	 *
 	 * @example
 	 * if (Entity.is(value)) console.log(value.kind);
@@ -160,9 +135,9 @@ export abstract class Entity<Value = unknown, Kind extends string = string>
 	}
 
 	/**
-	 * Asserts that `entity` is an instance of any entity kind.
+	 * Narrows a value to an entity of any kind.
 	 *
-	 * @throws {EntityMismatchError} When it isn't.
+	 * @throws {EntityMismatchError} If the value isn't an `Entity` instance.
 	 *
 	 * @example
 	 * Entity.assert(value);

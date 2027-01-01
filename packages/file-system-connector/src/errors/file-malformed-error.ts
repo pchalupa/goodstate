@@ -1,7 +1,7 @@
 import { FileSystemConnectorError } from "./file-system-connector-error";
 
 /**
- * Raised when the file's content isn't a JSON object, with the reason as its `cause`, such as a `SyntaxError`.
+ * Raised when file contents are neither blank nor a JSON object. Check `cause` for details.
  *
  * @example
  * import { FileMalformedError } from "@goodstate/file-system-connector/errors/file-malformed-error";

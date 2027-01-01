@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is an array, not an array-like such as `arguments`.
+ * Accepts arrays, including those from other realms.
  *
  * @example
  * import { isArray } from "@goodstate/guards/is-array";

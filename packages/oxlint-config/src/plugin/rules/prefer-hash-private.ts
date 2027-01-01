@@ -6,7 +6,7 @@ type Member =
 	| ESTree.PropertyDefinition
 	| ESTree.TSParameterProperty;
 
-/** Reports the TypeScript `private` modifier, because `#private` members are private at runtime too. */
+/** Only `#private` enforces privacy at runtime. */
 export const preferHashPrivate: Rule = defineRule({
 	meta: {
 		type: "suggestion",

@@ -1,5 +1,5 @@
 /**
- * TypeScript type of the values a schema or shape describes.
+ * Infers the value type of a schema or shape.
  *
  * @example
  * import { type Infer, object, string } from "@goodstate/schema";
@@ -23,7 +23,7 @@ export type Infer<Schema> = Schema extends { readonly type: "string" }
 						: unknown;
 
 /**
- * Base class of every shape, the description of one value in a schema.
+ * Base class for schema fields.
  *
  * @example
  * import { type Shape, string } from "@goodstate/schema";
@@ -33,15 +33,15 @@ export type Infer<Schema> = Schema extends { readonly type: "string" }
  * labelOf(string().entitle("Title")); // "Title"
  */
 export abstract class Shape {
-	/** Kind of value the shape describes, which {@link Infer} reads to derive its TypeScript type. */
+	/** Discriminator used by {@link Infer}. */
 	public abstract readonly type: "string" | "number" | "boolean" | "enumeration" | "object" | "array";
-	/** Short name set by `entitle`, exported as the JSON Schema `title`. */
+	/** Short name exported as the JSON Schema `title`. */
 	declare public title?: string;
-	/** Longer explanation set by `describe`, exported as the JSON Schema `description`. */
+	/** Explanation exported as the JSON Schema `description`. */
 	declare public description?: string;
 
 	/**
-	 * Sets the shape's short name in place, which the JSON Schema export writes as `title`.
+	 * Sets the JSON Schema `title` in place.
 	 *
 	 * @example
 	 * const comment = object({ author: string(), body: string() }).entitle("Ticket comment");
@@ -53,7 +53,7 @@ export abstract class Shape {
 	}
 
 	/**
-	 * Sets the shape's longer explanation in place, which the JSON Schema export writes as `description`.
+	 * Sets the JSON Schema `description` in place.
 	 *
 	 * @example
 	 * const assignee = string().describe("User id of the assignee.");
@@ -65,9 +65,11 @@ export abstract class Shape {
 	}
 
 	/**
-	 * Returns whether `shape` is an instance of any shape class rather than a look-alike plain object.
+	 * Accepts instances of every shape class.
 	 *
 	 * @example
+	 * import { Shape } from "@goodstate/schema/shape";
+	 *
 	 * Shape.is({ type: "string" }); // false
 	 */
 	public static is(shape: unknown): shape is Shape {

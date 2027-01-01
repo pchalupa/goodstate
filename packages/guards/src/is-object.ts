@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is a non-null object, arrays included but functions not.
+ * Accepts non-null objects, including arrays.
  *
  * @example
  * import { isObject } from "@goodstate/guards/is-object";

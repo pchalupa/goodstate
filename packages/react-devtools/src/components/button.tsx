@@ -2,17 +2,15 @@ import type { ReactNode } from "react";
 
 import { css } from "../styles/css";
 
-/** Props of a devtools button. */
 export interface ButtonProps {
 	text: string;
-	/** Accessible name, when it should differ from `text`. */
+	/** Overrides the visible text for screen readers. */
 	label?: string;
-	/** Look of the button: `"outlined"` when omitted, or `"floating"`, pinned to the bottom-right corner. */
+	/** Defaults to `"outlined"`. Floating buttons stay in the bottom-right corner. */
 	variant?: "outlined" | "floating";
 	onClick?: () => void;
 }
 
-/** Renders a button in the devtools style. */
 export function Button({ text, label, variant, onClick }: ButtonProps): ReactNode {
 	return (
 		<button type="button" className="button" data-variant={variant ?? "outlined"} aria-label={label} onClick={onClick}>

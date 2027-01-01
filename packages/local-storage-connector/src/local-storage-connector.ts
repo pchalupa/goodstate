@@ -3,7 +3,7 @@ import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engi
 import { LocalStorage } from "./local-storage";
 
 /**
- * Connector that persists entries in `localStorage`, one key per root, and delivers what other tabs write there.
+ * Persists each root in `localStorage` and listens for writes from other tabs.
  *
  * @example
  * import { LocalStorageConnector } from "@goodstate/local-storage-connector";
@@ -12,15 +12,15 @@ import { LocalStorage } from "./local-storage";
  * new SyncEngine(store, new LocalStorageConnector("my-app")).connect();
  */
 export class LocalStorageConnector implements Connector {
-	/** Receiver of this connector's reports, set by the `SyncEngine` that drives it. */
+	/** Set by the `SyncEngine` that owns this connector. */
 	public delegate?: ConnectorDelegate;
 
 	readonly #storage: LocalStorage;
 
 	/**
-	 * Creates a connector that keeps each root under the key `<name>:<root>`.
+	 * Stores roots under `<name>:<root>`.
 	 *
-	 * @param name Key prefix. The default, `goodstate-default`, is shared by every app on the origin.
+	 * @param name Defaults to `goodstate-default`, shared across apps on the origin.
 	 */
 	constructor(name = "goodstate-default") {
 		this.#storage = new LocalStorage(name);
@@ -30,7 +30,7 @@ export class LocalStorageConnector implements Connector {
 		};
 	}
 
-	/** Listens to other tabs until `signal` aborts and hands every saved root to `connectorDidReceive` in one batch. */
+	/** Starts listening before loading saved roots so concurrent writes reach the engine. */
 	public async open(signal: AbortSignal, roots: readonly string[]): Promise<void> {
 		this.#storage.listen(signal);
 
@@ -45,7 +45,7 @@ export class LocalStorageConnector implements Connector {
 		this.delegate?.connectorDidReceive(entries);
 	}
 
-	/** Writes each entry as JSON under its own key. */
+	/** Stores each root as a separate JSON value. */
 	public async send(entries: Entries): Promise<void> {
 		for (const key in entries) {
 			const entry = entries[key];
@@ -54,6 +54,6 @@ export class LocalStorageConnector implements Connector {
 		}
 	}
 
-	/** Does nothing, because aborting the `open` signal already stops listening to other tabs. */
+	/** Aborting the `open` signal already stopped the listener. */
 	public close(): void {}
 }

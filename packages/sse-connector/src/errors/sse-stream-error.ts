@@ -1,7 +1,7 @@
 import { SseConnectorError } from "./sse-connector-error";
 
 /**
- * Raised when the server reports a `failure` event on the stream.
+ * Raised when the server sends a `failure` event.
  *
  * @example
  * import { SseStreamError } from "@goodstate/sse-connector/errors/sse-stream-error";
@@ -12,9 +12,9 @@ import { SseConnectorError } from "./sse-connector-error";
  */
 export class SseStreamError extends SseConnectorError {
 	public override readonly name = "SseStreamError";
-	/** Machine-readable reason the server sent, such as `revoked`. */
+	/** Machine-readable reason such as `revoked`. */
 	public readonly code: string;
-	/** Whether the failure ended the connection, which leaves the engine `disconnected`. */
+	/** A fatal failure disconnects the engine. */
 	public readonly fatal: boolean;
 
 	constructor(url: URL, code: string, message: string, fatal: boolean) {

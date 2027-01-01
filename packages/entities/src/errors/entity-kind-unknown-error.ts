@@ -1,7 +1,7 @@
 import { EntityError } from "./entity-error";
 
 /**
- * Raised when `metadata.kind` names no registered entity class.
+ * Raised when `metadata.kind` has no registered decoder.
  *
  * @example
  * import { EntityKindUnknownError } from "@goodstate/entities/errors/entity-kind-unknown-error";

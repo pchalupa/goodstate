@@ -5,7 +5,6 @@ import { isObject } from "@goodstate/guards/is-object";
 import type { ProjectionCache } from "./projection-cache";
 import type { Projector } from "./projector";
 
-/** Projector of a scalar shape, which reads the value of an `LWWRegister` entity. */
 export class RegisterProjector implements Projector {
 	readonly #cache: ProjectionCache;
 

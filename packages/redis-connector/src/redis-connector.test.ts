@@ -25,7 +25,6 @@ const connect = (client: RedisClient) => {
 	return { store, sync, onError };
 };
 
-/** Sends every command to `redis`, except the ones `overrides` replaces. */
 const withOverrides = (redis: MemoryRedis, overrides: Partial<RedisClient>): RedisClient => ({
 	hgetall: (key) => redis.hgetall(key),
 	hset: (key, values) => redis.hset(key, values),

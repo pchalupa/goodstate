@@ -1,7 +1,7 @@
 import { SchemaError } from "./schema-error";
 
 /**
- * Raised when exporting a shape that isn't one of the built-in shapes, so it has no JSON Schema form.
+ * Raised when a shape has no built-in JSON Schema representation.
  *
  * @example
  * import { ShapeUnsupportedError } from "@goodstate/schema/errors/shape-unsupported-error";
@@ -14,7 +14,7 @@ import { SchemaError } from "./schema-error";
  */
 export class ShapeUnsupportedError extends SchemaError {
 	public override readonly name = "ShapeUnsupportedError";
-	/** `type` of the shape that has no JSON Schema form. */
+	/** Unsupported shape type. */
 	public readonly type: string;
 
 	constructor(type: string) {

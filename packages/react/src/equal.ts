@@ -1,7 +1,7 @@
 import { isArray } from "@goodstate/guards/is-array";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 
-/** Returns whether two `useQuery` results match: deeply through arrays and plain objects, by `Object.is` otherwise. */
+/** Compare arrays and plain objects structurally, everything else with `Object.is`. */
 export function equal(left: unknown, right: unknown): boolean {
 	if (Object.is(left, right)) return true;
 

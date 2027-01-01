@@ -2,19 +2,15 @@ import type { Entity, EntityDelegate as EntityDelegateInterface } from "@goodsta
 import { GMap } from "@goodstate/entities/kinds/g-map";
 import { RGA } from "@goodstate/entities/kinds/rga";
 
-/** What the store gives the entity delegates of its tree */
 export interface ObservationContext {
-	/** Takes a change of `entity`, with the delegate that heard it */
 	report(entity: Entity, delegate: EntityDelegate): void;
 }
 
-/** The store's delegate on one container and on the registers directly in it */
+/** Each container shares its delegate with its direct scalar children. */
 export class EntityDelegate implements EntityDelegateInterface {
-	/** Container this is the delegate of */
 	public readonly entity: Entity;
-	/** Delegate of the container above, which the root has none of */
 	public readonly parent: EntityDelegate | undefined;
-	/** Top-level entity the container is or sits under, which the root has none of */
+	/** Top-level root containing this entity, unset on the store's outer map. */
 	public readonly field: Entity | undefined;
 
 	readonly #context: ObservationContext;
@@ -27,7 +23,6 @@ export class EntityDelegate implements EntityDelegateInterface {
 		if (parent) this.field = parent.field ?? entity;
 	}
 
-	/** Gives `entity` and every container below it a delegate of its own */
 	public static attach(entity: Entity, context: ObservationContext, parent?: EntityDelegate): void {
 		const delegate = new EntityDelegate(entity, context, parent);
 
@@ -40,7 +35,6 @@ export class EntityDelegate implements EntityDelegateInterface {
 		this.#adoptChildren(entity);
 	}
 
-	/** Becomes the delegate of each child of `entity` that has none, or gives it one of its own when it's a container */
 	#adoptChildren(entity: Entity): void {
 		if (GMap.is(entity) || RGA.is(entity)) {
 			for (const child of Object.values(entity.current)) {

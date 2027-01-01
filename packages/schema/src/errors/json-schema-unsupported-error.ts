@@ -1,7 +1,7 @@
 import { SchemaError } from "./schema-error";
 
 /**
- * Raised when a JSON Schema document uses something goodstate schemas can't express.
+ * Raised when a JSON Schema document can't be represented by a Goodstate schema.
  *
  * @example
  * import { Schema } from "@goodstate/schema";

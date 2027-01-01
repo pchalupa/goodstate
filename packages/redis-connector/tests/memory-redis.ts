@@ -2,7 +2,6 @@ import type { RedisClient, RedisSubscription, RedisSubscriptionEvents } from "..
 
 type Listeners = { [T in keyof RedisSubscriptionEvents]: Set<(event: RedisSubscriptionEvents[T]) => void> };
 
-/** One subscription of {@link MemoryRedis}, confirmed on the next microtask. */
 class MemorySubscription implements RedisSubscription {
 	readonly #listeners: Listeners = { subscribe: new Set(), message: new Set(), error: new Set() };
 	readonly #onUnsubscribe: () => void;
@@ -22,33 +21,26 @@ class MemorySubscription implements RedisSubscription {
 		this.#onUnsubscribe();
 	}
 
-	/** Hands `event` to every listener of `type`, as if Redis sent it. */
 	public emit<T extends keyof RedisSubscriptionEvents>(type: T, event: RedisSubscriptionEvents[T]): void {
 		for (const listener of this.#listeners[type]) listener(event);
 	}
 }
 
 /**
- * In-memory Redis for tests that stores hashes and delivers pub/sub messages, one microtask per call.
+ * In-memory Redis test client with asynchronous hash writes and channel delivery.
  *
  * @example
- * import { RedisConnector } from "@goodstate/redis-connector";
  * import { MemoryRedis } from "@goodstate/redis-connector/tests/memory-redis";
- * import { SyncEngine } from "@goodstate/sync-engine";
  *
  * const redis = new MemoryRedis();
- * const sync = new SyncEngine(store, new RedisConnector(redis, "board"));
- *
- * sync.connect();
- * await sync.ready();
- * await sync.flush();
- *
- * redis.writes.includes("todos"); // true
+ * await redis.hset("board", { language: '"cs"' });
+ * redis.writes; // ["language"]
+ * redis.get("board", "language"); // '"cs"'
  */
 export class MemoryRedis implements RedisClient {
-	/** Field names in the order writes reached Redis. */
+	/** Field names in write order. */
 	public readonly writes: string[] = [];
-	/** Error that makes the next subscriptions fail to start while it is set. */
+	/** Rejects new subscriptions while set. */
 	public subscribeError?: Error;
 
 	readonly #hashes = new Map<string, Map<string, string>>();
@@ -99,7 +91,7 @@ export class MemoryRedis implements RedisClient {
 	}
 
 	/**
-	 * Hands `message` to every subscriber of `channel` as it is, and returns how many received it.
+	 * Delivers a raw payload and returns the subscriber count.
 	 *
 	 * @example
 	 * redis.deliver("board", JSON.stringify(other.encode().data)); // as another instance would publish it
@@ -113,7 +105,7 @@ export class MemoryRedis implements RedisClient {
 	}
 
 	/**
-	 * Fails every subscription of `channel` with `error`, as a broken connection would.
+	 * Simulates a broken connection for all subscribers on the channel.
 	 *
 	 * @example
 	 * redis.fail("board", new Error("The stream broke.")); // engines on "board" disconnect
@@ -123,10 +115,13 @@ export class MemoryRedis implements RedisClient {
 	}
 
 	/**
-	 * Counts the confirmed subscriptions of `channel` that haven't unsubscribed.
+	 * Counts active, confirmed subscriptions.
 	 *
 	 * @example
-	 * sync.dispose();
+	 * const subscription = redis.subscribe("board");
+	 * await new Promise<void>((resolve) => subscription.on("subscribe", () => resolve()));
+	 * redis.subscribers("board"); // 1
+	 * await subscription.unsubscribe();
 	 * redis.subscribers("board"); // 0
 	 */
 	public subscribers(channel: string): number {
@@ -134,7 +129,7 @@ export class MemoryRedis implements RedisClient {
 	}
 
 	/**
-	 * Returns the string stored in `field` of the hash `key`, or `undefined` when there is none.
+	 * Returns the raw string or `undefined` for a missing field.
 	 *
 	 * @example
 	 * redis.set("board", "language", '"cs"');
@@ -145,17 +140,16 @@ export class MemoryRedis implements RedisClient {
 	}
 
 	/**
-	 * Stores `value` in `field` of the hash `key` at once and without recording it in `writes`, to seed a test.
+	 * Seeds a field immediately without recording a write.
 	 *
 	 * @example
-	 * redis.set("board", "todos", JSON.stringify(saved));
-	 * sync.connect(); // loads the saved todos
+	 * redis.set("board", "language", '"cs"');
+	 * redis.writes; // []
 	 */
 	public set(key: string, field: string, value: string): void {
 		this.#hash(key).set(field, value);
 	}
 
-	/** Returns the hash under `key`, creating it when missing. */
 	#hash(key: string): Map<string, string> {
 		const hash = this.#hashes.get(key) ?? new Map<string, string>();
 

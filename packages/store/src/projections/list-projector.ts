@@ -7,7 +7,6 @@ import { ListTracker } from "./tracker/list-tracker";
 import type { Tracker } from "./tracker/tracker";
 import type { Trackers } from "./tracker/trackers";
 
-/** Projector of an array shape, which reads the items of an `RGA` entity. */
 export class ListProjector implements Projector {
 	readonly #item: Projector;
 	readonly #cache: ProjectionCache;

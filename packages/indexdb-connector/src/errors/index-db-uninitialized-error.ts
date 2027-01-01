@@ -1,17 +1,14 @@
 import { IndexDbConnectorError } from "./index-db-connector-error";
 
 /**
- * Raised when the database is read or written before it opens or after it closes.
+ * Raised when a read or write needs a database that has yet to open or has closed.
  *
  * @example
  * import { IndexDbUninitializedError } from "@goodstate/indexdb-connector/errors/index-db-uninitialized-error";
  *
- * try {
- * 	await persistence.flush();
- * } catch (error) {
- * 	if (IndexDbUninitializedError.is(error)) persistence.retry();
- * 	else throw error;
- * }
+ * persistence.onError((error) => {
+ * 	if (IndexDbUninitializedError.is(error)) console.warn("Database unavailable", error);
+ * });
  */
 export class IndexDbUninitializedError extends IndexDbConnectorError {
 	public override readonly name = "IndexDbUninitializedError";

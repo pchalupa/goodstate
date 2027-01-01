@@ -4,7 +4,6 @@ import type { Time } from "@goodstate/time";
 
 import type { Reconciler } from "./reconciler";
 
-/** Reconciler of a scalar shape, which writes its value into an `LWWRegister` entity. */
 export class RegisterReconciler implements Reconciler {
 	readonly #defaultValue: unknown;
 
@@ -16,7 +15,7 @@ export class RegisterReconciler implements Reconciler {
 		return new LWWRegister(value ?? this.#defaultValue, key, timestamp);
 	}
 
-	/** Writes only when the value differs by `Object.is`, so unchanged values keep their timestamp. */
+	/** Skip `Object.is` matches to preserve the original timestamp. */
 	public reconcile(entity: Entity, value: unknown): void {
 		if (LWWRegister.is(entity) && !Object.is(entity.current, value)) {
 			entity.current = value;

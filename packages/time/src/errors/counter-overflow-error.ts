@@ -1,10 +1,7 @@
 import { TimeError } from "./time-error";
 
 /**
- * Raised when the logical counter leaves the range the timestamp field holds.
- *
- * Minting over a million times within one millisecond is out of reach, so the limit points to a received time far
- * ahead of the wall clock, or to a wall clock set back.
+ * Raised when the logical counter exceeds `0xfffff`. Check for clock rollback or a peer clock far ahead.
  *
  * @example
  * import { Time } from "@goodstate/time";

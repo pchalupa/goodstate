@@ -1,5 +1,5 @@
 /**
- * Checks whether `value` is `true` or `false`, not a `Boolean` object.
+ * Accepts only primitive booleans.
  *
  * @example
  * import { isBoolean } from "@goodstate/guards/is-boolean";

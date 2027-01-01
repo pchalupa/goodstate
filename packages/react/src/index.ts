@@ -4,7 +4,7 @@ import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-s
 import { equal } from "./equal";
 
 /**
- * Source of the state {@link useQuery} reads, such as a `Store` from `@goodstate/store`.
+ * State source for {@link useQuery}, such as a Goodstate `Store`.
  *
  * @example
  * import { type Queryable, useQuery } from "@goodstate/react";
@@ -12,25 +12,25 @@ import { equal } from "./equal";
  * const useLanguage = (store: Queryable<{ readonly language: string }>) => useQuery(store, (state) => state.language);
  */
 export interface Queryable<State> {
-	/** Runs `selector` on the current state, which must stay the same object until the next change. */
+	/** Keep the snapshot reference stable between changes. */
 	query<Result>(selector: (state: State) => Result): Result;
-	/** Calls `listener` after each state change and returns the function that stops it. */
+	/** Notify after each change and return an unsubscribe function. */
 	onChange(listener: () => void): () => void;
 }
 
 /**
- * Returns what `selector` returns for the current state of `store`, and re-renders the component when that changes.
+ * Re-renders on store changes only when the selection differs. Equal results keep their reference.
  *
- * Pass the same store on every render, because a new one starts at the schema defaults: create it at module level, or in
- * a `useState` initializer when one component owns it. While hydrating, it must hold the state the server rendered.
- *
- * Results are compared deeply through arrays and plain objects and with `Object.is` otherwise, so a selector can
- * build a new array or object without causing renders. For an equal result, it returns the previous object.
+ * Arrays and plain objects compare deeply. Other values use `Object.is`. Keep the store stable across renders and
+ * match the server state during hydration.
  *
  * @example
  * import { useQuery } from "@goodstate/react";
  *
- * const openTickets = useQuery(store, (state) => state.tickets.filter((ticket) => ticket.status !== "done"));
+ * function OpenCount() {
+ * 	const open = useQuery(store, (state) => state.tickets.filter((ticket) => ticket.status !== "done"));
+ * 	return open.length;
+ * }
  */
 export function useQuery<State, Result>(store: Queryable<State>, selector: (state: NoInfer<State>) => Result): Result {
 	const subscribe = useCallback((listener: () => void) => store.onChange(listener), [store]);

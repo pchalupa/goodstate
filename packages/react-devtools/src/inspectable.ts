@@ -1,5 +1,5 @@
 /**
- * Source of the state the devtools panel shows, such as a `Store` from `@goodstate/store`.
+ * State source for the devtools panel, such as a Goodstate `Store`.
  *
  * @example
  * import { Devtools, type Inspectable } from "@goodstate/react-devtools";
@@ -9,8 +9,8 @@
  * }
  */
 export interface Inspectable<State = unknown> {
-	/** Runs `selector` on the current state, which must stay the same object until the next change. */
+	/** Keep the snapshot reference stable between changes. */
 	query<Result>(selector: (state: State) => Result): Result;
-	/** Calls `listener` after each state change and returns the function that stops it. */
+	/** Notify after each change and return an unsubscribe function. */
 	onChange(listener: () => void): () => void;
 }

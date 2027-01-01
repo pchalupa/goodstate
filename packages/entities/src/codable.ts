@@ -5,31 +5,27 @@ import type { Entity } from "./entity";
 import { EncodedEntityMalformedError } from "./errors/encoded-entity-malformed-error";
 
 /**
- * Encoded form of an entity, as stored and sent between replicas.
+ * Entity data and merge metadata for storage or sync.
  *
  * @example
  * import type { Encoded } from "@goodstate/entities/codable";
+ * import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
  *
- * const language: Encoded<string, { kind: string; timestamp: string }> = {
- * 	key: "language",
- * 	data: "en",
- * 	metadata: {
- * 		kind: "LWWRegister",
- * 		timestamp: "2024-11-10T12:39:10.776Z+00002+9f1d0b07-7a3c-4d1e-9f52-6c2a4e8b1d30",
- * 	},
- * };
+ * const entry: Encoded<string> = new LWWRegister("en", "language").encode();
+ * entry.data; // "en"
+ * entry.metadata.kind; // "LWWRegister"
  */
 export interface Encoded<Data = unknown, Metadata extends { kind: string } = { kind: string }> {
-	/** Identity shared by every replica's copy of the entity. */
+	/** Stable identity across replicas. */
 	key: string;
-	/** Payload of the entity's kind, such as a register's value or a map's encoded fields. */
+	/** Register value, encoded map fields or list items. */
 	data: Data;
-	/** Entity kind in `kind`, plus what that kind needs to merge, such as a register's write time. */
+	/** Entity kind and merge details such as the write time. */
 	metadata: Metadata;
 }
 
 /**
- * Value that encodes itself for storage and other replicas, as every entity does.
+ * Value that can encode itself for storage or sync.
  *
  * @example
  * import type { Encodable } from "@goodstate/entities/codable";
@@ -39,12 +35,12 @@ export interface Encoded<Data = unknown, Metadata extends { kind: string } = { k
  * }
  */
 export interface Encodable {
-	/** Returns this value with its children in encoded form. */
+	/** Includes all nested entities. */
 	encode(): Encoded;
 }
 
 /**
- * Entity decoder that maps and lists hand their encoded children to, such as a `Codec`.
+ * Decodes child entities for maps and lists.
  *
  * @example
  * import type { Decoder } from "@goodstate/entities/codable";
@@ -55,12 +51,12 @@ export interface Encodable {
  * const settings = GMap.decode(JSON.parse(text), decoder);
  */
 export interface Decoder {
-	/** Returns a new entity decoded from `value`, throwing when it isn't a valid encoded entity. */
+	/** Builds a fresh entity or throws on invalid input. */
 	decode(value: unknown): Entity;
 }
 
 /**
- * Static side of an entity kind, which decodes that kind's encoded form.
+ * Static decoder for one entity kind.
  *
  * @example
  * import type { Decodable } from "@goodstate/entities/codable";
@@ -71,14 +67,14 @@ export interface Decoder {
  * const kinds: Record<string, Decodable> = { LWWRegister, GMap, RGA };
  */
 export interface Decodable<Instance extends Entity = Entity> {
-	/** Returns an entity of this kind decoded from `encoded`, decoding its children with `decoder`. */
+	/** Delegates nested entities to `decoder`. */
 	decode(encoded: Encoded, decoder: Decoder): Instance;
 }
 
 /**
- * Asserts that `value` has the envelope of every encoded entity: a `key`, `data` and `metadata` with a string `kind`.
+ * Checks the shared envelope without validating the payload.
  *
- * @throws {EncodedEntityMalformedError} When `value` lacks any of them or `kind` isn't a string.
+ * @throws {EncodedEntityMalformedError} If `key` or `data` is missing or `metadata.kind` isn't a string.
  *
  * @example
  * import { assertEncoded } from "@goodstate/entities/codable";

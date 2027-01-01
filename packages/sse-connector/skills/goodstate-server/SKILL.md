@@ -26,12 +26,12 @@ import type { Schema } from "@goodstate/schema";
 import { SseCodec } from "@goodstate/sse-connector/sse-codec";
 import type { Store } from "@goodstate/store";
 
-/** Largest push accepted, in bytes, both as sent and after gunzip. */
+/** Applies both before and after decompression. */
 const MAX_PUSH_BYTES = 32 * 1024 * 1024;
 const gunzip = promisify(zlib.gunzip);
 const codec = new SseCodec();
 
-/** Serves `store` to `SseConnector` clients: mount `stream` as `GET` and `push` as `POST` at one URL. */
+/** Mount `stream` as `GET` and `push` as `POST` at the same URL. */
 export function createSyncRoutes<StoreSchema extends Schema>(
 	store: Store<StoreSchema>,
 	options: { ready?: () => Promise<void>; flush?: () => Promise<void> } = {},

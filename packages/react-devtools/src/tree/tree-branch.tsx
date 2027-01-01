@@ -4,17 +4,14 @@ import { type ReactNode, useState } from "react";
 import { Text } from "../components/text";
 import { css } from "../styles/css";
 
-/** Props of a tree row whose value has children. */
 export interface TreeBranchProps {
 	label: string;
 	value: object;
-	/** Depth in the tree, 1 at the top, for `aria-level` and indentation. */
 	level: number;
-	/** Renders the child rows, called only while the branch is expanded. */
+	/** Only renders children while expanded. */
 	children: () => ReactNode;
 }
 
-/** Renders a collapsible row for an object or array, collapsed at first and expandable only when it has entries. */
 export function TreeBranch({ label, value, level, children }: TreeBranchProps): ReactNode {
 	const [expanded, setExpanded] = useState(false);
 	const style: Record<string, number> = { "--level": level };

@@ -5,7 +5,6 @@ import type { Entries } from "@goodstate/sync-engine/connector";
 
 import { FileMalformedError } from "./errors/file-malformed-error";
 
-/** JSON object of entries in a file the app opened, read and overwritten as a whole and never closed here. */
 export class File {
 	readonly #handle: FileHandle;
 
@@ -13,7 +12,7 @@ export class File {
 		this.#handle = handle;
 	}
 
-	/** Returns every saved root, or none from a blank file. */
+	/** Treats a blank file as an empty store. */
 	public async read(): Promise<Record<string, unknown>> {
 		const bytes = await this.#read();
 		const text = bytes.toString("utf8");
@@ -29,7 +28,7 @@ export class File {
 		}
 	}
 
-	/** Makes room, covers the old content with the new, then trims, so the file holds a whole object between steps. */
+	/** Padding with spaces keeps the JSON valid between resizing and replacing the contents. */
 	public async replace(entries: Entries): Promise<void> {
 		const text = JSON.stringify(entries);
 		const length = Buffer.byteLength(text);
@@ -60,7 +59,6 @@ export class File {
 		await this.#handle.sync();
 	}
 
-	/** Reads all bytes from the start, wherever the file's position is. */
 	async #read(): Promise<Buffer> {
 		const { size } = await this.#handle.stat();
 		const buffer = Buffer.alloc(size);
@@ -76,7 +74,7 @@ export class File {
 		return buffer.subarray(0, offset);
 	}
 
-	/** Writes `bytes` from `position` on, at the same position in the file unless the system appends every write. */
+	/** Append mode can override the requested write position. */
 	async #write(bytes: Buffer, position: number): Promise<void> {
 		let written = position;
 
