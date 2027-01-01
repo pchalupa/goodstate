@@ -1,10 +1,10 @@
+import { isJson } from "@goodstate/guards/is-json";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 import { JSONPathError } from "json-p3";
 
 import { InputInvalidError } from "../errors/input-invalid-error";
-import { isJson } from "../guards/is-json";
 import { QueryEnvironment } from "../json-path/query-environment";
 import { Tool, type ToolDefinition } from "./tool";
 
