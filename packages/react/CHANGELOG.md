@@ -1,5 +1,17 @@
 # @goodstate/react
 
+## 16.0.0
+
+### Patch Changes
+
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+- Updated dependencies [3eaa37a]
+- Updated dependencies [3eaa37a]
+- Updated dependencies [fceb0c2]
+- Updated dependencies [3e9441d]
+  - @goodstate/guards@16.0.0
+
 ## 15.0.0
 
 ### Major Changes

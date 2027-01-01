@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/sync-engine",
-	"version": "15.0.0",
+	"version": "16.0.0",
 	"description": "Keeps a store in sync with storage, another tab or a server through a connector",
 	"keywords": [
 		"crdt",

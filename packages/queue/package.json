@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/queue",
-	"version": "0.0.0",
+	"version": "16.0.0",
 	"description": "Queues for async tasks, batches of values and unique items",
 	"keywords": [
 		"async",

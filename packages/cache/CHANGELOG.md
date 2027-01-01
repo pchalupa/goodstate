@@ -1,5 +1,18 @@
 # @goodstate/cache
 
+## 16.0.0
+
+### Major Changes
+
+- bfc80b5: Removes `VersionedCache` and its `@goodstate/cache/versioned-cache` entry, because nothing in Goodstate uses it anymore.
+
+  If you imported it, keep a `WeakMap` from each object to its value and version yourself, and load the value again when the version differs.
+
+### Patch Changes
+
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+
 ## 15.0.0
 
 No changes in this release.

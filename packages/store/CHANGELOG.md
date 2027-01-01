@@ -1,5 +1,48 @@
 # @goodstate/store
 
+## 16.0.0
+
+### Major Changes
+
+- bfc80b5: `Store.onChange` now passes the names of the changed roots instead of their encoded entries, and `Store.encode` takes the names of the roots to encode. Listeners that ignore their argument don't need to change.
+
+  If a listener sends or saves the entries, as the `GET` route of a sync server does, get them from `encode`:
+
+  ```ts
+  // Before
+  store.onChange((changes) => socket.send(JSON.stringify(changes)));
+
+  // After
+  store.onChange((roots) => socket.send(JSON.stringify(store.encode(roots).data)));
+  ```
+
+  TypeScript doesn't report a listener that spreads its argument or passes it to `JSON.stringify`, so look for those yourself. Messages and stored data keep their format.
+
+### Patch Changes
+
+- c81330e: `push`, `pop`, `shift`, `unshift`, `splice` and `reverse` on an array in a `mutate` recipe no longer make a draft of every item they shift. Removing or inserting a row near the start of a long list is faster: a one-row `splice` on 100,000 rows takes about half as long.
+- 3eaa37a: The `goodstate` skill now points to `@goodstate/mcp-server` when the job is to give AI agents tools to read and edit a store over MCP.
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+- bfc80b5: `Store.query` reads faster after a change, because the store no longer checks a change counter on every part of the state. Reading 1,000 rows after one of them changed takes about a fifth less time in our benchmark. `@goodstate/store` no longer depends on `@goodstate/cache`.
+
+  A recipe that calls `store.mutate` on the same store and removes a row it also edited now triggers `onChange` twice instead of once. The state is the same.
+
+- Updated dependencies [3eaa37a]
+- Updated dependencies [3eaa37a]
+- Updated dependencies [bfc80b5]
+- Updated dependencies [bfc80b5]
+- Updated dependencies [af521bb]
+- Updated dependencies [fceb0c2]
+- Updated dependencies [3e9441d]
+  - @goodstate/guards@16.0.0
+  - @goodstate/queue@16.0.0
+  - @goodstate/entities@16.0.0
+  - @goodstate/id@16.0.0
+  - @goodstate/observable@16.0.0
+  - @goodstate/schema@16.0.0
+  - @goodstate/time@16.0.0
+
 ## 15.0.0
 
 ### Patch Changes

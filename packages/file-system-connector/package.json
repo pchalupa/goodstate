@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/file-system-connector",
-	"version": "0.0.0",
+	"version": "16.0.0",
 	"description": "Connector that persists a store to a file on disk in Node",
 	"keywords": [
 		"file-system",
