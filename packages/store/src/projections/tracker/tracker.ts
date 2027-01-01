@@ -84,19 +84,19 @@ export abstract class Tracker<
 	}
 
 	public set(_target: object, key: string | symbol, value: unknown): boolean {
-		this.#write();
+		this.write();
 
 		return Reflect.set(this.target, key, value);
 	}
 
 	public deleteProperty(_target: object, key: string | symbol): boolean {
-		this.#write();
+		this.write();
 
 		return Reflect.deleteProperty(this.target, key);
 	}
 
 	public defineProperty(_target: object, key: string | symbol, descriptor: PropertyDescriptor): boolean {
-		this.#write();
+		this.write();
 		this.#settle(key);
 
 		return Reflect.defineProperty(this.target, key, descriptor);
@@ -139,7 +139,7 @@ export abstract class Tracker<
 		return resolved;
 	}
 
-	#write(): void {
+	protected write(): void {
 		this.fill();
 		this.written = true;
 		this.#mark();

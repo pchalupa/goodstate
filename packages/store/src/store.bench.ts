@@ -177,6 +177,34 @@ describe("Store rows", () => {
 		}).run(options);
 	});
 
+	it("prepends a row to 1,000 rows", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000, 1));
+
+		await bench("store.mutate()", sample, () => {
+			const { store, rows } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows.unshift(...rows);
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
+	it("moves the last of 1,000 rows to the front", async ({ bench }) => {
+		const sample = fresh(() => setup(1_000));
+
+		await bench("store.mutate()", sample, () => {
+			const { store } = sample.context;
+
+			store.mutate((draft) => {
+				draft.rows.unshift(...draft.rows.splice(-1, 1));
+			});
+
+			return store.query((state) => state.rows);
+		}).run(options);
+	});
+
 	it("reads 1,000 rows after a change", async ({ bench }) => {
 		const sample = fresh(() => {
 			const { store } = setup(1_000);

@@ -10,6 +10,7 @@ import { Time } from "@goodstate/time";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { ProjectionCache } from "./projections/projection-cache";
+import { Trackers } from "./projections/tracker/trackers";
 import { createReconciler } from "./reconciliation/create-reconciler";
 import { Store } from "./store";
 
@@ -550,6 +551,92 @@ describe("Store", () => {
 			expect(lookups).not.toHaveBeenCalled();
 			expect(store.query((state) => state).tickets.map(({ assignee }) => assignee.name)).toStrictEqual(["Ann", "Cy"]);
 			expect(store.query((state) => state).tickets[0]).toBe(before.tickets[0]);
+		});
+	});
+
+	describe("array methods", () => {
+		const setupMany = (count: number) => {
+			const store = new Store(assignedSchema);
+
+			store.mutate((draft) => {
+				draft.tickets = Array.from({ length: count }, (_, index) => ({
+					title: `Ticket ${index}`,
+					assignee: { name: "Ann" },
+				}));
+			});
+
+			return store;
+		};
+
+		it.each([
+			["splice", (tickets: unknown[]) => tickets.splice(1, 1), 3, 99],
+			["shift", (tickets: unknown[]) => tickets.shift(), 3, 99],
+			["unshift", (tickets: unknown[]) => tickets.unshift({ title: "New", assignee: { name: "Bob" } }), 2, 101],
+			[
+				"reverse",
+				(tickets: unknown[]) => {
+					tickets.reverse();
+				},
+				2,
+				100,
+			],
+		])("drafts none of the rows %s moves", (_, recipe, drafts, length) => {
+			const store = setupMany(100);
+			const ensure = vi.spyOn(Trackers.prototype, "ensure");
+
+			store.mutate((draft) => {
+				recipe(draft.tickets);
+			});
+
+			expect(ensure).toHaveBeenCalledTimes(drafts);
+			expect(store.query((state) => state).tickets).toHaveLength(length);
+		});
+
+		it("returns drafts for the rows pop, shift and splice remove", () => {
+			const store = setupMany(4);
+
+			store.mutate((draft) => {
+				const popped = draft.tickets.pop();
+				const shifted = draft.tickets.shift();
+				const [spliced] = draft.tickets.splice(0, 1);
+
+				expect([popped?.title, shifted?.title, spliced?.title]).toStrictEqual(["Ticket 3", "Ticket 0", "Ticket 1"]);
+				expect(popped?.assignee.name).toBe("Ann");
+			});
+
+			expect(store.query((state) => state).tickets.map(({ title }) => title)).toStrictEqual(["Ticket 2"]);
+		});
+
+		it("keeps the stored row when a popped row is edited and put back", () => {
+			const store = setupMany(3);
+			const lastKey = decodeTickets(store).current[2]?.key;
+
+			store.mutate((draft) => {
+				const popped = draft.tickets.pop();
+
+				if (popped) {
+					popped.title = "Moved";
+					draft.tickets.unshift(popped);
+				}
+			});
+
+			expect(store.query((state) => state).tickets.map(({ title }) => title)).toStrictEqual([
+				"Moved",
+				"Ticket 0",
+				"Ticket 1",
+			]);
+			expect(decodeTickets(store).current[0]?.key).toBe(lastKey);
+		});
+
+		it("returns the draft from reverse", () => {
+			const store = setupMany(2);
+
+			store.mutate((draft) => {
+				// oxlint-disable-next-line unicorn/no-array-reverse -- the test reads what the draft's reverse returns
+				draft.tickets.reverse()[0].title = "Changed";
+			});
+
+			expect(store.query((state) => state).tickets.map(({ title }) => title)).toStrictEqual(["Changed", "Ticket 0"]);
 		});
 	});
 
