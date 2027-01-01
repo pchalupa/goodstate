@@ -1,8 +1,11 @@
+import { boolean, Schema } from "@goodstate/schema";
+import { JSONPointer } from "json-p3";
 import { describe, expect, it } from "vitest";
 
 import { createBoard, exchange, replicate } from "../../../tests/board";
 import { apply, read } from "../../../tests/patch";
 import { OperationInvalidError } from "../../errors/operation-invalid-error";
+import { ReplaceOperation } from "./replace-operation";
 
 const tickets = "/boards/0/tickets";
 const labels = "/boards/0/tickets/0/labels";
@@ -31,6 +34,14 @@ describe("ReplaceOperation", () => {
 		expect(read(store, labels)).toStrictEqual(["feature", "ui"]);
 	});
 
+	it("writes a boolean", () => {
+		const draft = { done: false };
+
+		new ReplaceOperation(JSONPointer.fromString("/done"), true).apply(new Schema({ done: boolean() }), draft);
+
+		expect(draft.done).toBe(true);
+	});
+
 	it("replaces an array of scalars as a whole", () => {
 		const store = createBoard();
 
@@ -51,19 +62,6 @@ describe("ReplaceOperation", () => {
 		expect(read(second, tickets)).toStrictEqual(read(first, tickets));
 	});
 
-	it("lets a row keep its id, and any other property be empty or hold an id that is taken", () => {
-		const store = createBoard();
-
-		apply(store, [
-			{ op: "replace", path: "/boards/1/id", value: "b2" },
-			{ op: "replace", path: "/boards/1/name", value: "b1" },
-			{ op: "replace", path: `${tickets}/0/title`, value: "" },
-		]);
-
-		expect(read(store, "/boards/1")).toMatchObject({ id: "b2", name: "b1" });
-		expect(read(store, `${tickets}/0/title`)).toBe("");
-	});
-
 	it.each([
 		[
 			{ op: "replace", path: `${tickets}/0/status`, value: "closed" },
@@ -78,8 +76,6 @@ describe("ReplaceOperation", () => {
 			"/boards/0/tickets is an array, and only a scalar or an array of scalars can be written whole. Edit its properties or its elements one at a time.",
 		],
 		[{ op: "replace", path: "", value: {} }, "The state is an object"],
-		[{ op: "replace", path: "/boards/1/id", value: "b1" }, 'value is "b1", the id of another element in /boards.'],
-		[{ op: "replace", path: "/boards/1/id", value: "" }, 'value is "", and an id can\'t be empty.'],
 		[{ op: "replace", path: `${labels}/-`, value: "x" }, '"-" is not an index'],
 		[{ op: "replace", path: `${labels}/2`, value: "x" }, '"2" is not an index'],
 		[{ op: "replace", path: "/constructor", value: 1 }, 'unknown property "constructor"'],

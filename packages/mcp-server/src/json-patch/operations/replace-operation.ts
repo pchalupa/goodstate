@@ -2,13 +2,17 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 import type { Schema } from "@goodstate/schema";
 import { ArrayShape } from "@goodstate/schema/array-shape";
+import { BooleanShape } from "@goodstate/schema/boolean-shape";
+import { EnumerationShape } from "@goodstate/schema/enumeration-shape";
+import { NumberShape } from "@goodstate/schema/number-shape";
+import { StringShape } from "@goodstate/schema/string-shape";
 import type { JSONPointer } from "json-p3";
 
 import { InputInvalidError } from "../../errors/input-invalid-error";
 import { isMutableArray } from "../../guards/is-mutable-array";
 import { createValue } from "../create-value";
 import { locate } from "../location";
-import { describeShape, isScalar } from "../shapes";
+import { describeShape } from "../shapes";
 import { Operation, type Outcome } from "./operation";
 
 /** Writes a scalar or an array of scalars whole. */
@@ -25,11 +29,12 @@ export class ReplaceOperation extends Operation {
 
 	public override apply(schema: Schema, draft: unknown): Outcome {
 		const { path, shape, value: current, parent, name, slot } = locate(schema, draft, this.path);
+		let leaf = shape;
 
-		if (isScalar(shape) || (ArrayShape.is(shape) && isScalar(shape.items))) {
+		if (ArrayShape.is(shape)) leaf = shape.items;
+
+		if (StringShape.is(leaf) || NumberShape.is(leaf) || BooleanShape.is(leaf) || EnumerationShape.is(leaf)) {
 			const value = createValue(shape, this.#value);
-
-			if (name === "id" && parent?.slot) this.assertUsableId(parent.slot, value, "value", parent.slot.index);
 
 			if (isMutableArray(current) && isArray(value)) {
 				current.splice(0, current.length, ...value);

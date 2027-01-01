@@ -35,7 +35,7 @@ export class MoveOperation extends Operation {
 				return { path };
 			}
 
-			return new AddOperation(this.path, this.copyOf(element)).apply(schema, draft);
+			return new AddOperation(this.path, element).apply(schema, draft);
 		}
 
 		throw new InputInvalidError("move needs an element of an array as from. A property can't be taken out.");
