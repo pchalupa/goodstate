@@ -15,6 +15,8 @@ npm install @goodstate/mcp-server @goodstate/store
 The server is a script that the MCP client starts. It creates a store, syncs it, and serves it over the standard input and output of the process:
 
 ```ts
+import { once } from "node:events";
+
 import { McpServer } from "@goodstate/mcp-server";
 import { SseConnector } from "@goodstate/sse-connector";
 import { Store } from "@goodstate/store";
@@ -27,25 +29,26 @@ const sync = new SyncEngine(store, new SseConnector(new URL("https://example.com
 
 sync.onError((error) => console.error(error));
 sync.connect();
-await sync.ready();
 
-new McpServer(store).serveStdio();
+const connection = new McpServer(store).serveStdio();
 
-process.stdin.once("close", async () => {
-	try {
-		await sync.flush();
-	} finally {
-		sync.dispose();
-	}
-});
+await Promise.race([once(process.stdin, "close"), once(process, "SIGINT"), once(process, "SIGTERM")]);
+
+try {
+	await sync.flush();
+} finally {
+	sync.dispose();
+	await connection.close();
+}
 ```
 
-The script is a replica like any other. It syncs through [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector) here, and any other connector works the same way. In Node, run it with `--experimental-eventsource`, which that connector needs. [`examples/mcp-server`](https://github.com/pchalupa/goodstate/tree/main/examples/mcp-server) is such a script for a kanban board.
+The script is a replica like any other. It serves the agent right away, so the state holds the schema's defaults until the first sync. It syncs through [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector) here, and any other connector works the same way. In Node, run it with `--experimental-eventsource`, which that connector needs. [`examples/mcp-server`](https://github.com/pchalupa/goodstate/tree/main/examples/mcp-server) is such a script for a kanban board.
 
-Serving over the standard input and output has three rules:
+Serving over the standard input and output has four rules:
 
 - **Log to the standard error.** The standard output belongs to the protocol, so anything else written there, such as a `console.log`, corrupts the messages. `console.error` is safe.
-- **End the script when the standard input closes.** That is how the client ends the session. A connected sync engine keeps the process alive, so the script flushes the last edit and disposes the engine then.
+- **End the script when the client does.** Some clients close the standard input. Claude Code sends `SIGINT` instead and kills the process half a second later. A connected sync engine keeps the process alive, so the script waits for either, sends the last edit, then disposes the engine and closes the connection.
+- **Don't start it with a watcher.** `tsx watch` reads the standard input itself, so the client never gets an answer.
 - **Run it where a process has a standard input**, such as Node. `serveStdio` throws in a Worker or a browser.
 
 `serveStdio` returns the connection, and `connection.close()` ends it from the script's side.
@@ -86,6 +89,10 @@ An agent never reads this page. It sees the tools: their names, their descriptio
 | `$.boards[*].name`                                     | The name of every board.                      |
 | `$.boards[?@.id == 'b1'].tickets[?@.status == 'done']` | The done tickets of one board.                |
 | `$.boards[0].tickets[0:20]['id', 'title']`             | The `id` and `title` of the first 20 tickets. |
+| `$.boards[*].tickets[?search(@.title, '[Rr]efund')]`   | The tickets with "refund" in the title.       |
+| `$.boards[*].tickets[?@.labels[?@ == 'urgent']]`       | The tickets with the label "urgent".          |
+
+The pattern of `search` and `match` is an [I-Regexp](https://www.rfc-editor.org/rfc/rfc9485), which is case-sensitive and has no flags such as `(?i)`. A pattern they can't use is an error. The RFC lets it match nothing, but an agent would take the empty list for an answer.
 
 The result has one node per match. `path` is the match's [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901), ready for `mutate`:
 
@@ -123,17 +130,18 @@ A path is a JSON Pointer. A property is named by its name and an array element b
 | `replace` | Writes a scalar or an array of scalars.                                                           |
 | `remove`  | Removes an array element.                                                                         |
 | `move`    | Moves the array element at `from` to `path`.                                                      |
-| `copy`    | Adds a copy of the value at `from` at `path`.                                                     |
 | `test`    | Fails the patch unless the value at `path` equals `value`.                                        |
+
+The RFC's `copy` is left out. An agent reads the value with `query` and adds it with `add`.
 
 The tool is stricter than the RFC where a patch would otherwise undo what other replicas do:
 
 - `replace` never takes an object or an array of objects. Change an object one property at a time, and an array of objects with `add`, `remove` and `move`.
 - `remove` takes an array element. A property can't be removed.
 - `move` inside one array keeps the row, so another replica's edit to it survives. A move to another array makes a new row.
-- No operation may give two rows of one array the same `id`, or an empty one. A copy of a row gets a new `id`.
+- A new row can't take an `id` its array already has. Rows inside one new value aren't compared with each other, and `replace` writes an `id` without this check.
 
-`add` fills the properties a new row leaves out with their defaults, and gives it an `id` when it has none. Every value is checked against the schema, and a rejected call names the operation that failed and says what is allowed there.
+`add` fills the properties a new row leaves out with their defaults, and gives it an `id` when it has none. Every value is checked against the schema, and a rejected call names the operation that failed and says what is allowed there. The one exception is a `path` or `from` without its leading slash, such as `boards/0`. That error says what is wrong, but not in which operation.
 
 The result lists each operation with the path its target has right after it. An added element comes back as `value`, which is where the agent finds a generated `id`:
 

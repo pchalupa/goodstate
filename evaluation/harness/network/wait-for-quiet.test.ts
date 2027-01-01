@@ -1,9 +1,7 @@
 import { once } from "node:events";
 import { type Server, type Socket, connect, createServer } from "node:net";
-import { performance } from "node:perf_hooks";
-import { setTimeout as sleep } from "node:timers/promises";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ShapingProxy, isAddressInfo } from "./shaping-proxy";
 import { waitForQuiet } from "./wait-for-quiet";
@@ -13,7 +11,17 @@ describe("waitForQuiet", () => {
 	let proxy: ShapingProxy;
 	let client: Socket;
 
+	const sendTraffic = async (gapMs: number): Promise<void> => {
+		for (let index = 0; index < 5; index++) {
+			client.write("ping");
+			await once(client, "data");
+			await vi.advanceTimersByTimeAsync(gapMs);
+		}
+	};
+
 	beforeEach(async () => {
+		vi.useFakeTimers();
+
 		echo = createServer((socket) => {
 			socket.on("error", () => {});
 			socket.pipe(socket);
@@ -35,46 +43,43 @@ describe("waitForQuiet", () => {
 	});
 
 	afterEach(async () => {
+		vi.useRealTimers();
 		client.destroy();
 		await proxy.close();
 		await new Promise((resolve) => echo.close(resolve));
 	});
 
 	it("resolves once no bytes have passed for the quiet period", async () => {
-		const started = performance.now();
+		const resolved = vi.fn();
 
-		await waitForQuiet(proxy, 50);
+		waitForQuiet(proxy, 50).then(resolved);
+		await vi.advanceTimersByTimeAsync(49);
 
-		expect(performance.now() - started).toBeGreaterThanOrEqual(49);
+		expect(resolved).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(resolved).toHaveBeenCalledOnce();
 	});
 
 	it("waits until traffic has stopped for the quiet period", async () => {
-		let lastChunkAt = performance.now();
+		const resolved = vi.fn();
 
-		proxy.onData(() => {
-			lastChunkAt = performance.now();
-		});
-
-		const quiet = waitForQuiet(proxy, 80);
-
-		for (let index = 0; index < 5; index++) {
-			client.write("ping");
-			await sleep(40);
-		}
-
-		await quiet;
+		waitForQuiet(proxy, 80).then(resolved);
+		await sendTraffic(79);
 
 		expect(proxy.bytes().down).toBe(20);
-		expect(performance.now() - lastChunkAt).toBeGreaterThanOrEqual(78);
+		expect(resolved).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync(1);
+
+		expect(resolved).toHaveBeenCalledOnce();
 	});
 
 	it("rejects when traffic does not go quiet within the maximum wait", async () => {
-		const traffic = setInterval(() => client.write("ping"), 10);
+		const traffic = sendTraffic(99);
 
-		try {
-			await expect(waitForQuiet(proxy, 100, 300)).rejects.toThrow("did not go quiet for 100 ms within 300 ms");
-		} finally {
-			clearInterval(traffic);
-		}
+		await expect(waitForQuiet(proxy, 100, 300)).rejects.toThrow("did not go quiet for 100 ms within 300 ms");
+		await traffic;
 	});
 });
