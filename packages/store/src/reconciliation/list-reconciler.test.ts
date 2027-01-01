@@ -26,7 +26,6 @@ describe("ListReconciler", () => {
 		inspect: () => undefined,
 		fill: () => undefined,
 		identify: (value) => entities.get(value),
-		resolve: (item) => item,
 	};
 	const tags = new ListReconciler(new RegisterReconciler(""));
 	const items = new ListReconciler(new MapReconciler(new Map([["title", new RegisterReconciler("")]])));

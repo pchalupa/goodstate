@@ -128,7 +128,7 @@ describe("Draft", () => {
 
 		expect(Entity.is(placeholder)).toBe(true);
 
-		const resolved = draft.resolve(placeholder, list, 1);
+		const resolved = at(list, 1);
 
 		expect(Entity.is(resolved)).toBe(false);
 		assertObject(resolved);

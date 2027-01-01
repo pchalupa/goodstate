@@ -12,7 +12,6 @@ describe("MapReconciler", () => {
 		inspect: () => undefined,
 		fill: () => undefined,
 		identify: () => undefined,
-		resolve: (item) => item,
 	};
 	const reconciler = new MapReconciler(
 		new Map([

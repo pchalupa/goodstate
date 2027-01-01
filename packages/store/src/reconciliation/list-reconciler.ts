@@ -39,7 +39,7 @@ export class ListReconciler implements Reconciler {
 		} else {
 			const target = drafted ? tracker.target : value;
 
-			if (RGA.is(entity) && isArray(target)) {
+			if (RGA.is(entity) && isArray(target) && isArray(value)) {
 				context.fill(entity);
 
 				const matches = this.#match(entity, target, context);
@@ -51,7 +51,7 @@ export class ListReconciler implements Reconciler {
 					if (match) {
 						rows.push(match);
 					} else {
-						rows.push(this.#items.create(context.resolve(target[index], value, index), ID.create()));
+						rows.push(this.#items.create(value[index], ID.create()));
 					}
 				}
 

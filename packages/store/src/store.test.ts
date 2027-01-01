@@ -277,6 +277,20 @@ describe("Store", () => {
 			expect(store.query((state) => state).tickets.map((item) => item.title)).toStrictEqual(["Second", "Third"]);
 		});
 
+		it("appends an item while retaining the items it never read", () => {
+			const store = setup();
+			const before = store.query((state) => state.tickets);
+
+			store.mutate((draft) => {
+				draft.tickets.push({ title: "Third", assignee: { name: "Cy" } });
+			});
+
+			const after = store.query((state) => state.tickets);
+
+			expect(after[0]).toBe(before[0]);
+			expect(after[1]).toBe(before[1]);
+		});
+
 		it("tells items apart by identity rather than by value", () => {
 			const store = setup();
 			const third = () => ({ title: "Third", assignee: { name: "Cy" } });
@@ -682,6 +696,34 @@ describe("Store", () => {
 				y: { name: "X", child: { name: "X child" }, items: [{ title: "X1" }, { title: "X2" }] },
 			});
 		});
+
+		it.each<{ name: string; hold: (rows: Array<{ title: string }>) => Array<{ title: string }> }>([
+			{ name: "a list", hold: (rows) => rows },
+			{ name: "a row", hold: ([row]) => [row] },
+		])(
+			"moves $name with its current values when the row it leaves behind takes those of an older snapshot",
+			({ hold }) => {
+				const store = new Store(new Schema({ rows: array(item), archive: array(item) }));
+
+				store.mutate((draft) => {
+					draft.rows.push({ title: "Old" });
+				});
+				const [old] = store.query((state) => state.rows);
+
+				store.mutate((draft) => {
+					draft.rows[0].title = "New";
+				});
+				store.mutate((draft) => {
+					const held = hold(draft.rows);
+
+					draft.rows = [old];
+					draft.archive = held;
+				});
+
+				expect(titles(store.query((state) => state.rows))).toStrictEqual(["Old"]);
+				expect(titles(store.query((state) => state.archive))).toStrictEqual(["New"]);
+			},
+		);
 
 		it("keeps an inner mutation's write to a field the outer recipe only read", () => {
 			const store = setup();

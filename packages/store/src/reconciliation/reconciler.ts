@@ -11,8 +11,6 @@ export interface ReconcileContext {
 	fill(entity: Entity): void;
 	/** Accepts both draft proxies and query snapshots. */
 	identify(value: object): Entity | undefined;
-	/** Reads deferred items through the parent proxy. */
-	resolve(item: unknown, parent: unknown, key: string | number): unknown;
 }
 
 export interface Reconciler {
