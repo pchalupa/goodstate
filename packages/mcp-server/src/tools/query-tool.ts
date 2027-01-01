@@ -1,10 +1,11 @@
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 import { isString } from "@goodstate/guards/is-string";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
-import { jsonpath, JSONPathError } from "json-p3";
+import { JSONPathError } from "json-p3";
 
 import { InputInvalidError } from "../errors/input-invalid-error";
 import { isJson } from "../guards/is-json";
+import { QueryEnvironment } from "../json-path/query-environment";
 import { Tool, type ToolDefinition } from "./tool";
 
 /** One match of a query: where it is, as a JSON Pointer, and what is there. */
@@ -30,7 +31,7 @@ export class QueryTool extends Tool<QueryContext> {
 	public override readonly definition: ToolDefinition = {
 		title: "Read state",
 		description:
-			"Reads the state with a JSONPath expression (RFC 9535), such as $.boards[?@.id == 'b1'].tickets[?@.status == 'done']['id', 'title']. The result is {\"nodes\": [{\"path\", \"value\"}]}: one node per match, where `path` is the JSON Pointer of the match, ready for mutate. Read only what you need: narrow the query with a filter, a slice such as [0:20], or fewer members.",
+			"Reads the state with a JSONPath expression (RFC 9535), such as $.boards[?@.id == 'b1'].tickets[?@.status == 'done']['id', 'title']. Find a text with $.boards[*].tickets[?search(@.title, '[Rr]efund')], whose pattern is case-sensitive and takes no flags, and a value in a list with $.boards[*].tickets[?@.labels[?@ == 'urgent']]. The result is {\"nodes\": [{\"path\", \"value\"}]}: one node per match, where `path` is the JSON Pointer of the match, ready for mutate. Read only what you need: narrow the query with a filter, a slice such as [0:20], or fewer members.",
 		inputSchema: fromJsonSchema({
 			type: "object",
 			properties: {
@@ -41,6 +42,8 @@ export class QueryTool extends Tool<QueryContext> {
 		}),
 		annotations: { readOnlyHint: true, openWorldHint: false },
 	};
+
+	readonly #environment = new QueryEnvironment();
 
 	protected override run(input: unknown): QueryResult {
 		const expression = this.#parse(input);
@@ -63,7 +66,7 @@ export class QueryTool extends Tool<QueryContext> {
 	#find(state: unknown, expression: string): QueryResult {
 		if (isJson(state)) {
 			try {
-				const matches = jsonpath.find(expression, state);
+				const matches = this.#environment.find(expression, state);
 
 				return { nodes: matches.map((match) => ({ path: match.toPointer().toString(), value: match.value })) };
 			} catch (error) {

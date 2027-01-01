@@ -77,15 +77,20 @@ export class McpServer {
 	 * server.
 	 *
 	 * Call it once per process. The standard output belongs to the protocol from then on, so write logs to the standard
-	 * error. The connection ends when the client closes the standard input, and the process ends once nothing else, such
-	 * as a connected sync engine, keeps it alive.
+	 * error. A client ends the session by closing the standard input or, like Claude Code, by sending a signal. Handle
+	 * both, because a connected sync engine keeps the process alive after the first, and the second ends it at once.
 	 *
 	 * @throws {Error} When the runtime has no standard input, as in a Worker or a browser.
 	 *
 	 * @example
-	 * server.serveStdio();
+	 * import { once } from "node:events";
 	 *
-	 * process.stdin.once("close", () => sync.dispose());
+	 * const connection = server.serveStdio();
+	 *
+	 * await Promise.race([once(process.stdin, "close"), once(process, "SIGINT"), once(process, "SIGTERM")]);
+	 * await sync.flush();
+	 * sync.dispose();
+	 * await connection.close();
 	 */
 	public serveStdio(): McpServerConnection {
 		return serveStdio(() => this.#createSdkServer());

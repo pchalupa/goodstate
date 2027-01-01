@@ -9,7 +9,7 @@ import { isGiven } from "../guards/is-given";
 import { type AppliedOperation, applyPatch, type Operation } from "../json-patch/apply-patch";
 import { Tool, type ToolDefinition } from "./tool";
 
-const ops = ["add", "remove", "replace", "move", "copy", "test"] as const;
+const ops = ["add", "remove", "replace", "move", "test"] as const;
 
 /** What the `mutate` tool needs of a store. */
 interface MutateContext {
@@ -30,7 +30,6 @@ export class MutateTool extends Tool<MutateContext> {
 			"- replace: writes a scalar or an array of scalars. Change an object one property at a time, and an array of objects with add, remove and move.",
 			"- remove: removes an array element. A property can't be removed.",
 			"- move: moves the array element at `from` to `path`. Inside one array a moved object keeps the edits other replicas make to it.",
-			"- copy: adds a copy of the value at `from` at `path`. A copied object gets a new `id`.",
 			"- test: fails the patch unless the value at `path` equals `value`.",
 			"The result lists each operation with the path its target has right after it. An added element comes back as `value`, with its defaults and its `id`.",
 		].join("\n"),
@@ -53,7 +52,7 @@ export class MutateTool extends Tool<MutateContext> {
 								type: "string",
 								description: "JSON Pointer of the target, such as /boards/0/tickets/3/status.",
 							},
-							from: { type: "string", description: "For move and copy: JSON Pointer of the source." },
+							from: { type: "string", description: "For move: JSON Pointer of the source." },
 							value: { description: "For add, replace and test: the value." },
 						},
 						required: ["op", "path"],
@@ -114,7 +113,7 @@ export class MutateTool extends Tool<MutateContext> {
 
 		if (known) return known;
 
-		throw new InputInvalidError(`${trail}.op must be "add", "remove", "replace", "move", "copy" or "test"`);
+		throw new InputInvalidError(`${trail}.op must be "add", "remove", "replace", "move" or "test"`);
 	}
 
 	/** Narrows a member that has to be a string. */
