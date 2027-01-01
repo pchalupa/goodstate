@@ -12,7 +12,7 @@ import { findTask, tasks } from "./tasks.ts";
 const model = "claude-opus-5-6";
 const some = [findTask("open-high"), findTask("login-bug"), findTask("stale-delete")];
 
-/** Plays an agent that makes real tool calls, and prints what Claude Code would. */
+/** Makes real tool calls and prints what Claude Code would. */
 async function play({ server }: AgentRequest, solution: Solution, served = model): Promise<string> {
 	const { tools, close } = await connectTools(server);
 	const answer = await solution(tools);
@@ -25,7 +25,6 @@ async function play({ server }: AgentRequest, solution: Solution, served = model
 	return `${JSON.stringify(message)}\n${JSON.stringify(result)}\n`;
 }
 
-/** Solves every task with its reference solution. */
 const careful: Agent = async (request) => {
 	const task = tasks.find((candidate) => candidate.request === request.prompt);
 	const solution = solutions[task?.id ?? ""];
@@ -35,7 +34,6 @@ const careful: Agent = async (request) => {
 	throw new Error(`No solution for ${request.prompt}`);
 };
 
-/** Connects, does nothing and gives no answer. */
 const idle: Agent = (request) => play(request, async () => undefined);
 
 const broken: Agent = async () => {

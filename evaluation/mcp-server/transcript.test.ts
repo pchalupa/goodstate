@@ -30,7 +30,6 @@ const result = {
 	total_cost_usd: 0.0375,
 };
 
-/** Writes events the way Claude Code prints them, one JSON object per line. */
 const print = (...events: object[]) => events.map((event) => JSON.stringify(event)).join("\n");
 
 describe("readTranscript", () => {

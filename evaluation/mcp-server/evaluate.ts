@@ -16,7 +16,6 @@ import { findTask, tasks } from "./tasks.ts";
 
 const defaultModels = ["claude-opus-5-6", "claude-haiku-5-5"];
 
-/** Reads a flag that has to be a whole number above zero. */
 function readCount(flag: string, text: string): number {
 	const value = Number(text);
 

@@ -4,7 +4,7 @@ import { type BoardState, boardNamed, ticketNamed } from "./board.ts";
 import { gradeRun } from "./grade.ts";
 import { anything, findTask, newId, tasks } from "./tasks.ts";
 
-/** Returns the board a task should end with, as the server saves it, after `adjust` has spoiled it. */
+/** Fills in the placeholders, as a real run would. */
 function finished(id: string, adjust: (state: BoardState) => void = () => {}): unknown {
 	const task = findTask(id);
 	const state = task.board();
@@ -31,14 +31,12 @@ function finished(id: string, adjust: (state: BoardState) => void = () => {}): u
 	return saved;
 }
 
-/** Grades a finished board that `adjust` has spoiled, with the right answer. */
 function gradeSpoiled(id: string, adjust: (state: BoardState) => void): string[] {
 	const task = findTask(id);
 
 	return gradeRun(task, { state: finished(id, adjust), answer: task.expected });
 }
 
-/** Changes the comment `comment-for-evan` adds. */
 const spoilComment = (fields: Record<string, unknown>) => (state: BoardState) => {
 	Object.assign(ticketNamed(state, "Upgrade the database").comments[0] ?? {}, fields);
 };

@@ -7,7 +7,7 @@ import { JSONPointer } from "json-p3";
 import { PathUnresolvedError } from "../errors/path-unresolved-error";
 import { describeShape, propertiesOf } from "./shapes";
 
-/** A place in an array of the state: of an element it has, or of one an operation is about to add. */
+/** `index` can be one past the end, for an element about to be added. */
 interface Slot {
 	/** Path of the array. */
 	readonly path: string;
@@ -16,22 +16,19 @@ interface Slot {
 	readonly index: number;
 }
 
-/** A value in the state, with its path and its shape. */
+/** A property has a `name` and an array element a `slot`. The state itself has neither. */
 export interface Location {
 	readonly path: string;
 	readonly shape: Schema | Shape;
 	readonly value: unknown;
-	/** The value that holds it, absent at the state. */
 	readonly parent?: Location;
-	/** Its name when it is a property. */
 	readonly name?: string;
-	/** Its place when it is an array element. */
 	readonly slot?: Slot;
 }
 
 const indexPattern = /^(0|[1-9]\d*)$/;
 
-/** Finds what a path names, walking the schema and the state together: a value, or with `"new"` the place of a new element. */
+/** `"new"` lets a path end at the place of an element to add, such as `-`. */
 export function locate(
 	schema: Schema,
 	state: unknown,

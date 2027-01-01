@@ -6,7 +6,7 @@ import { locate } from "../location";
 import { AddOperation } from "./add-operation";
 import { Operation, type Outcome } from "./operation";
 
-/** Moves an array element: back into its own array it stays the draft's own row, anywhere else it is added as a copy. */
+/** Inside one array the row keeps other replicas' edits. Anywhere else it's added as a copy. */
 export class MoveOperation extends Operation {
 	public override readonly op = "move";
 

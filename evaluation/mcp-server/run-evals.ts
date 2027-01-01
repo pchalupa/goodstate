@@ -9,25 +9,20 @@ import { serverCommand } from "./server-command.ts";
 import type { Task } from "./tasks.ts";
 import { readTranscript } from "./transcript.ts";
 
-/** What to run, and how. */
 interface EvalOptions {
 	readonly tasks: readonly Task[];
 	readonly models: readonly string[];
-	/** How often each model does each task. */
 	readonly runs: number;
-	/** Most runs at the same time. */
 	readonly parallel: number;
-	/** Run folder, which may hold the records of an earlier start. */
+	/** May hold the records of an earlier start. */
 	readonly directory: string;
 	readonly agent: Agent;
-	/** Gets every record as soon as its run has finished. */
 	readonly runDidFinish?: (record: EvalRecord) => void;
 }
 
-/** Names a run, for its record and its files. */
 const keyOf = (task: string, model: string, run: number) => `${task}-${model}-${run}`;
 
-/** Runs every task that has no result in the folder yet, records each run, and returns the latest record of each. */
+/** Skips runs that already passed or failed, so a restart only repeats errors and what's missing. */
 export async function runEvals(options: EvalOptions): Promise<EvalRecord[]> {
 	const { tasks, models, runs, parallel, directory, agent, runDidFinish } = options;
 	const file = join(directory, "records.jsonl");

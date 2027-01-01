@@ -31,7 +31,6 @@ export function createId(random: () => number): string {
 	return `${hex(8)}-${hex(4)}-4${hex(3)}-${variant}${hex(3)}-${hex(12)}`;
 }
 
-/** Returns one of the options, chosen by `random`. */
 export function pick<Option>(options: readonly Option[], random: () => number): Option {
 	const option = options[Math.floor(random() * options.length)];
 

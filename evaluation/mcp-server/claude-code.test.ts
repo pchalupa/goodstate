@@ -15,7 +15,6 @@ const answerSchema = { type: "object" };
 
 const request = (prompt: string) => ({ prompt, model: "claude-haiku-5-5", answerSchema, server });
 
-/** Runs the stand-in and returns what it saw of its surroundings. */
 async function look(prompt: string): Promise<{ args: unknown[]; env: object; files: unknown; folder: string }> {
 	const seen: unknown = JSON.parse(await createClaudeCode({ command })(request(prompt)));
 

@@ -4,7 +4,6 @@ import { InputInvalidError } from "../../errors/input-invalid-error";
 import { locate } from "../location";
 import { Operation, type Outcome } from "./operation";
 
-/** Removes an array element. */
 export class RemoveOperation extends Operation {
 	public override readonly op = "remove";
 

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { type BoardState, boardNamed, ticketNamed, userNamed } from "./board.ts";
 import { findTask, tasks } from "./tasks.ts";
 
-/** Returns every `id` in a value, at any depth. */
 function idsIn(value: unknown): string[] {
 	const ids: string[] = [];
 
@@ -18,7 +17,7 @@ function idsIn(value: unknown): string[] {
 
 const ticketsOf = (state: BoardState) => state.boards.flatMap(({ tickets }) => tickets);
 
-/** The right answers, worked out from the board instead of written down. */
+/** Worked out from the board, to check the answers written down in the tasks. */
 const answers: Record<string, (state: BoardState) => unknown> = {
 	"open-high": (state) => ({
 		count: ticketsOf(state).filter(({ priority, status }) => priority === "high" && status !== "done").length,

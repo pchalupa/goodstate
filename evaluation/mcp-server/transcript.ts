@@ -2,39 +2,33 @@ import { isArray } from "@goodstate/guards/is-array";
 import { isObject } from "@goodstate/guards/is-object";
 import { isString } from "@goodstate/guards/is-string";
 
-/** Name the agent knows our server by, the same as in the repository's `.mcp.json`. */
+/** Same name as in the repository's `.mcp.json`. */
 export const serverName = "kanban";
 
-/** Start of every name Claude Code gives a tool of our server. */
 export const toolPrefix = `mcp__${serverName}__`;
 
-/** Tool Claude Code adds to hand in an answer in the form asked for. */
+/** Claude Code adds this tool for the final answer. */
 const answerTool = "StructuredOutput";
 
-/** One call of one of our tools. */
 export interface ToolCall {
-	/** Name of the tool, without the prefix. */
+	/** Without the prefix. */
 	readonly tool: string;
 	readonly input: unknown;
-	/** Text the agent got back. */
 	readonly result: string;
-	/** Whether the server answered with an error. */
 	readonly refused: boolean;
 }
 
-/** What Claude Code said about one run. */
 export interface Transcript {
 	readonly calls: readonly ToolCall[];
-	/** The final answer, `undefined` when the agent gave none in the right form. */
+	/** `undefined` when the agent gave none in the right form. */
 	readonly answer: unknown;
 	/** Models that wrote the agent's messages. */
 	readonly models: readonly string[];
 	readonly turns: number;
 	readonly seconds: number;
 	readonly costUsd: number;
-	/** Whether the agent spent its whole budget. */
 	readonly overBudget: boolean;
-	/** Why the run says nothing about the agent, absent when it does. */
+	/** Set when the run says nothing about the agent. */
 	readonly error?: string;
 }
 
@@ -47,7 +41,7 @@ function numberOf(value: unknown): number {
 	return 0;
 }
 
-/** Reads what Claude Code prints with `--output-format stream-json`: one JSON event per line, others are skipped. */
+/** Reads the output of `--output-format stream-json` and skips lines that aren't JSON. */
 export function readTranscript(output: string): Transcript {
 	const calls = new Map<unknown, ToolCall>();
 	const models = new Set<string>();

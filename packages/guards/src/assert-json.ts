@@ -2,20 +2,18 @@ import { AssertionFailedError } from "./errors/assertion-failed-error";
 import { isJSON, type JSONValue } from "./is-json";
 
 /**
- * Asserts that `value` is JSON data at every level: strings, numbers, booleans, `null`, arrays and plain objects.
+ * Requires JSON data at any depth. `NaN` and `Infinity` pass, `undefined` members don't.
  *
- * `NaN` and `Infinity` pass too, although JSON has no such numbers and `JSON.stringify` writes them as `null`.
- *
- * @param message Replaces the default message, `Expected JSON data.`
- * @throws {AssertionFailedError} When `value` isn't JSON data.
- * @throws {RangeError} When `value` contains itself.
+ * @param message Defaults to `Expected JSON data.`
+ * @throws {AssertionFailedError} If the check fails.
+ * @throws {RangeError} For circular data, or data nested thousands of levels deep.
  *
  * @example
  * import { assertJSON } from "@goodstate/guards/assert-json";
  *
  * function save(settings: unknown): void {
  * 	assertJSON(settings, "Expected settings that JSON can hold.");
- * 	localStorage.setItem("settings", JSON.stringify(settings)); // settings is a JSONValue here
+ * 	localStorage.setItem("settings", JSON.stringify(settings)); // narrowed to JSONValue
  * }
  */
 export function assertJSON(value: unknown, message?: string): asserts value is JSONValue {

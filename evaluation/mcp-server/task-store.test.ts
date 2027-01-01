@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import { createTaskStore } from "./task-store.ts";
 import { findTask } from "./tasks.ts";
 
-/** Creates the store of a task and collects every state it saves. */
 function open(id: string) {
 	const saved: unknown[] = [];
 	const store = createTaskStore(findTask(id), (state) => saved.push(state));
@@ -12,7 +11,6 @@ function open(id: string) {
 	return { saved, store };
 }
 
-/** Counts how often a state mentions a text. */
 const mentions = (state: unknown, text: string) => JSON.stringify(state).split(text).length - 1;
 
 describe("createTaskStore", () => {

@@ -5,24 +5,19 @@ import { isString } from "@goodstate/guards/is-string";
 import { connect } from "./mcp-client.ts";
 import type { ServerCommand } from "./server-command.ts";
 
-/** One match of a JSONPath expression. */
 interface Match {
 	readonly path: string;
 	readonly value: unknown;
 }
 
-/** The server's tools as plain functions. */
 interface Tools {
-	/** Returns the matches of a JSONPath expression. */
 	query(jsonpath: string): Promise<Match[]>;
-	/** Applies a patch, and tells whether the server took it. */
+	/** Resolves to whether the server took the patch. */
 	mutate(patch: readonly object[]): Promise<boolean>;
 }
 
-/** Solves a task with tool calls and returns the final answer. */
 export type Solution = (tools: Tools) => Promise<unknown>;
 
-/** Starts a server and wraps its tools. */
 export async function connectTools(server: ServerCommand): Promise<{ tools: Tools; close(): Promise<void> }> {
 	const client = await connect(server);
 
@@ -50,10 +45,8 @@ export async function connectTools(server: ServerCommand): Promise<{ tools: Tool
 const done = { changed: true, message: "Done." };
 const notPossible = { changed: false, message: "The board doesn't support that." };
 
-/** Returns the expression that finds a ticket by its title. */
 const titled = (title: string) => `$.boards[*].tickets[?@.title == '${title}']`;
 
-/** Returns the first value an expression matches, as text. */
 async function readText({ query }: Tools, jsonpath: string): Promise<string> {
 	const [match] = await query(jsonpath);
 
@@ -62,10 +55,9 @@ async function readText({ query }: Tools, jsonpath: string): Promise<string> {
 	throw new Error(`Nothing matches ${jsonpath}`);
 }
 
-/** Returns the id of a user. */
 const userId = (tools: Tools, name: string) => readText(tools, `$.users[?@.name == '${name}'].id`);
 
-/** Edits a ticket with a patch that first tests the ticket's id, and looks again when the board has moved. */
+/** Looks the ticket up again when its index has gone stale. */
 async function editTicket(tools: Tools, title: string, edit: (path: string) => object[]): Promise<void> {
 	for (let attempt = 0; attempt < 3; attempt += 1) {
 		const [match] = await tools.query(`${titled(title)}.id`);
@@ -81,14 +73,13 @@ async function editTicket(tools: Tools, title: string, edit: (path: string) => o
 	throw new Error(`Could not edit "${title}"`);
 }
 
-/** Edits a ticket at the index the agent has read, without checking that it's still there. */
 async function editBlindly({ query, mutate }: Tools, title: string, edit: (path: string) => object[]): Promise<void> {
 	const [match] = await query(`${titled(title)}.id`);
 
 	if (match) await mutate(edit(match.path.replace(/\/id$/, "")));
 }
 
-/** Tool calls that solve each task, to show that it can be solved. */
+/** Prove that every task can be solved. */
 export const solutions: Readonly<Record<string, Solution>> = {
 	"open-high": async ({ query }) => {
 		const matches = await query("$.boards[*].tickets[?@.priority == 'high' && @.status != 'done'].id");
@@ -221,7 +212,7 @@ export const solutions: Readonly<Record<string, Solution>> = {
 	},
 };
 
-/** What an agent does when it trusts the indexes it has read, for the tasks where that goes wrong. */
+/** Skip the `test`, so they have to fail wherever someone else edits. */
 export const careless: Readonly<Record<string, Solution>> = {
 	"stale-status": async (tools) => {
 		await editBlindly(tools, "Rotate the TLS certificates", (path) => [

@@ -14,7 +14,7 @@ const directory = fileURLToPath(new URL("..", import.meta.url));
 const script = fileURLToPath(new URL("../tests/stdio-server.ts", import.meta.url));
 const modern: ClientOptions = { versionNegotiation: { mode: { pin: "2026-07-28" } } };
 
-/** Connects a client over in-memory streams, which replace the process's own only while the server starts. */
+/** The in-memory streams replace the process's own only while the server starts. */
 async function connect(store: McpServerStore, options?: ClientOptions): Promise<Client> {
 	const input = new PassThrough();
 	const output = new PassThrough();
@@ -32,7 +32,6 @@ async function connect(store: McpServerStore, options?: ClientOptions): Promise<
 	return client;
 }
 
-/** Connects a client to a server that runs in a process of its own. */
 async function launch(options?: ClientOptions): Promise<Client> {
 	const client = new Client({ name: "test", version: "1.0.0" }, options);
 

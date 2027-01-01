@@ -20,19 +20,16 @@ const board = new Schema({
 	language: enumeration("en", "cs"),
 });
 
-/** Schema of the board the tests read and edit. */
 export const schema: Schema = board;
 
-/** Shape of a board's tickets, whose rows have an `id`. */
+/** Rows have an `id`. */
 export const ticketsShape: ArrayShape<Shape> = tickets;
 
-/** Shape of a ticket's labels, an array of strings. */
 export const labelsShape: ArrayShape<Shape> = labels;
 
-/** Shape of an owner's passkeys, whose rows have no `id`. */
+/** Rows have no `id`. */
 export const passkeysShape: ArrayShape<Shape> = passkeys;
 
-/** Creates a store with two boards, the first of which has two tickets. */
 export function createBoard(): Store {
 	const store = new Store(board);
 
@@ -75,7 +72,6 @@ export function createBoard(): Store {
 	return store;
 }
 
-/** Creates a second replica that holds the same rows as the store. */
 export function replicate(store: Store): Store {
 	const replica = new Store(board);
 
@@ -84,7 +80,6 @@ export function replicate(store: Store): Store {
 	return replica;
 }
 
-/** Merges two replicas into each other. */
 export function exchange(first: Store, second: Store): void {
 	const fromFirst = first.encode().data;
 

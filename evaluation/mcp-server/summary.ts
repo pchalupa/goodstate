@@ -3,7 +3,7 @@ import { findTask } from "./tasks.ts";
 
 const headings = ["Task", "Kind", "Passed", "Calls", "Refused", "Read", "Guarded", "Seconds", "USD"];
 
-/** Returns the 95% Wilson interval of a pass rate, which is honest about a small number of runs. */
+/** 95% Wilson interval, because it stays honest for a small number of runs. */
 export function passInterval(passed: number, total: number): [number, number] {
 	if (total === 0) return [0, 1];
 
@@ -21,7 +21,6 @@ const total = (values: readonly number[]) => values.reduce((sum, value) => sum +
 const count = (value: number) => value.toLocaleString("en", { maximumFractionDigits: 1 });
 const row = (cells: readonly string[]) => `|${cells.map((cell) => ` ${cell}`.trimEnd()).join(" |")} |`;
 
-/** Writes `summary.md`: what was measured, then a pass rate, a table and the problems of each model. */
 export function renderSummary(run: EvalRun, records: readonly EvalRecord[]): string {
 	let source = `commit ${run.commit.slice(0, 8)}`;
 

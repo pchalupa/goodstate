@@ -4,7 +4,7 @@ import { isString } from "@goodstate/guards/is-string";
 
 import type { ToolCall } from "./transcript.ts";
 
-/** How an agent went about a task. None of it is graded. */
+/** None of this is graded. */
 export interface Measures {
 	readonly calls: number;
 	/** Calls the server answered with an error. */
@@ -17,12 +17,10 @@ export interface Measures {
 	readonly guarded: number;
 }
 
-/** Tells whether a path of an operation names a row by its index. */
 function hasIndex(path: unknown): boolean {
 	return isString(path) && path.split("/").some((segment) => /^\d+$/.test(segment));
 }
 
-/** Counts what the summary shows next to the pass rate. */
 export function measure(calls: readonly ToolCall[]): Measures {
 	const patches = calls.flatMap(({ tool, input }) => {
 		if (tool === "mutate" && isObject(input) && isArray(input.patch)) {

@@ -9,7 +9,6 @@ import { serverCommand } from "./server-command.ts";
 import { careless, connectTools, type Solution, solutions } from "./solutions.ts";
 import { findTask, type Task, tasks } from "./tasks.ts";
 
-/** Solves a task with real tool calls to its real server, and grades what that leaves behind. */
 async function solve(task: Task, solution: Solution, file: string): Promise<string[]> {
 	const { tools, close } = await connectTools(serverCommand(task.id, file));
 	const answer = await solution(tools);

@@ -10,19 +10,15 @@ import { createOperation } from "../json-patch/create-operation";
 import type { Operation, Outcome } from "../json-patch/operations/operation";
 import { Tool, type ToolDefinition } from "./tool";
 
-/** An applied operation, with the path its target had right after it. */
 interface AppliedOperation extends Outcome {
 	readonly op: Operation["op"];
 }
 
-/** What the `mutate` tool needs of a store. */
 interface MutateContext {
 	readonly schema: Schema;
-	/** Applies the edits `recipe` makes to a draft of the state as one change, or nothing when `recipe` throws. */
 	mutate(recipe: (draft: unknown) => void): void;
 }
 
-/** Tool that applies a JSON Patch as one change. */
 export class MutateTool extends Tool<MutateContext> {
 	public override readonly name = "mutate";
 	public override readonly definition: ToolDefinition = {
@@ -92,7 +88,6 @@ export class MutateTool extends Tool<MutateContext> {
 		return { operations };
 	}
 
-	/** Narrows a tool input to the operations of its patch. */
 	#parse(input: unknown): Operation[] {
 		if (isPlainObject(input)) {
 			const { patch } = input;

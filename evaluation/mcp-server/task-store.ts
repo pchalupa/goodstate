@@ -4,7 +4,6 @@ import { schema } from "example-schema";
 
 import type { Task } from "./tasks.ts";
 
-/** Creates the store the agent works on, where another replica's edit arrives right before the agent's first patch. */
 export function createTaskStore(task: Task, save: (state: unknown) => void): McpServerStore {
 	const store = new Store(schema);
 	const replica = new Store(schema);

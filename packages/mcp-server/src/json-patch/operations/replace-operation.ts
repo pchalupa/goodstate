@@ -15,7 +15,6 @@ import { locate } from "../location";
 import { describeShape } from "../shapes";
 import { Operation, type Outcome } from "./operation";
 
-/** Writes a scalar or an array of scalars whole. */
 export class ReplaceOperation extends Operation {
 	public override readonly op = "replace";
 

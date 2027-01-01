@@ -7,7 +7,7 @@ import { QueryTool } from "./query-tool";
 const state = createBoard().query((snapshot) => snapshot);
 const tool = new QueryTool({ query: (selector) => selector(state) });
 
-/** Reads from any state, whatever a schema would say. */
+/** Reads any state, even one no schema allows. */
 function readFrom(value: unknown, jsonpath: string): unknown {
 	return new QueryTool({ query: (selector) => selector(value) }).call({ jsonpath }).structuredContent;
 }

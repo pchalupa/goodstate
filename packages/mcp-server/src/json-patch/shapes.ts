@@ -7,7 +7,7 @@ import { ObjectShape } from "@goodstate/schema/object-shape";
 import { Shape } from "@goodstate/schema/shape";
 import { StringShape } from "@goodstate/schema/string-shape";
 
-/** Returns the value a shape has before anything is written to it, as the store would fill it in. */
+/** Has to match the defaults the store fills in. */
 export function defaultOf(shape: Shape): unknown {
 	if (StringShape.is(shape)) return "";
 
@@ -24,7 +24,6 @@ export function defaultOf(shape: Shape): unknown {
 	return Object.fromEntries(Object.entries(properties).map(([name, property]) => [name, defaultOf(property)]));
 }
 
-/** Returns the properties of a schema or an object shape, and nothing for any other shape. */
 export function propertiesOf(shape: Schema | Shape): Record<string, Shape> | undefined {
 	if (ObjectShape.is(shape)) return shape.properties;
 
@@ -33,7 +32,6 @@ export function propertiesOf(shape: Schema | Shape): Record<string, Shape> | und
 	return shape.properties;
 }
 
-/** Names a shape for an error message, such as `a string` or `one of "en", "cs"`. */
 export function describeShape(shape: Schema | Shape): string {
 	if (StringShape.is(shape)) return "a string";
 

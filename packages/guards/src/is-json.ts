@@ -14,11 +14,9 @@ import { isString } from "./is-string";
 export type JSONValue = string | number | boolean | null | JSONValue[] | { [key: string]: JSONValue };
 
 /**
- * Checks whether `value` is JSON data at every level: strings, numbers, booleans, `null`, arrays and plain objects.
+ * Accepts JSON data at any depth. `NaN` and `Infinity` pass, `undefined` members don't.
  *
- * `NaN` and `Infinity` pass too, although JSON has no such numbers and `JSON.stringify` writes them as `null`.
- *
- * @throws {RangeError} When `value` contains itself.
+ * @throws {RangeError} For circular data, or data nested thousands of levels deep.
  *
  * @example
  * import { isJSON } from "@goodstate/guards/is-json";

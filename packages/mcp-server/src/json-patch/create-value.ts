@@ -14,7 +14,7 @@ import { ValueInvalidError } from "../errors/value-invalid-error";
 import { preview } from "./preview";
 import { defaultOf, describeShape, propertiesOf } from "./shapes";
 
-/** Returns a value as new data of a shape, with defaults for what it leaves out and an `id` where a row's is empty. */
+/** Fills in defaults, and an `id` for each row inside the value. The value's own `id` is up to the caller. */
 export function createValue(shape: Schema | Shape, value: unknown, trail = "value"): unknown {
 	const properties = propertiesOf(shape);
 

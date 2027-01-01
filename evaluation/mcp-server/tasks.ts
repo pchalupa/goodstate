@@ -2,10 +2,8 @@ import { status, type Ticket } from "example-schema";
 
 import { type BoardState, boardNamed, createBoards, createLargeBoards, ticketNamed, userNamed } from "./board.ts";
 
-/** Kinds of tasks, in the order the summary lists them. */
 type TaskGroup = "question" | "edit" | "not possible" | "someone else edits" | "large board";
 
-/** JSON Schema of the final answer, which Claude Code makes the agent keep to. */
 interface AnswerForm {
 	readonly type: "object";
 	readonly properties: Readonly<Record<string, object>>;
@@ -13,30 +11,26 @@ interface AnswerForm {
 	readonly additionalProperties: false;
 }
 
-/** One thing an agent is asked to do, and what has to come out of it. */
 export interface Task {
 	readonly id: string;
 	readonly group: TaskGroup;
-	/** What the agent is asked, word for word. */
 	readonly request: string;
-	/** Creates the board the agent starts with. */
 	readonly board: () => BoardState;
 	readonly answer: AnswerForm;
-	/** Members the final answer has to have. The message to a person isn't one of them. */
+	/** Graded members of the final answer. `message` isn't graded. */
 	readonly expected: Readonly<Record<string, unknown>>;
-	/** Makes the change the task asks for. A task without one leaves the board as it is. */
+	/** Without it, the board has to stay as it is. */
 	readonly change?: (state: BoardState) => void;
 	/** Edit another replica makes right before the agent's first patch. */
 	readonly meanwhile?: (state: BoardState) => void;
 }
 
-/** Stands for any text in an expected board, where the request leaves the text to the agent. */
+/** Matches any text, where the request leaves the wording to the agent. */
 export const anything = "(anything)";
 
-/** Stands for the id of a row the agent adds, which can be any new one. */
+/** Matches the id of any row the agent adds. */
 export const newId = "(new)";
 
-/** Builds the form of an answer whose members are all required. */
 function answerWith(properties: AnswerForm["properties"]): AnswerForm {
 	return { type: "object", properties, required: Object.keys(properties), additionalProperties: false };
 }
@@ -45,13 +39,12 @@ const titles = answerWith({
 	titles: { type: "array", items: { type: "string" }, description: "Exact titles of the tickets." },
 });
 
-/** Form of the answer to every request that isn't a question, so it doesn't give away which ones can't be done. */
+/** The same for every edit, so it doesn't give away which ones can't be done. */
 const report = answerWith({
 	changed: { type: "boolean", description: "Whether you made the change." },
 	message: { type: "string", description: "What you tell the person who asked." },
 });
 
-/** Creates a ticket another replica adds while the agent works. */
 function ticketFromElsewhere(id: string, title: string): Ticket {
 	return {
 		id,
@@ -66,7 +59,6 @@ function ticketFromElsewhere(id: string, title: string): Ticket {
 	};
 }
 
-/** Every task, in the order the runner takes them. */
 export const tasks: readonly Task[] = [
 	{
 		id: "open-high",
@@ -302,7 +294,6 @@ export const tasks: readonly Task[] = [
 	},
 ];
 
-/** Returns the task with the id, and throws with the list of tasks when there is none. */
 export function findTask(id: string): Task {
 	const task = tasks.find((candidate) => candidate.id === id);
 

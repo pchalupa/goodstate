@@ -12,7 +12,6 @@ import { propertiesOf } from "../shapes";
 import { Operation, type Outcome } from "./operation";
 import { ReplaceOperation } from "./replace-operation";
 
-/** Inserts a new element into an array, or writes a property as `replace` does. */
 export class AddOperation extends Operation {
 	public override readonly op = "add";
 

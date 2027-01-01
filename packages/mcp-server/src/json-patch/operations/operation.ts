@@ -1,13 +1,13 @@
 import type { Schema } from "@goodstate/schema";
 import type { JSONPointer } from "json-p3";
 
-/** What applying one operation gives back: where its target is, and the element it added, if any. */
+/** `path` is where the target is right after the operation. A later one can shift it. */
 export interface Outcome {
 	readonly path: string;
 	readonly value?: unknown;
 }
 
-/** Base class of the operations of a JSON Patch, each applied to a draft as an edit in place. */
+/** Edits the draft in place, because the store takes a copied row for a new one. */
 export abstract class Operation {
 	public abstract readonly op: "add" | "remove" | "replace" | "move" | "test";
 
@@ -17,6 +17,5 @@ export abstract class Operation {
 		this.path = path;
 	}
 
-	/** Edits the draft, or throws an error whose message is written for the agent. */
 	public abstract apply(schema: Schema, draft: unknown): Outcome;
 }

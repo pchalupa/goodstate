@@ -1,7 +1,7 @@
 import { isString } from "@goodstate/guards/is-string";
 import { type FilterFunction, jsonpath, JSONPathEnvironment, JSONPathError } from "json-p3";
 
-/** JSONPath as RFC 9535 defines it, but a pattern that `match` or `search` can't use is an error, not a mismatch. */
+/** An unusable `match` or `search` pattern is an error here. RFC 9535 lets it match nothing. */
 export class QueryEnvironment extends JSONPathEnvironment {
 	protected override setupFilterFunctions(): void {
 		super.setupFilterFunctions();

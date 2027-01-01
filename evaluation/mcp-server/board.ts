@@ -7,7 +7,6 @@ export type { BoardState } from "../harness/app/kanban.ts";
 
 type User = BoardState["users"][number];
 
-/** Returns the row the predicate finds, and throws when there is none. */
 function find<Row>(rows: readonly Row[], what: string, predicate: (row: Row) => boolean): Row {
 	const row = rows.find(predicate);
 
@@ -16,24 +15,21 @@ function find<Row>(rows: readonly Row[], what: string, predicate: (row: Row) => 
 	throw new Error(`The board has no ${what}`);
 }
 
-/** Returns the user with the name. */
 export function userNamed(state: BoardState, name: string): User {
 	return find(state.users, `user "${name}"`, (user) => user.name === name);
 }
 
-/** Returns the board with the name. */
 export function boardNamed(state: BoardState, name: string): Board {
 	return find(state.boards, `board "${name}"`, (board) => board.name === name);
 }
 
-/** Returns the ticket with the title, whatever board it's on. */
 export function ticketNamed(state: BoardState, title: string): Ticket {
 	const tickets = state.boards.flatMap((board) => board.tickets);
 
 	return find(tickets, `ticket "${title}"`, (ticket) => ticket.title === title);
 }
 
-/** Creates the four users and three boards most tasks start with, the same on every call. */
+/** The ids are the same on every call, because the grader compares them. */
 export function createBoards(): BoardState {
 	const random = createRandom(2026);
 	const user = (name: string): User => ({ id: createId(random), name, passkeys: [] });
@@ -197,7 +193,6 @@ const subjects = [
 	"Link in the welcome email is broken",
 ];
 
-/** Creates the boards of {@link createBoards} and one more with 2,000 tickets, the same on every call. */
 export function createLargeBoards(): BoardState {
 	const state = createBoards();
 	const random = createRandom(2027);

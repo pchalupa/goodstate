@@ -10,7 +10,7 @@ import { RemoveOperation } from "./operations/remove-operation";
 import { ReplaceOperation } from "./operations/replace-operation";
 import { TestOperation } from "./operations/test-operation";
 
-/** Builds the operation an entry of a patch describes, ignoring the members it doesn't use. */
+/** Ignores members the operation doesn't use, as RFC 6902 requires. */
 export function createOperation(entry: unknown, trail: string): Operation {
 	if (isPlainObject(entry)) {
 		const { op, path, from, value } = entry;

@@ -2,12 +2,10 @@ import { AssertionFailedError } from "./errors/assertion-failed-error";
 import { isMutableArray } from "./is-mutable-array";
 
 /**
- * Asserts that `value` is an array, as `assertArray` does, but narrows it to one you can edit in place.
+ * Requires an array, even a frozen one, and narrows it to `unknown[]`. Use it only on arrays you may edit.
  *
- * Frozen and readonly arrays pass too, so use it only on an array you may edit.
- *
- * @param message Replaces the default message, `Expected an array.`
- * @throws {AssertionFailedError} When `value` isn't an array.
+ * @param message Defaults to `Expected an array.`
+ * @throws {AssertionFailedError} If the check fails.
  *
  * @example
  * import { assertMutableArray } from "@goodstate/guards/assert-mutable-array";
@@ -15,7 +13,7 @@ import { isMutableArray } from "./is-mutable-array";
  * const tags: unknown = JSON.parse(text);
  *
  * assertMutableArray(tags, "Expected a list of tags.");
- * tags.push("urgent"); // tags is an unknown[] here
+ * tags.push("urgent"); // narrowed to unknown[]
  */
 export function assertMutableArray(value: unknown, message?: string): asserts value is unknown[] {
 	if (!isMutableArray(value)) throw new AssertionFailedError("an array", message);

@@ -14,7 +14,6 @@ const run: EvalRun = {
 	tasks: ["open-high", "stale-delete"],
 };
 
-/** Makes a record of a run that passed, with some fields changed. */
 const record = (fields: Partial<EvalRecord>): EvalRecord => ({
 	task: "stale-delete",
 	model: "claude-opus-5-6",

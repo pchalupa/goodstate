@@ -9,7 +9,7 @@ import { SchemaTool } from "./tools/schema-tool";
 import type { Tool } from "./tools/tool";
 
 /**
- * The part of a store an MCP server reads and edits.
+ * What `McpServer` needs of a store. A Goodstate `Store` fits.
  *
  * @example
  * import { McpServer, type McpServerStore } from "@goodstate/mcp-server";
@@ -17,16 +17,16 @@ import type { Tool } from "./tools/tool";
  * const serve = (store: McpServerStore) => new McpServer(store).serveStdio();
  */
 export interface McpServerStore {
-	/** Schema the `schema` tool returns, and the one every path and value an agent sends is checked against. */
+	/** Agents read it, and edits are checked against it. */
 	readonly schema: Schema;
-	/** Runs `selector` once on a snapshot of the current state and returns its result. */
+	/** Pass the current state as JSON data. */
 	query<Result>(selector: (state: unknown) => Result): Result;
-	/** Applies the edits `recipe` makes to a draft of the state as one change, or nothing when `recipe` throws. */
+	/** Commit the draft edits as one change before returning. If `recipe` throws, discard them and rethrow. */
 	mutate(recipe: (draft: unknown) => void): void;
 }
 
 /**
- * A connection between an MCP server and the client it serves.
+ * Returned by `serveStdio()` to end the session from the server's side.
  *
  * @example
  * import { McpServer, type McpServerConnection } from "@goodstate/mcp-server";
@@ -36,7 +36,7 @@ export interface McpServerStore {
  * await connection.close();
  */
 export interface McpServerConnection {
-	/** Ends the connection and stops reading what the client sends. */
+	/** Stops reading the standard input. The store and its sync engines keep running. */
 	close(): Promise<void>;
 }
 
@@ -58,9 +58,9 @@ export class McpServer {
 	readonly #tools: readonly Tool[];
 
 	/**
-	 * Reads the store's schema, which the tools hand to agents as JSON Schema.
+	 * Reads the schema once. Label it with `entitle()` and `describe()` first, because agents see those labels.
 	 *
-	 * @throws {ShapeUnsupportedError} When the schema has a shape that isn't one of the built-in shapes.
+	 * @throws {ShapeUnsupportedError} For a custom shape.
 	 */
 	constructor(store: McpServerStore) {
 		const { schema } = store;
@@ -73,30 +73,29 @@ export class McpServer {
 	}
 
 	/**
-	 * Serves one MCP client over the standard input and output of the process, which is how MCP clients run a local
-	 * server.
+	 * Serves one client over stdin and stdout. Log to stderr, because stdout carries the protocol.
 	 *
-	 * Call it once per process. The standard output belongs to the protocol from then on, so write logs to the standard
-	 * error. A client ends the session by closing the standard input or, like Claude Code, by sending a signal. Handle
-	 * both, because a connected sync engine keeps the process alive after the first, and the second ends it at once.
+	 * Call it once per process. Clients end the session by closing stdin or with a signal, so wait for either.
 	 *
-	 * @throws {Error} When the runtime has no standard input, as in a Worker or a browser.
+	 * @throws {Error} Without a standard input, as in a Worker or a browser.
 	 *
 	 * @example
 	 * import { once } from "node:events";
 	 *
 	 * const connection = server.serveStdio();
-	 *
 	 * await Promise.race([once(process.stdin, "close"), once(process, "SIGINT"), once(process, "SIGTERM")]);
-	 * await sync.flush();
-	 * sync.dispose();
-	 * await connection.close();
+	 *
+	 * try {
+	 * 	await sync.flush();
+	 * } finally {
+	 * 	sync.dispose();
+	 * 	await connection.close();
+	 * }
 	 */
 	public serveStdio(): McpServerConnection {
 		return serveStdio(() => this.#createSdkServer());
 	}
 
-	/** Creates the SDK server that carries the store's tools over one connection. */
 	#createSdkServer(): SdkMcpServer {
 		const server = new SdkMcpServer(McpServer.#identity);
 

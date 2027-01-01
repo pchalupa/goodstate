@@ -6,7 +6,6 @@ const query = { tool: "query", input: { jsonpath: "$" }, result: "12345", refuse
 const test = { op: "test", path: "/boards/0/id", value: "b1" };
 const rename = { op: "replace", path: "/boards/0/name", value: "x" };
 
-/** Makes a call of `mutate` with the operations. */
 const mutate = (...patch: object[]) => ({ tool: "mutate", input: { patch }, result: "ok", refused: false });
 
 describe("measure", () => {

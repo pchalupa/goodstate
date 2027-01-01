@@ -9,7 +9,6 @@ import { locate } from "../location";
 import { preview } from "../preview";
 import { Operation, type Outcome } from "./operation";
 
-/** Fails the patch unless the value at a path equals the given one. */
 export class TestOperation extends Operation {
 	public override readonly op = "test";
 
@@ -31,7 +30,7 @@ export class TestOperation extends Operation {
 		throw new TestFailedError(`the value is ${preview(value)}, not ${preview(this.#value)}.`);
 	}
 
-	/** Tells whether two values are equal as JSON, whatever the order of an object's members. */
+	/** Compares as JSON, so `NaN` equals the `null` an agent reads. */
 	#isEqual(first: unknown, second: unknown): boolean {
 		if (isArray(first) && isArray(second)) {
 			return first.length === second.length && first.every((element, index) => this.#isEqual(element, second[index]));

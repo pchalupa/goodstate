@@ -8,24 +8,19 @@ import { InputInvalidError } from "../errors/input-invalid-error";
 import { QueryEnvironment } from "../json-path/query-environment";
 import { Tool, type ToolDefinition } from "./tool";
 
-/** One match of a query: where it is, as a JSON Pointer, and what is there. */
 interface QueryNode {
 	readonly path: string;
 	readonly value: unknown;
 }
 
-/** What a query returns: its matches, in the order JSONPath gives them. */
 interface QueryResult {
 	readonly nodes: QueryNode[];
 }
 
-/** What the `query` tool needs of a store. */
 interface QueryContext {
-	/** Runs `selector` once on a snapshot of the current state and returns its result. */
 	query<Result>(selector: (state: unknown) => Result): Result;
 }
 
-/** Tool that reads the state with a JSONPath expression. */
 export class QueryTool extends Tool<QueryContext> {
 	public override readonly name = "query";
 	public override readonly definition: ToolDefinition = {
@@ -51,7 +46,6 @@ export class QueryTool extends Tool<QueryContext> {
 		return this.context.query((state) => this.#find(state, expression));
 	}
 
-	/** Returns the JSONPath expression of a tool input. */
 	#parse(input: unknown): string {
 		if (isPlainObject(input)) {
 			if (isString(input.jsonpath)) return input.jsonpath;
@@ -62,7 +56,6 @@ export class QueryTool extends Tool<QueryContext> {
 		throw new InputInvalidError("the input must be an object");
 	}
 
-	/** Evaluates a JSONPath expression on the state. */
 	#find(state: unknown, expression: string): QueryResult {
 		if (isJSON(state)) {
 			try {

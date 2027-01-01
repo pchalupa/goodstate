@@ -22,7 +22,6 @@ describe("example-mcp-server", { timeout: 20_000 }, () => {
 	let remoteUrl: string;
 	let client: Client;
 
-	/** Starts the server with a command, from the folder Claude Code starts it in, and connects to it. */
 	const connect = async (command: { command: string; args: string[] }, folder: string) => {
 		const cwd = fileURLToPath(new URL(folder, import.meta.url));
 		const env = { ...getDefaultEnvironment(), REMOTE_URL: remoteUrl };

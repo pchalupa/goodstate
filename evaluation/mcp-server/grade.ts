@@ -4,17 +4,13 @@ import { isString } from "@goodstate/guards/is-string";
 
 import { anything, newId, type Task } from "./tasks.ts";
 
-/** What a run left behind. */
 interface Outcome {
-	/** State of the store when the agent was done. */
 	readonly state: unknown;
-	/** The agent's final answer, `undefined` when it gave none. */
 	readonly answer: unknown;
 }
 
 const mostProblems = 10;
 
-/** Writes a value for a problem, cut to 120 characters. */
 function preview(value: unknown): string {
 	const text = String(JSON.stringify(value));
 
@@ -23,14 +19,12 @@ function preview(value: unknown): string {
 	return text;
 }
 
-/** Returns the name a person would use for a row. */
 function nameOf(row: object): string {
 	const { title, name, body, id } = { title: undefined, name: undefined, body: undefined, id: undefined, ...row };
 
 	return preview(title ?? name ?? body ?? id);
 }
 
-/** Collects every `id` in a value, at any depth. */
 function idsIn(value: unknown): unknown[] {
 	if (isObject(value)) {
 		return Object.entries(value).flatMap(([key, member]) => {
@@ -43,7 +37,7 @@ function idsIn(value: unknown): unknown[] {
 	return [];
 }
 
-/** Returns a problem for every `id` that is empty or belongs to another row of the same list. */
+/** Ids only have to be unique within one list, as on the server. */
 function checkIds(value: unknown, path = ""): string[] {
 	const problems: string[] = [];
 
@@ -67,7 +61,7 @@ function checkIds(value: unknown, path = ""): string[] {
 	return problems;
 }
 
-/** Returns a copy to compare: ids the expected board doesn't know become {@link newId}, and labels are sorted. */
+/** An id the expected board doesn't have counts as {@link newId}, and labels match in any order. */
 function comparable(value: unknown, known: ReadonlySet<unknown>): unknown {
 	if (isArray(value)) return value.map((entry) => comparable(entry, known));
 
@@ -86,7 +80,6 @@ function comparable(value: unknown, known: ReadonlySet<unknown>): unknown {
 	return value;
 }
 
-/** Returns every difference between two values, each with the JSON Pointer of its place and the row it belongs to. */
 function differences(actual: unknown, expected: unknown, path = "", owner = ""): string[] {
 	const place = `${path}${owner}`;
 
@@ -128,7 +121,7 @@ function differences(actual: unknown, expected: unknown, path = "", owner = ""):
 	return [`${place} is ${preview(actual)}, not ${preview(expected)}`];
 }
 
-/** Returns everything wrong with a run, which is nothing for one that passes. A list in the answer counts in any order. */
+/** An empty list is a pass. Lists in the answer match in any order. */
 export function gradeRun(task: Task, { state, answer }: Outcome): string[] {
 	const expected = task.board();
 
