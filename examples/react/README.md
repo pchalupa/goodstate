@@ -29,7 +29,7 @@ Open [localhost:3000](http://localhost:3000), sign up with a passkey and create 
 
 ## Design
 
-The [specification](../specification.md) says what the example apps do. Follow the [design system](docs/design-system.md) when you change the UI.
+The [specification](docs/specification.md) says what the example apps do. Follow the [design system](docs/design-system.md) when you change the UI.
 
 ## Deployment
 
