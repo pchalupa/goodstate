@@ -1,6 +1,6 @@
 # @goodstate/guards
 
-Runtime type guards.
+Use `is*` to narrow an unknown value in a branch and `assert*` to throw on a mismatch.
 
 ## Installation
 
@@ -10,27 +10,32 @@ npm install @goodstate/guards
 
 ## Usage
 
-`is*` functions narrow a value in a condition. `assert*` functions throw an `AssertionFailedError` with an optional message when the value doesn't match. It extends `GuardError`, the base class of every `@goodstate/guards` error.
-
 ```ts
 import { assertString } from "@goodstate/guards/assert-string";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
 
-const value: unknown = JSON.parse(input);
+const value: unknown = JSON.parse('{"name":"Ada"}');
 
 if (isPlainObject(value)) {
 	assertString(value.name, "Expected a name.");
+	console.log(value.name.toUpperCase());
 }
 ```
 
-Import the errors to catch them:
+This prints `ADA`. If `name` is missing or has the wrong type, the assertion throws with your message.
+
+## Catch an assertion failure
+
+`AssertionFailedError` extends `GuardError`, the base class for this package's errors.
 
 ```ts
+import { assertString } from "@goodstate/guards/assert-string";
 import { AssertionFailedError } from "@goodstate/guards/errors/assertion-failed-error";
 
 try {
-	assertString(value);
+	assertString(42);
 } catch (error) {
-	if (error instanceof AssertionFailedError) report(error);
+	if (error instanceof AssertionFailedError) console.error(error.message);
+	else throw error;
 }
 ```

@@ -1,24 +1,27 @@
 # example-agent
 
-AI agent that reviews ticket descriptions on the board. Assign a ticket to the "Description reviewer" user, and the agent comments with what the description is missing, then clears the assignee. It uses `@goodstate/store`, `@goodstate/sync-engine`, `@goodstate/sse-connector` and `@goodstate/queue`, and calls a model on [OpenRouter](https://openrouter.ai) through the AI SDK.
+Assign a ticket to **Description reviewer** to get a comment about missing details.
 
-The agent connects with a `SyncEngine` over an `SseConnector` and waits for `ready()` before it writes, so it adds its user and its comments on top of the synced board. Its reviews run one after another in a `FifoQueue`, so a ticket isn't reviewed again while the model still works on it.
+## Run locally
 
-## Running
+The agent sends assigned ticket descriptions to an OpenRouter model. It can also [read referenced project files](src/agents/description-reviewer.ts) and send their contents to the model. Use a board and repository you can share.
 
-Start the [`example-server`](../server) sync server first, put your OpenRouter key in `.env.development.local`, then run:
+1. Start the [React board and sync server](../react#run-locally).
+2. Set `OPEN_ROUTER_API_KEY` in `examples/agent/.env.development.local`. Git ignores this file.
+3. In a second terminal at the repository root, start the agent.
 
 ```sh
-pnpm install
 pnpm --filter example-agent dev
 ```
 
+Open [the board](http://localhost:3000) and assign a ticket to **Description reviewer**. After a successful review, the agent adds a comment and clears the assignee.
+
 ## Configuration
 
-| Variable              | Default                      | Description            |
-| --------------------- | ---------------------------- | ---------------------- |
-| `REMOTE_URL`          | `http://localhost:3001/sync` | URL of the sync server |
-| `OPEN_ROUTER_API_KEY` | none                         | OpenRouter API key     |
-| `LOG_LEVEL`           | `info`                       | Log level              |
+| Variable              | Default                      | Purpose                                                              |
+| --------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `OPEN_ROUTER_API_KEY` | Required                     | [OpenRouter](https://openrouter.ai) API key                          |
+| `REMOTE_URL`          | `http://localhost:3001/sync` | Use `https://example-server.goodstate.dev/sync` for the shared board |
+| `LOG_LEVEL`           | `info`                       | Log verbosity                                                        |
 
-To sync with the deployed server, set `REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
+[The agent](src/index.ts) waits for the initial sync before registering its user. A [FIFO queue](../../packages/queue) runs one review at a time.

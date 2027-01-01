@@ -1,23 +1,24 @@
 # example-node
 
-Node.js script that watches this repository for `TODO` comments and adds them to the board as tickets. It uses `@goodstate/store`, `@goodstate/sync-engine` and `@goodstate/sse-connector`.
+Turn new `// TODO: …` comments in `packages/` into tickets on the **TODO** board.
 
-The script connects with a `SyncEngine` over an `SseConnector` and waits for `ready()` before it starts watching, so the tickets it adds build on the synced board. It exits when it can't reach the server at start, and retries every 5 seconds if the connection gives up later.
+## Run locally
 
-## Running
-
-Start the [`example-server`](../server) sync server first, then run:
+Start the [React board and sync server](../react#run-locally). In a second terminal at the repository root, run the watcher.
 
 ```sh
-pnpm install
 pnpm --filter example-node dev
 ```
 
+Wait for the “Watching” log. Save a file under `packages/` with the line `// TODO: Update docs`. Open the **TODO** board at [localhost:3000](http://localhost:3000). The **Update docs** ticket shows the file and line number.
+
+[The watcher](src/index.ts) scans files when they change. It skips hidden paths, `node_modules` and `dist`. A repeated title in the same file creates only one ticket.
+
 ## Configuration
 
-| Variable     | Default                      | Description            |
-| ------------ | ---------------------------- | ---------------------- |
-| `REMOTE_URL` | `http://localhost:3001/sync` | URL of the sync server |
-| `LOG_LEVEL`  | `info`                       | Log level              |
+| Variable     | Default                      | Purpose                                                                             |
+| ------------ | ---------------------------- | ----------------------------------------------------------------------------------- |
+| `REMOTE_URL` | `http://localhost:3001/sync` | Use `https://example-server.goodstate.dev/sync` to send tickets to the shared board |
+| `LOG_LEVEL`  | `info`                       | Log verbosity                                                                       |
 
-To sync with the deployed server, set `REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
+The watcher exits if the initial sync fails. If the engine disconnects later, it retries after five seconds.

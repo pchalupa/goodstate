@@ -1,10 +1,10 @@
 # @goodstate/sse-connector
 
-Connector that keeps a store in sync with a server over [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events).
-
-The package ships the `goodstate-server` agent skill in `skills/goodstate-server`, which teaches coding agents to add the two sync routes to an existing backend and keep the server's store in Redis or a Durable Object.
+Sync a store with a server over [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events) and HTTP POST.
 
 ## Installation
+
+Use a server with the same schema and [both endpoints](#server-endpoints). The client needs a global `EventSource`. In Node.js, use `--experimental-eventsource`.
 
 ```sh
 npm install @goodstate/sse-connector @goodstate/sync-engine @goodstate/store
@@ -12,26 +12,29 @@ npm install @goodstate/sse-connector @goodstate/sync-engine @goodstate/store
 
 ## Usage
 
+Use the [store exported from `store.ts`](https://github.com/pchalupa/goodstate/tree/main/packages/store#usage). This browser example connects to `/sync` on the app's origin. In Node.js, supply an absolute URL.
+
 ```ts
 import { SseConnector } from "@goodstate/sse-connector";
 import { SyncEngine } from "@goodstate/sync-engine";
 
-const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
+import { store } from "./store";
+
+const remote = new SyncEngine(store, new SseConnector(new URL("/sync", location.origin)));
 
 remote.onError((error) => console.error(error));
 remote.connect();
 ```
 
-The connector uses the global `EventSource`, which reconnects a dropped stream by itself. In Node, run with `--experimental-eventsource`.
+`await remote.ready()` waits for the first snapshot. `EventSource` reopens dropped streams. If the engine reaches `disconnected`, call `remote.retry()`.
 
-### Server endpoints
+## Server endpoints
 
-The connector talks to one URL and adds a `client` query parameter, a random id per connector, to both requests:
+Serve both methods at one URL. Each connector sends the same random `client` query parameter on both requests. See [both Hono handlers](https://github.com/pchalupa/goodstate/blob/main/examples/server/src/server.ts).
 
-- `GET` streams a `snapshot` event first and after every reconnect, then an `entries` event per change. Skip a change caused by a push from the same `client`. A `failure` event reports an error, and a fatal one ends the connection.
-- `POST` receives an `entries` message and answers with a `2xx` status, or with an error status and a `failure` message. The connector gzips the body with [`CompressionStream`](https://developer.mozilla.org/en-US/docs/Web/API/CompressionStream) and sends `Content-Encoding: gzip`, or sends plain JSON where `CompressionStream` is missing, as in React Native's Hermes, so the server has to accept both.
+### GET /sync
 
-`SseCodec` from `@goodstate/sse-connector/sse-codec` encodes and decodes these messages:
+Send a `snapshot` first on every connection. In a Hono SSE handler, write the server store to the open `stream`.
 
 ```ts
 import { SseCodec } from "@goodstate/sse-connector/sse-codec";
@@ -39,18 +42,34 @@ import { SseCodec } from "@goodstate/sse-connector/sse-codec";
 const codec = new SseCodec();
 
 await stream.writeSSE(codec.encode({ kind: "snapshot", entries: store.encode().data }));
-
-let body = request.body;
-
-if (body && request.headers.get("Content-Encoding") === "gzip") {
-	body = body.pipeThrough(new DecompressionStream("gzip"));
-}
-
-store.merge(codec.decode("entries", await new Response(body).text()).entries);
 ```
 
-`DecompressionStream` doesn't limit how large a push decodes to. The example server gunzips with `zlib.gunzip` from `node:zlib` and its `maxOutputLength` instead.
+- Send `entries` events with `store.encode(roots).data` on changes. Skip pushes from this stream's `client`.
+- Send a `failure` event for errors. A fatal failure closes the connection.
+- Flush after each event, including compressed streams. `CompressionStream` and Hono's `compress` middleware cannot flush individual events.
 
-The server may compress the stream with any `Content-Encoding` the client accepts, as long as it flushes after every event. `CompressionStream` and Hono's [`compress`](https://hono.dev/docs/middleware/builtin/compress) can't flush, so don't use them for the stream.
+### POST /sync
 
-[`examples/server`](https://github.com/pchalupa/goodstate/tree/main/examples/server) serves both from a `Store` with [Hono](https://hono.dev).
+Accept both plain JSON and gzip. Clients gzip the request when `CompressionStream` is available.
+
+In a Node.js handler with a Fetch `request`, limit decompressed output before merging. This example caps it at 32 MiB.
+
+```ts
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
+
+import { SseCodec } from "@goodstate/sse-connector/sse-codec";
+
+const codec = new SseCodec();
+let body = Buffer.from(await request.arrayBuffer());
+
+if (request.headers.get("Content-Encoding")?.toLowerCase() === "gzip") {
+	body = await promisify(gunzip)(body, { maxOutputLength: 32 * 1024 * 1024 });
+}
+
+store.merge(codec.decode("entries", body.toString()).entries);
+```
+
+Return a `2xx` status on success. On failure, return an error status and the JSON `data` of a `failure` message.
+
+[Agent skill](https://github.com/pchalupa/goodstate#agent-skills) · `goodstate-server`

@@ -1,37 +1,35 @@
 # example-expo
 
-Expo Go app that shows the boards from the sync server in one native SwiftUI list, built with [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/). Each ticket has a toggle that marks it done, so changes flow both ways. It uses `@goodstate/store`, `@goodstate/react`, `@goodstate/sync-engine` and `@goodstate/sse-connector`, and checks that they run on React Native.
+**iOS only.** View boards in Expo Go and mark tickets done from a native SwiftUI list.
 
-React Native has no `EventSource`, `MessageEvent` or `crypto.randomUUID`, so [`src/polyfills.ts`](src/polyfills.ts) provides them before the store loads. `EventSource` wraps [`react-native-sse`](https://github.com/binaryminds/react-native-sse) in the WHATWG shape that `@goodstate/sse-connector` expects.
+## Run locally
 
-## Running
-
-Start the [`example-server`](../server) sync server in one terminal and the Expo dev server in another, so Expo keeps its interactive prompt:
+From the repository root with Node.js 24+ and pnpm 12.31.0, start the [sync server](../server) and [React board](../react) in terminal 1.
 
 ```sh
 pnpm install
-pnpm --filter example-server dev
+pnpm --filter example-react --filter example-server --parallel run dev
+```
+
+At [localhost:3000](http://localhost:3000), sign up with a passkey and add a board and a ticket.
+
+Choose where to run the app **before starting Expo**.
+
+- **iOS Simulator** — use the default `http://localhost:3001/sync`.
+- **iPhone** — connect to the same network as your computer. Set `EXPO_PUBLIC_REMOTE_URL` in `examples/expo/.env.local` to your computer's LAN address, for example `http://192.168.1.10:3001/sync`. Allow incoming connections for Node if macOS asks.
+
+In terminal 2, start Expo from the repository root.
+
+```sh
 pnpm --filter example-expo dev
 ```
 
-Press `i` to open the app in the iOS simulator, or scan the QR code with Expo Go. Add boards and tickets from [`example-react`](../react).
-
-## Configuration
-
-| Variable                 | Default                      | Description             |
-| ------------------------ | ---------------------------- | ----------------------- |
-| `EXPO_PUBLIC_REMOTE_URL` | `http://localhost:3001/sync` | URL of the sync server. |
-
-On a phone, `localhost` is the phone itself. Put your machine's LAN address in `examples/expo/.env.local`, which Git ignores, and restart the Expo dev server:
-
-```sh
-EXPO_PUBLIC_REMOTE_URL=http://192.168.1.10:3001/sync
-```
-
-Allow incoming connections for `node` if macOS asks. To sync with the deployed server instead, set `EXPO_PUBLIC_REMOTE_URL` to `https://example-server.goodstate.dev/sync`.
+Press `i` for the simulator or scan the QR code with Expo Go on your iPhone. Toggle a ticket and check its status on the React board.
 
 ## Limits
 
-- iOS only: the screen uses `@expo/ui/swift-ui`.
-- Any stream error closes the connection, and the app retries after 5 seconds. A stream the server ends cleanly is reopened by `react-native-sse` after 5 seconds.
-- The toggle sets a ticket to `done` or back to `todo`, so a ticket that was in `backlog` or `in-progress` returns as `todo`.
+- The [SwiftUI toggle](src/app.tsx) sets the status to `done` or `todo`. Turning it off always returns the ticket to `todo`, even if it started in `backlog` or `in-progress`.
+- [Polyfills](src/polyfills/index.ts) supply `EventSource`, `MessageEvent` and `crypto.randomUUID` before the store loads. The [stream adapter](src/polyfills/event-source.ts) wraps `react-native-sse`.
+- After a stream error, the app retries in five seconds. After a clean close, `react-native-sse` reopens the stream in five seconds.
+
+To use the deployed server, set `EXPO_PUBLIC_REMOTE_URL` to `https://example-server.goodstate.dev/sync`. Restart Expo after changing the URL.

@@ -1,10 +1,20 @@
 # @goodstate/typescript-config
 
-Shared [TypeScript configuration](https://www.typescriptlang.org/tsconfig/) for the Goodstate workspace.
+**Workspace only.** Choose a shared TypeScript preset for a Goodstate package.
 
-## Installation
+| Preset                             | Use for      | Adds                                             |
+| ---------------------------------- | ------------ | ------------------------------------------------ |
+| [`base.json`](src/base.json)       | All code     | ES2024, bundler resolution and strictness checks |
+| [`library.json`](src/library.json) | Libraries    | `declaration` and `isolatedDeclarations`         |
+| [`dom.json`](src/dom.json)         | Browser code | `DOM` library                                    |
+| [`react.json`](src/react.json)     | React        | `dom.json` and `react-jsx`                       |
+| [`node.json`](src/node.json)       | Node.js      | Node.js types                                    |
 
-The package is private. Add it to a workspace package:
+## Combine presets
+
+Use TypeScript 6 or later. The base preset relies on `strict` being enabled by default.
+
+Add the private package to your workspace package's `package.json`.
 
 ```json
 {
@@ -14,23 +24,7 @@ The package is private. Add it to a workspace package:
 }
 ```
 
-## Usage
-
-```json
-{
-	"extends": "@goodstate/typescript-config/library.json"
-}
-```
-
-| Config         | For          | Adds                                          |
-| -------------- | ------------ | --------------------------------------------- |
-| `base.json`    | All code     | ES2024, bundler resolution, strictness checks |
-| `library.json` | Libraries    | `declaration`, `isolatedDeclarations`         |
-| `dom.json`     | Browser code | The `DOM` lib                                 |
-| `react.json`   | React code   | `dom.json` and `"jsx": "react-jsx"`           |
-| `node.json`    | Node.js code | Node.js types                                 |
-
-Combine a library config with an environment by listing both:
+Run `pnpm install`. For a React library, use both presets in `tsconfig.json`.
 
 ```json
 {
@@ -38,4 +32,4 @@ Combine a library config with an environment by listing both:
 }
 ```
 
-`base.json` relies on TypeScript 6 or later, where `strict` is on by default. Override any option in your own `compilerOptions`, as the [`extends`](https://www.typescriptlang.org/tsconfig/#extends) docs describe.
+Override inherited options in your own [`compilerOptions`](https://www.typescriptlang.org/tsconfig/#extends).
