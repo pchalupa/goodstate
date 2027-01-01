@@ -25,9 +25,7 @@
 					"description": "JSONPath expression. $ is the whole state."
 				}
 			},
-			"required": [
-				"jsonpath"
-			],
+			"required": ["jsonpath"],
 			"additionalProperties": false
 		},
 		"annotations": {
@@ -51,13 +49,7 @@
 						"properties": {
 							"op": {
 								"type": "string",
-								"enum": [
-									"add",
-									"remove",
-									"replace",
-									"move",
-									"test"
-								],
+								"enum": ["add", "remove", "replace", "move", "test"],
 								"description": "Operation to apply."
 							},
 							"path": {
@@ -72,16 +64,11 @@
 								"description": "For add, replace and test: the value."
 							}
 						},
-						"required": [
-							"op",
-							"path"
-						]
+						"required": ["op", "path"]
 					}
 				}
 			},
-			"required": [
-				"patch"
-			],
+			"required": ["patch"],
 			"additionalProperties": false
 		},
 		"annotations": {

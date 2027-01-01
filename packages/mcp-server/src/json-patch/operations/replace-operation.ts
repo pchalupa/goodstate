@@ -1,4 +1,5 @@
 import { isArray } from "@goodstate/guards/is-array";
+import { isMutableArray } from "@goodstate/guards/is-mutable-array";
 import { isObject } from "@goodstate/guards/is-object";
 import type { Schema } from "@goodstate/schema";
 import { ArrayShape } from "@goodstate/schema/array-shape";
@@ -9,7 +10,6 @@ import { StringShape } from "@goodstate/schema/string-shape";
 import type { JSONPointer } from "json-p3";
 
 import { InputInvalidError } from "../../errors/input-invalid-error";
-import { isMutableArray } from "../../guards/is-mutable-array";
 import { createValue } from "../create-value";
 import { locate } from "../location";
 import { describeShape } from "../shapes";

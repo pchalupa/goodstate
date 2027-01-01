@@ -1,10 +1,10 @@
+import { isMutableArray } from "@goodstate/guards/is-mutable-array";
 import { isObject } from "@goodstate/guards/is-object";
 import type { Schema, Shape } from "@goodstate/schema";
 import { ArrayShape } from "@goodstate/schema/array-shape";
 import { JSONPointer } from "json-p3";
 
 import { PathUnresolvedError } from "../errors/path-unresolved-error";
-import { isMutableArray } from "../guards/is-mutable-array";
 import { describeShape, propertiesOf } from "./shapes";
 
 /** A place in an array of the state: of an element it has, or of one an operation is about to add. */

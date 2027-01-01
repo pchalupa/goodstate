@@ -4,10 +4,7 @@
 	"branch": "feat/store-mcp-server",
 	"clean": false,
 	"claudeCode": "2.1.358",
-	"models": [
-		"claude-opus-5-6",
-		"claude-haiku-5-5"
-	],
+	"models": ["claude-opus-5-6", "claude-haiku-5-5"],
 	"runs": 3,
 	"tasks": [
 		"open-high",
