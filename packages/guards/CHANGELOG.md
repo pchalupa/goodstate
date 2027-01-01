@@ -1,5 +1,42 @@
 # @goodstate/guards
 
+## 16.0.0
+
+### Minor Changes
+
+- 3eaa37a: Adds `isJSON` and `assertJSON`, which check that a value is JSON data at every level, and the `JSONValue` type they narrow it to.
+
+  ```ts
+  import { assertJSON } from "@goodstate/guards/assert-json";
+  import { isJSON, type JSONValue } from "@goodstate/guards/is-json";
+
+  isJSON({ tags: ["urgent", null] }); // true
+  isJSON({ createdAt: new Date() }); // false
+
+  assertJSON(settings, "Expected settings that JSON can hold.");
+
+  const saved: JSONValue = settings;
+  ```
+
+- 3eaa37a: Adds `isMutableArray` and `assertMutableArray`, which narrow a value to an `unknown[]` you can edit in place. `isArray` and `assertArray` narrow it to a `readonly unknown[]`.
+
+  ```ts
+  import { assertMutableArray } from "@goodstate/guards/assert-mutable-array";
+  import { isMutableArray } from "@goodstate/guards/is-mutable-array";
+
+  if (isMutableArray(tags)) tags.push("urgent");
+
+  assertMutableArray(labels, "Expected a list of labels.");
+  labels.push("urgent");
+  ```
+
+  Frozen arrays pass both guards too, so use them only on an array you may edit.
+
+### Patch Changes
+
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+
 ## 15.0.0
 
 No changes in this release.

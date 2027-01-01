@@ -1,6 +1,6 @@
 {
 	"name": "@goodstate/mcp-server",
-	"version": "14.0.0",
+	"version": "16.0.0",
 	"description": "Model Context Protocol server that lets AI agents read and edit a store",
 	"keywords": [
 		"agents",

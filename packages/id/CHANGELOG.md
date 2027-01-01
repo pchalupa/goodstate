@@ -1,5 +1,12 @@
 # @goodstate/id
 
+## 16.0.0
+
+### Patch Changes
+
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+
 ## 15.0.0
 
 No changes in this release.

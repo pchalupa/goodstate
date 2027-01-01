@@ -1,5 +1,28 @@
 # @goodstate/entities
 
+## 16.0.0
+
+### Major Changes
+
+- bfc80b5: Entities now report only their own change, and `Entity.revision` is gone. `EntityDelegate.entityDidChange(entity)` no longer gets a `child` argument, and `GMap` and `RGA` no longer pass on their children's changes or set their children's `delegate`.
+
+  A delegate on a map or a list used to hear every change below it. It now hears only the map or list itself changing, such as a list gaining a row. To hear a field or a row change, assign a delegate to that entity. If you compared `entity.revision` to see whether an entity changed, count the calls in your own delegate instead. Apps that only use `Store` don't need to change anything.
+
+### Patch Changes
+
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+- Updated dependencies [3eaa37a]
+- Updated dependencies [3eaa37a]
+- Updated dependencies [bfc80b5]
+- Updated dependencies [fceb0c2]
+- Updated dependencies [3e9441d]
+  - @goodstate/guards@16.0.0
+  - @goodstate/cache@16.0.0
+  - @goodstate/id@16.0.0
+  - @goodstate/observable@16.0.0
+  - @goodstate/time@16.0.0
+
 ## 15.0.0
 
 ### Minor Changes

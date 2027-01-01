@@ -1,5 +1,23 @@
 # @goodstate/sse-connector
 
+## 16.0.0
+
+### Patch Changes
+
+- af521bb: The package's agent skills now name `@goodstate/file-system-connector` as the way to persist a store to a file.
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+- Updated dependencies [3eaa37a]
+- Updated dependencies [3eaa37a]
+- Updated dependencies [af521bb]
+- Updated dependencies [af521bb]
+- Updated dependencies [fceb0c2]
+- Updated dependencies [3e9441d]
+- Updated dependencies [bfc80b5]
+  - @goodstate/guards@16.0.0
+  - @goodstate/sync-engine@16.0.0
+  - @goodstate/observable@16.0.0
+
 ## 15.0.0
 
 ### Patch Changes

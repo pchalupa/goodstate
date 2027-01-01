@@ -1,5 +1,56 @@
 # @goodstate/sync-engine
 
+## 16.0.0
+
+### Major Changes
+
+- af521bb: `SyncEngine.flush()` now waits only for changes made before it. Before, it also waited for changes made while it waited, so under steady changes it didn't finish until they paused.
+
+  When you shut down, stop making changes before the last `flush()`. A change made while it waits can get lost:
+
+  ```ts
+  clearInterval(timer); // or whatever makes your changes
+  await sync.flush();
+  sync.dispose();
+  ```
+
+  Don't call `flush()` or change the store right in an `onError` listener. Both now send the failed roots again at once, and that can repeat for as long as sending fails. Wait first, for example with `setTimeout`.
+
+  `flush()` also rejects at other times:
+
+  - When its batch fails, it rejects right away, even if newer changes wait to go out. Before, it waited until the roots went out again with those.
+  - When a batch that was already in flight fails, it sends that batch's roots once more and settles with the second attempt. Before, it rejected with the first error.
+  - When the connection closes and the batch in flight fails, it rejects with `SyncEngineNotConnectedError`. Before, it rejected with the connector's error.
+  - When the engine reconnects before the changes go out, it rejects with `SyncEngineNotConnectedError` if the engine isn't connected again by then. Before, it could resolve although the changes weren't delivered yet.
+
+  The engine no longer forgets a failed batch when an `onError` listener throws. Its roots stay pending and go out with the next batch.
+
+- bfc80b5: `SyncEngine` now encodes a root when it sends it, so edits made during a slow request are encoded once instead of once each. Several engines on one store no longer share an encoding, so each encodes the changed roots itself.
+
+  The `Replica` interface changed for this: `onChange` passes the names of the changed roots, and `encode` takes the names of the roots to return. If you pass a `Store`, upgrade `@goodstate/store` to the same version. If you wrote your own `Replica`, report names and return only the entries the engine asks for:
+
+  ```ts
+  // Before
+  encode: () => ({ data: entries }),
+  onChange: (listener) => changes.subscribe((changed) => listener(changed)),
+
+  // After
+  encode: (roots) => ({ data: Object.fromEntries(roots.map((root) => [root, entries[root]])) }),
+  onChange: (listener) => changes.subscribe((changed) => listener(Object.keys(changed))),
+  ```
+
+### Patch Changes
+
+- af521bb: The package's agent skills now name `@goodstate/file-system-connector` as the way to persist a store to a file.
+- fceb0c2: Shortens API summaries in editor hovers so examples and usage constraints are easier to find.
+- 3e9441d: The README now starts with installation steps and a usage example you can try in your project.
+- Updated dependencies [bfc80b5]
+- Updated dependencies [af521bb]
+- Updated dependencies [fceb0c2]
+- Updated dependencies [3e9441d]
+  - @goodstate/queue@16.0.0
+  - @goodstate/observable@16.0.0
+
 ## 15.0.0
 
 ### Patch Changes
