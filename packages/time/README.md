@@ -1,6 +1,6 @@
 # @goodstate/time
 
-[Hybrid logical clock](https://cse.buffalo.edu/tech-reports/2014-04.pdf).
+Order edits across replicas with a [hybrid logical clock](https://cse.buffalo.edu/tech-reports/2014-04.pdf).
 
 ## Installation
 
@@ -10,34 +10,34 @@ npm install @goodstate/time
 
 ## Usage
 
-A hybrid logical clock combines the wall clock time with a counter and a replica identity. Times keep a consistent order across replicas even when events happen in the same millisecond.
-
 ```ts
 import { Time } from "@goodstate/time";
 
 const first = Time.now();
 const second = Time.now();
 
-second.isAfter(first);
-first.compare(second);
+console.log(second.isAfter(first));
+console.log(first.compare(second) < 0);
 ```
 
-### Storing and restoring times
+Both checks print `true`. Times compare by wall clock, then counter, then replica ID.
+
+## Storing and restoring times
 
 ```ts
 const timestamp = first.toString();
-
 const restored = Time.fromTimestamp(timestamp);
 ```
 
-### Receiving remote times
+## Receiving remote times
 
-Call `Time.receive` with every time received from another replica, so the next local time is after it even when the local wall clock is behind.
+Parsing a timestamp leaves the local clock unchanged. For every timestamp received from another replica, call `Time.receive` before the next local write.
 
 ```ts
-const remote = Time.fromTimestamp(message.timestamp);
+const remote = Time.fromTimestamp(timestamp);
 
 Time.receive(remote);
-
-Time.now().isAfter(remote); // true
+console.log(Time.now().isAfter(remote));
 ```
+
+This prints `true` even when the local wall clock is behind.

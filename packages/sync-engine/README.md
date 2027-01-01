@@ -1,42 +1,111 @@
 # @goodstate/sync-engine
 
-Keeps a store in sync with storage, another tab or a server through a connector.
-
-Apps install this package next to a connector package, such as [`@goodstate/indexdb-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-connector) or [`@goodstate/sse-connector`](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector), and build each engine with `new SyncEngine(store, connector)`. Use it to write your own connector too.
-
-The package ships two agent skills in `skills/`: `goodstate-sync` teaches coding agents the engine lifecycle, how to choose connectors and how to recover a connection, and `goodstate-connector` teaches them to write a connector.
+Keep a store in sync with one destination per engine. Attach several engines to the same store for persistence, tabs and a server.
 
 ## Installation
 
+This example uses [server-sent events](https://github.com/pchalupa/goodstate/tree/main/packages/sse-connector#server-endpoints). For local persistence, install a storage connector such as [IndexedDB](https://github.com/pchalupa/goodstate/tree/main/packages/indexdb-connector) in place of the SSE connector.
+
 ```sh
-npm install @goodstate/sync-engine
+npm install @goodstate/sync-engine @goodstate/sse-connector @goodstate/store
 ```
 
 ## Usage
 
-A `SyncEngine` keeps a replica in sync with something outside it, such as storage, another tab, or a server. It takes the replica and a `Connector`, which moves batches of encoded entries over one wire. The engine handles connecting, merging and pushing, so every kind of sync is one engine class with a different connector. A new engine is idle, so add listeners before you call `connect()`.
+Use the [store exported from `store.ts`](https://github.com/pchalupa/goodstate/tree/main/packages/store#usage). Serve `/sync` on the same origin with the same schema. Register listeners before `connect()` so you catch the first errors and state changes.
 
 ```ts
 import { SseConnector } from "@goodstate/sse-connector";
 import { SyncEngine } from "@goodstate/sync-engine";
 
-const remote = new SyncEngine(store, new SseConnector(new URL("https://example.com/sync")));
+import { store } from "./store";
 
-remote.onError((error) => console.error(error));
-remote.connect();
+const sync = new SyncEngine(store, new SseConnector(new URL("/sync", location.origin)));
+
+sync.onError((error) => console.error(error));
+sync.onStateChange((state) => {
+	if (state === "disconnected") setTimeout(() => sync.retry(), 5_000);
+});
+sync.connect();
 ```
 
-`remote.connector` is the connector you passed in, typed as `SseConnector`. The engine sets its `delegate`, so don't replace it, and let the engine call `open`, `send` and `close`.
+### Waiting for the initial state
 
-### Writing a connector
-
-To sync with a new kind of storage or wire, write a `Connector` and pass it to `SyncEngine`. Don't extend `SyncEngine`.
-
-[`SseConnector`](https://github.com/pchalupa/goodstate/blob/main/packages/sse-connector/src/sse-connector.ts) from `@goodstate/sse-connector` is a complete one over server-sent events and `fetch`. Its `open` resolves on the server's first event, it reconnects dropped streams itself and calls `connectorDidClose` only when it gives up. A smaller sketch over a `WebSocket`:
+A reactive UI can render immediately. In a script or server render, wait for the initial merge before reading.
 
 ```ts
-import { SyncEngine } from "@goodstate/sync-engine";
-import type { Entries, Connector, ConnectorDelegate } from "@goodstate/sync-engine/connector";
+await sync.ready({ signal: AbortSignal.timeout(5_000) });
+console.log(store.query((state) => state.todos));
+```
+
+`ready()` waits while idle or connecting. It rejects on disconnection, disposal or cancellation. Aborting the wait leaves the engine running. The original connection error goes to `onError`.
+
+### Observing the connection
+
+Read `sync.state` for the current state. `onStateChange` reports transitions. Both listener methods return an unsubscribe function.
+
+| State          | What happens                                      | Action                                          |
+| -------------- | ------------------------------------------------- | ----------------------------------------------- |
+| `idle`         | No reads or writes                                | Call `connect()`                                |
+| `connecting`   | The connector opens and delivers initial state    | Await `ready()` if needed                       |
+| `connected`    | The engine merges incoming data and sends changes | Use `reconnect()` to replace a stale connection |
+| `disconnected` | Opening failed or the connector gave up           | Call `retry()` or `reconnect()`                 |
+| `disposed`     | This engine has stopped permanently               | Create a new engine                             |
+
+The engine never schedules retries itself. A connector can reconnect on its own. `connect()` acts only while idle and `retry()` only while disconnected.
+
+### Waiting for sends
+
+Await `sync.flush()` before acknowledging a write. At shutdown, stop making changes first.
+
+```ts
+await sync.flush();
+sync.dispose();
+```
+
+`flush()` waits for changes made before the call, including roots pending after a failure. Later edits can be lost on disposal.
+
+| Failure                                        | Result                                                                              |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Engine isn't connected when you call `flush()` | Rejects immediately with `SyncEngineNotConnectedError`.                             |
+| Connection drops during delivery               | Rejects with `SyncEngineNotConnectedError` if still offline when delivery finishes. |
+| The batch with your edits fails                | Rejects with the send error. While connected, `onError` receives it too.            |
+| An earlier batch fails                         | Retries its roots with your edits. That attempt determines the result.              |
+
+Import `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error`. It extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
+
+**Avoid retry loops.** Calling `flush()` or changing the store inside `onError` can immediately resend the failed batch. Schedule a delayed retry instead.
+
+## Lifecycle
+
+1. `connect()` opens the connector and merges the initial state. If opening fails, the engine reports the error and disconnects.
+2. The engine sends every root, then only changed roots. Edits in the same tick or during a send share the next batch. Each root is encoded at send time.
+3. A failed send leaves the engine connected. Failed roots go out with the next change, `flush()`, connector recovery or a new connection. A failure that settles while disconnected stays pending without an error notification.
+4. Disconnecting or disposing aborts the connection signal and closes the connector.
+
+## Writing a connector
+
+Implement `Connector` and pass it to `new SyncEngine(store, connector)`. The typed `sync.connector` is the instance you passed in. The engine owns its `delegate` and calls its methods.
+
+| Method                | Contract                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `open(signal, roots)` | Deliver initial entries before resolving. Reject if opening fails. Storage can use the schema root names to select keys. |
+| `send(entries)`       | Deliver one batch or reject. The engine waits for each send to settle before starting another.                           |
+| `close()`             | Release resources and settle pending sends so a later connection can send.                                               |
+
+| Delegate call                  | Effect                                                                                                                                                            |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `connectorDidReceive(entries)` | Merge known roots as one change. Decode errors go to `onError`. Even on initial decode failure, the engine can connect and overwrite the source with local state. |
+| `connectorDidReconnect()`      | After the connector reopens and reloads state on its own, request a full push.                                                                                    |
+| `connectorDidFail(error)`      | Report a recoverable error to `onError`.                                                                                                                          |
+| `connectorDidClose()`          | Signal that the connector gave up. Never call this from `close()`.                                                                                                |
+
+### Network example
+
+A WebSocket server must send a snapshot first. This sketch assumes valid JSON batches. WebSocket `send` only queues bytes. Add acknowledgements if `flush()` must confirm receipt.
+
+```ts
+import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
 
 class WebSocketConnector implements Connector {
 	public delegate?: ConnectorDelegate;
@@ -55,44 +124,38 @@ class WebSocketConnector implements Connector {
 			this.socket = socket;
 			socket.onmessage = (event) => {
 				this.delegate?.connectorDidReceive(JSON.parse(event.data));
-
-				if (!opened) {
-					opened = true;
-					resolve();
-				}
+				opened = true;
+				resolve();
 			};
 			socket.onclose = () => {
 				if (signal.aborted) return;
-
 				if (opened) this.delegate?.connectorDidClose();
 				else reject(new Error("The socket closed before the first state arrived"));
 			};
-			signal.addEventListener(
-				"abort",
-				() => {
-					socket.close();
-					reject(signal.reason);
-				},
-				{ once: true },
-			);
+			signal.addEventListener("abort", () => reject(signal.reason), { once: true });
 		});
 	}
 
 	public async send(entries: Entries): Promise<void> {
-		this.socket?.send(JSON.stringify(entries));
+		if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(entries));
+		else throw new Error("The socket is closed");
 	}
 
 	public close(): void {
 		this.socket?.close();
 	}
 }
-
-const remote = new SyncEngine(store, new WebSocketConnector(new URL("wss://example.com/sync")));
 ```
 
-A storage connector reads the saved state in `open` and writes each batch in `send`. `open` receives the names of the replica's roots, so it knows what to read. This one keeps each root under its own `localStorage` key and merges what other tabs write:
+See [`SseConnector`](https://github.com/pchalupa/goodstate/blob/main/packages/sse-connector/src/sse-connector.ts) for stream recovery and HTTP pushes.
+
+### Storage example
+
+This sketch reserves one `localStorage` key per root. Aborting the signal removes the listener.
 
 ```ts
+import type { Connector, ConnectorDelegate, Entries } from "@goodstate/sync-engine/connector";
+
 class LocalStorageConnector implements Connector {
 	public delegate?: ConnectorDelegate;
 
@@ -126,89 +189,17 @@ class LocalStorageConnector implements Connector {
 }
 ```
 
-The listener is removed through the `signal` that `open` receives, so `close` has nothing to do.
+See the [local storage tests](https://github.com/pchalupa/goodstate/blob/main/packages/local-storage-connector/src/local-storage-connector.test.ts) for an in-process test setup.
 
-- `open(signal, roots)` hands any initial state to `connectorDidReceive` and then resolves. It rejects when the connector can't connect. `signal` aborts when the engine closes the connection, and `roots` names the replica's schema roots. A network connector can ignore `roots`.
-- `send(entries)` sends one batch: the full state after connecting, then the entries each change touched. It rejects when the batch doesn't get through. The engine never calls `send` while an earlier batch is unsettled, so a connector doesn't need to order its own writes.
-- `close()` ends the connection. The engine calls it when it disconnects or is disposed. It should make a `send` in flight settle, for example by aborting its request, because the next connection's sends wait for it.
-- `connectorDidReceive(entries)` merges a batch in one change. A batch that can't be decoded goes to `onError`, and the engine stays connected. That includes the state delivered during `open`, so the engine then pushes its own state over it.
-- `connectorDidReconnect()` tells the engine the connector reconnected or reloaded by itself and delivered its state again, so the engine pushes its full state. Changes that failed to send while the connection was down reach the far side this way. A storage connector calls it after it reopens a database that another tab upgraded.
-- `connectorDidFail(error)` reports a problem the connector recovered from to `onError`.
-- `connectorDidClose()` means the connector gave up, so the engine moves to `"disconnected"`. Don't call it from `close()`.
+## Replica
 
-Each package's tests show how to test a connector in Node, with a fake or in-process wire.
+A `Store` implements `Replica` from `@goodstate/sync-engine/replica`. You can also supply your own object. Entries are opaque to the engine and should survive a JSON round trip.
 
-### Replica
+| Member               | Required behavior                                             |
+| -------------------- | ------------------------------------------------------------- |
+| `schema.properties`  | Name the roots with the keys of this object.                  |
+| `encode(roots).data` | Return a record of the requested entries keyed by root name.  |
+| `merge(entries)`     | Apply incoming entries as one change.                         |
+| `onChange(listener)` | Report changed root names and return an unsubscribe function. |
 
-The engine syncs any object that matches the `Replica` interface from `@goodstate/sync-engine/replica`. A `Store` from [`@goodstate/store`](https://github.com/pchalupa/goodstate/tree/main/packages/store) matches it, so you can pass one directly. The engine doesn't import `@goodstate/store` or `@goodstate/entities`.
-
-```ts
-import type { Unsubscribe } from "@goodstate/observable/observable";
-
-interface Replica {
-	readonly schema: { readonly properties: Readonly<Record<string, unknown>> };
-	encode(roots: readonly string[]): { readonly data: Readonly<Record<string, unknown>> };
-	merge(entries: Readonly<Record<string, unknown>>): void;
-	onChange(listener: (roots: readonly string[]) => void): Unsubscribe;
-}
-```
-
-- `schema.properties` names the roots the engine passes to `open` and accepts. Only the keys are read.
-- `encode(roots).data` holds the entries of the named roots, keyed by name. The engine calls it when it sends a batch, with every root after connecting and then with the roots that changed.
-- `merge(entries)` applies received entries, keyed by name, as one change.
-- `onChange(listener)` reports the names of the roots each change touched, so the engine can push them.
-
-### Lifecycle
-
-`connect()` runs these steps in order:
-
-1. `connector.open(signal, roots)` sets up the connection. The initial state it hands to `connectorDidReceive` is merged with one `merge` call.
-2. The engine is connected. It calls `connector.send(entries)` with the entries of every root, then with the entries of the roots that changed, on the microtask after each change.
-
-`connector.close()` runs when the connection ends or the engine is disposed. The engine merges received entries keyed by name with one `merge` call and ignores names that are not in the replica's schema. Entries are opaque to the engine. It passes on whatever the replica produces, so a value that went through `JSON.stringify` merges back as is.
-
-If `open` rejects, the engine reports the error to `onError` and moves to the `"disconnected"` state.
-
-The engine sends one batch at a time. Changes made in the same tick, or while a batch is in flight, go out together as the next batch. The engine encodes a root when it sends it, so a batch holds the latest entry of each root. If `send` rejects, the engine reports the error once for the whole batch and stays connected. The batch's roots go out with the next change, `connectorDidReconnect`, `flush()` or a new connection. A batch that fails while the engine isn't connected isn't reported. Its roots can still go out on the next connection, which is harmless because each entry is a root's full state.
-
-### Waiting for the initial state
-
-Code without a reactive UI, such as a script or a server render, awaits `ready()` to know the initial state is merged:
-
-```ts
-sync.connect();
-await sync.ready({ signal: AbortSignal.timeout(5_000) });
-
-render(store.query((state) => state.boards));
-```
-
-`ready()` waits while the engine is idle or connecting and resolves once it connects. It rejects when the engine disconnects or is disposed, or when `signal` aborts. The error behind a failed attempt goes to `onError`.
-
-### Waiting for sends
-
-A server that acknowledges a write awaits `flush()` to know the change reached the connector's storage:
-
-```ts
-store.merge(entries);
-await sync.flush();
-```
-
-`flush()` resolves once every change made before it has been delivered, including roots left from an earlier failure. It doesn't wait for later changes. So when you shut down, stop making changes first, then await `flush()` and call `dispose()`. A change made while that last `flush()` waits can get lost.
-
-It rejects when the batch with these changes fails, and that failure also goes to `onError`. The roots go out again with the next batch. When a batch that was already in flight fails, `flush()` doesn't reject yet, because it sends that batch's roots again together with these changes.
-
-It rejects with a `SyncEngineNotConnectedError` from `@goodstate/sync-engine/errors/sync-engine-not-connected-error` when the engine isn't connected, or when the connection closes before the changes are delivered and the engine hasn't connected again by then. `SyncEngineNotConnectedError` extends `SyncEngineError` from `@goodstate/sync-engine/errors/sync-engine-error`.
-
-### Observing the connection
-
-```ts
-sync.onStateChange((state) => {
-	if (state === "disconnected") setTimeout(() => sync.retry(), 5_000);
-});
-
-sync.onError((error) => console.error(error));
-```
-
-Don't call `flush()` or change the store right in an `onError` listener. Both send the failed roots again at once, and that can repeat for as long as sending fails. Wait first, for example with `setTimeout`.
-
-`dispose()` stops the engine for good.
+[Agent skills](https://github.com/pchalupa/goodstate#agent-skills) · `goodstate-sync` · `goodstate-connector`

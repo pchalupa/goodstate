@@ -1,6 +1,6 @@
 # @goodstate/backup
 
-Saves a goodstate store to a JSON file and merges such a file back into a store.
+Export a store to JSON. Importing merges the backup with current state, so later edits and new items survive.
 
 ## Installation
 
@@ -10,58 +10,49 @@ npm install @goodstate/backup @goodstate/store
 
 ## Usage
 
+With a [store in `store.ts`](https://github.com/pchalupa/goodstate/tree/main/packages/store#usage), export a JSON string and merge it back.
+
 ```ts
 import { Backup } from "@goodstate/backup";
-import { BackupMalformedError } from "@goodstate/backup/errors/backup-malformed-error";
-import { BackupSchemaMismatchError } from "@goodstate/backup/errors/backup-schema-mismatch-error";
+
+import { store } from "./store";
 
 const json = Backup.export(store);
+Backup.import(store, json);
+```
+
+Your app handles file downloads and selection. The package never touches the DOM.
+
+## Importing
+
+The store can add fields or enumeration literals at any level. New fields start at their defaults. Import ignores titles, descriptions, ordering and JSON whitespace.
+
+| Error                       | Cause                                                                                               |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `BackupSchemaMismatchError` | A required property or enumeration literal disappeared, a field was renamed or its type changed.    |
+| `BackupMalformedError`      | Invalid JSON, unsupported format or malformed encoded data. Check `cause` for the underlying error. |
+
+If import throws, the store stays unchanged. A well-formed entry with the wrong entity kind or root key is skipped.
+
+```ts
+import { BackupMalformedError } from "@goodstate/backup/errors/backup-malformed-error";
+import { BackupSchemaMismatchError } from "@goodstate/backup/errors/backup-schema-mismatch-error";
 
 try {
 	Backup.import(store, json);
 } catch (error) {
-	if (error instanceof BackupSchemaMismatchError) {
-		// The backup's schema doesn't fit the store's schema.
-	} else if (error instanceof BackupMalformedError) {
-		// The text isn't a backup this version can read.
-	} else {
-		throw error;
-	}
+	if (error instanceof BackupSchemaMismatchError) console.error("Incompatible schema");
+	else if (error instanceof BackupMalformedError) console.error("Unreadable backup", error.cause);
+	else throw error;
 }
 ```
-
-`Backup.export` returns a JSON string and `Backup.import` takes one. Downloading and picking the file is up to the app, so the package never touches the DOM.
 
 ## Format
 
-The file is JSON indented with tabs.
-
-```json
-{
-	"$schema": "https://goodstate.dev/schemas/backup/v1.json",
-	"producer": { "name": "@goodstate/backup", "version": "11.1.1" },
-	"produced": "2026-12-15T14:02:11.000Z",
-	"schema": {
-		"$schema": "https://json-schema.org/draft/2020-12/schema",
-		"type": "object",
-		"properties": { "users": { … }, "boards": { … }, "language": { … } }
-	},
-	"content": { "users": { … }, "boards": { … }, "language": { … } }
-}
-```
-
-- `$schema` is the format version. It points to the format's JSON Schema, shipped as `@goodstate/backup/schemas/v1.json`. `Backup.import` only compares the string and never fetches it.
-- `producer` is this package's name and version.
-- `produced` is when the file was written, as an ISO 8601 UTC string. `Backup.import` ignores it.
-- `schema` is the store's schema, as `store.schema.toJSONSchema()` writes it.
-- `content` is `store.encode().data`, the same data sync sends between devices.
-
-## Importing
-
-`Backup.import` merges the backup like sync merges another device's state. The newer edit wins, so an older backup doesn't undo later edits or remove new items.
-
-The store's schema may add properties and enumeration literals at any level. Properties missing from the backup get their defaults. Any other change, such as a renamed property or a changed type, throws `BackupSchemaMismatchError`. Titles, descriptions and ordering don't count.
-
-Text that isn't JSON or a backup the store can read throws `BackupMalformedError`, with the underlying error as `cause` when there is one.
-
-When import throws, the store stays unchanged. Files reformatted in a text editor import fine. Entries in hand-edited `content` that don't fit the store's schema are skipped.
+| Field      | Contents                                                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$schema`  | [Format version](https://goodstate.dev/schemas/backup/v1.json), also shipped as `@goodstate/backup/schemas/v1.json`. Import compares the URL without fetching it. |
+| `producer` | Package name and version                                                                                                                                          |
+| `produced` | ISO 8601 UTC timestamp, ignored on import                                                                                                                         |
+| `schema`   | `store.schema.toJSONSchema()`                                                                                                                                     |
+| `content`  | `store.encode().data`, including merge metadata                                                                                                                   |

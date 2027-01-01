@@ -1,6 +1,11 @@
 # @goodstate/cache
 
-Caches for values derived from other state.
+Cache a value computed on demand.
+
+| Value                             | Use                  |
+| --------------------------------- | -------------------- |
+| Inputs can change                 | `InvalidatableCache` |
+| Keep the first result permanently | `Lazy`               |
 
 ## Installation
 
@@ -8,7 +13,7 @@ Caches for values derived from other state.
 npm install @goodstate/cache
 ```
 
-## Usage
+## Invalidate a cached result
 
 ```ts
 import { InvalidatableCache } from "@goodstate/cache/invalidatable-cache";
@@ -17,32 +22,22 @@ const prices = [3, 5, 8];
 const cachedTotal = new InvalidatableCache<number>();
 const total = () => prices.reduce((sum, price) => sum + price, 0);
 
-cachedTotal.ensure(total);
+console.log(cachedTotal.ensure(total));
 prices.push(13);
 cachedTotal.invalidate();
-cachedTotal.ensure(total);
+console.log(cachedTotal.ensure(total));
 ```
 
-`ensure` returns the stored value, or calls the loader once and stores the result. Pass the loader on every call; the cache never runs it on its own. Any value can be cached, including `undefined` and `null`.
+This prints `16` then `29`. Pass the loader on each call. `ensure` runs it only on a cache miss. Invalidate where you change the inputs.
 
-### Cache a value its owner invalidates
-
-Use `InvalidatableCache` when the owner knows the moments its source changes. Invalidate it in the method that makes the change.
+## Compute once
 
 ```ts
-import { InvalidatableCache } from "@goodstate/cache/invalidatable-cache";
+import { Lazy } from "@goodstate/cache/lazy";
 
-class List<Item> {
-	private items = new Map<string, Item>();
-	private readonly cachedItems = new InvalidatableCache<readonly Item[]>();
+const replicaId = new Lazy(() => crypto.randomUUID());
 
-	public get rows(): readonly Item[] {
-		return this.cachedItems.ensure(() => Array.from(this.items.values()));
-	}
-
-	public add(key: string, item: Item): void {
-		this.items.set(key, item);
-		this.cachedItems.invalidate();
-	}
-}
+console.log(replicaId.ensure() === replicaId.ensure());
 ```
+
+This prints `true`. Both caches keep falsy results, including `undefined` and `null`.

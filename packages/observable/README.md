@@ -1,6 +1,6 @@
 # @goodstate/observable
 
-Observer and delegate primitives for change notification.
+Notify subscribers of a change, or send an event to a single delegate.
 
 ## Installation
 
@@ -23,7 +23,9 @@ changeObservable.notify("changed");
 unsubscribe();
 ```
 
-Pass a `signal` to unsubscribe when it aborts, so one `AbortController` can clean up several subscriptions and event listeners together.
+### Cancel with a signal
+
+One `AbortController` can remove a subscription and a browser event listener together.
 
 ```ts
 const controller = new AbortController();
@@ -31,17 +33,21 @@ const controller = new AbortController();
 changeObservable.subscribe((value) => console.log(value), { signal: controller.signal });
 addEventListener("online", () => changeObservable.notify("online"), { signal: controller.signal });
 
-controller.abort(); // removes both
+controller.abort();
 ```
 
-Use `once` to receive only the next notification. It returns a function you can call to cancel before that notification.
+### Listen once
+
+`once` returns a function that cancels the subscription before the next notification.
 
 ```ts
 changeObservable.once((value) => console.log(value));
 
-changeObservable.notify("first"); // logs "first"
-changeObservable.notify("second"); // no output
+changeObservable.notify("first");
+changeObservable.notify("second");
 ```
+
+Only `first` is logged.
 
 ### Delegates
 

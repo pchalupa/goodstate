@@ -1,8 +1,10 @@
 # @goodstate/durable-object-connector
 
-Connector that persists a store in a [Cloudflare Durable Object](https://developers.cloudflare.com/durable-objects/)'s storage through a sync engine.
+Keep a store across restarts in [Cloudflare Durable Object storage](https://developers.cloudflare.com/durable-objects/api/storage-api/).
 
 ## Installation
+
+Use a Worker with a Durable Object binding. Route requests for the same store to the same object, for example `env.STORE.getByName("board")`.
 
 ```sh
 npm install @goodstate/durable-object-connector @goodstate/sync-engine @goodstate/store
@@ -10,7 +12,7 @@ npm install @goodstate/durable-object-connector @goodstate/sync-engine @goodstat
 
 ## Usage
 
-Create the store in the Durable Object and pass a `DurableObjectConnector` with the object's storage to a `SyncEngine` from [`@goodstate/sync-engine`](https://github.com/pchalupa/goodstate/tree/main/packages/sync-engine). It loads the stored state when it connects and writes every change after that.
+Your Worker supplies `Env` for its bindings, a shared [schema](https://github.com/pchalupa/goodstate/tree/main/packages/schema#usage) in `schema.ts` and a request handler in `serve.ts`. See the [working example](https://github.com/pchalupa/goodstate/blob/main/examples/server/src/worker.ts).
 
 ```ts
 import { DurableObjectConnector } from "@goodstate/durable-object-connector";
@@ -18,7 +20,10 @@ import { Store } from "@goodstate/store";
 import { SyncEngine } from "@goodstate/sync-engine";
 import { DurableObject } from "cloudflare:workers";
 
-export class StoreObject extends DurableObject {
+import { schema } from "./schema";
+import { serve } from "./serve";
+
+export class StoreObject extends DurableObject<Env> {
 	private readonly store = new Store(schema);
 	private readonly sync = new SyncEngine(this.store, new DurableObjectConnector(this.ctx.storage));
 
@@ -27,30 +32,34 @@ export class StoreObject extends DurableObject {
 		this.sync.onError((error) => console.error(error));
 	}
 
-	public async fetch(request: Request): Promise<Response> {
+	public override async fetch(request: Request): Promise<Response> {
 		this.sync.connect();
 		this.sync.retry();
 		await this.sync.ready();
 
-		return serve(this.store, request);
+		const response = await serve(this.store, request);
+
+		if (request.method === "POST") await this.sync.flush();
+
+		return response;
 	}
 }
 ```
 
-Await `ready()` before each request. It connects the engine the first time, reconnects it after a failure, and waits until the stored state is loaded. To answer a write only once it's stored, await `flush()` after merging it.
+- `connect()` starts the first connection. `retry()` restarts a disconnected engine. Both do nothing while connected.
+- `ready()` waits for the initial state. Calling it alone on an idle engine waits indefinitely.
+- `flush()` waits for earlier writes. Here `POST` is the only write route. If storage fails, return a failure so the client can retry.
 
-Each top-level property of the schema is stored as its encoded value under its own key, and the connector reads and writes only those keys, so the object can keep other data in the same storage. A batch of changes is written in one `put`, which Cloudflare applies atomically. Mind the [storage limits](https://developers.cloudflare.com/durable-objects/platform/limits/) on the number of keys per call and the size of each value.
+## Storage
 
-A Durable Object runs as one instance, so every client that reaches it shares one store and nothing needs to sync between instances. Route every request for a store to the same object, for example with `env.STORE.getByName("board")`.
-
-The connector needs `get` with an array of keys and `put` with an object of entries, in the shape of [`ctx.storage`](https://developers.cloudflare.com/durable-objects/api/storage-api/). When a read or write fails, the engine passes the error to `onError`.
+The connector reads the schema's root keys with `get(keys)`. Each batch uses one atomic `put(entries)`. Other keys stay untouched. Check Cloudflare's [key count and value size limits](https://developers.cloudflare.com/durable-objects/platform/limits/). Read and write errors go to `onError`.
 
 ## Testing
 
-`MemoryStorage` is an in-memory Durable Object storage for tests.
+Replace `this.ctx.storage` with in-memory storage in a test.
 
 ```ts
 import { MemoryStorage } from "@goodstate/durable-object-connector/tests/memory-storage";
 
-const sync = new SyncEngine(store, new DurableObjectConnector(new MemoryStorage()));
+const connector = new DurableObjectConnector(new MemoryStorage());
 ```

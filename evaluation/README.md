@@ -1,87 +1,78 @@
-# evaluation
+# Evaluation
 
-The harness that collects the data for the thesis Evaluation chapter. It runs [Playwright](https://playwright.dev) scenarios against production builds of the [`example-react`](../examples/react) Kanban board, and [fast-check](https://fast-check.dev) convergence properties against `@goodstate/store` in [Vitest](https://vitest.dev). It's a private workspace package and is never published.
+Run the thesis experiments against production builds of the [kanban board](../examples/react) and check that store replicas converge.
 
-The package also holds the [evals of the MCP server](mcp-server), which aren't thesis data and have their own README.
+Run all commands from `evaluation/` after installing workspace dependencies. Read the [protocol](protocol/protocol.md) and [run log](protocol/run-log.md) before changing the harness.
 
-Read these before changing anything:
+The [MCP server evals](mcp-server) are separate. They aren't thesis data and have their own README.
 
-- [Evaluation design](../docs/superpowers/specs/2026-12-16-thesis-evaluation-design.md): what we evaluate and why.
-- [Protocol](protocol/protocol.md): each scenario's steps, expected values and verdicts, the timing method and the statistics. It's edited in place on `main`, so the commit in a run's `run.json` identifies the version it used.
-- [Run log](protocol/run-log.md): one entry per evaluation run, failed and discarded ones included.
+## Try a short run
 
-## Running an evaluation
+Install Chromium once for Playwright.
 
-Run every command from `evaluation/`. The thesis cites only runs from a clean working tree on `main`, and `run.json` records the commit, the branch and whether the tree was clean.
-
-> Before the first run, install Playwright's Chromium: `pnpm exec playwright install chromium`.
-
-Scenario 14 changes the runner's clock, so it runs last and on its own:
-
-```bash
-pnpm evaluate
-pnpm evaluate:skew
-pnpm evaluate:convergence
-pnpm summarize results/<convergence run folder>
+```sh
+pnpm exec playwright install chromium
 ```
 
-Add a [run-log](protocol/run-log.md) entry for every run.
+Keep development runs in `.dev-results/`. Without `EVALUATION_RESULTS_ROOT`, the harness writes to `results/`, which is reserved for thesis runs.
 
-For development, write results to the git-ignored `.dev-results/` and lower the trial count:
-
-```bash
+```sh
 EVALUATION_RESULTS_ROOT=.dev-results EVALUATION_TRIALS=3 pnpm evaluate timing
 ```
 
-Set `EVALUATION_RESULTS_ROOT=.dev-results` on every development command, `pnpm evaluate:convergence` included. Without it, the run lands in `results/`, which is reserved for evaluation runs and their run-log entries.
+Open the new run's `summary.md`. To check convergence without a browser, run a small number of cases per property.
 
-## Scripts
+```sh
+EVALUATION_RESULTS_ROOT=.dev-results EVALUATION_CONVERGENCE_RUNS=10 pnpm evaluate:convergence
+```
 
-- `pnpm evaluate`: builds the board and runs every Playwright scenario except 14.
-- `pnpm evaluate:skew`: builds the board and runs scenario 14 alone, one Playwright process per case.
-- `pnpm evaluate:convergence`: runs the scenario 16 convergence properties.
-- `pnpm evaluate:mcp-server`: gives tasks to headless Claude Code through the MCP server and grades the results. It calls a model, so read [its README](mcp-server/README.md) first.
-- `pnpm summarize <run folder>`: regenerates a run's `summary.md`.
-- `pnpm build:apps`: builds the board with the current schema into `.builds/current` and with the [next schema](next-schema/index.ts) (scenario 15) into `.builds/next`.
-- `pnpm test`: runs the harness unit tests.
-- `pnpm ts:check`: type-checks the package.
+## Collect thesis results
 
-These environment variables tune a run. The `command` in `run.json` records every one in effect.
+Only cite runs from a clean working tree on `main`. Use the default results directory and trial counts. The commit in `run.json` identifies the version of the protocol.
 
-| Variable                      | Default                                                        | Sets                                                    |
-| ----------------------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
-| `EVALUATION_BOARD_SIZES`      | `10,1000`                                                      | Board sizes for timing scenarios 4, 4a and 4b           |
-| `EVALUATION_TRIALS`           | 100 below 1,000 tickets, 30 from 1,000 up, 10 per stall length | Trials per direction, variant or stall length           |
-| `EVALUATION_SCENARIOS`        | all                                                            | Timing and stall scenario ids to run, such as `4,4b`    |
-| `EVALUATION_SEED`             | derived from the run folder name                               | Seed of the profile order, seeded boards and fast-check |
-| `EVALUATION_RESULTS_ROOT`     | `results`                                                      | Folder for run folders                                  |
-| `EVALUATION_CONVERGENCE_RUNS` | 10,000                                                         | Runs per convergence property                           |
+```sh
+pnpm evaluate
+pnpm evaluate:skew
+pnpm evaluate:convergence
+```
 
-## How it works
+1. `evaluate` builds the board and runs all browser scenarios except 14.
+2. `evaluate:skew` runs scenario 14 last among browser tests. Each case gets a fresh worker because it advances the runner's clock.
+3. `evaluate:convergence` runs scenario 16 with fast-check and Vitest. Pass the resulting folder path to `pnpm summarize` to generate `summary.md`.
 
-Each simulated device is its own Chromium context with its own IndexedDB. Its sync traffic goes through its own shaping proxy, which applies a [network profile](harness/network/profiles.ts) and can stall or drop the connection. All proxies forward to one sync server from [`example-server`](../examples/server), running inside the Playwright worker. The app exposes its store as `globalThis.goodstate`, so scenarios can read each device's state.
+Log **every evaluation run**, including failed and discarded runs, in the [run log](protocol/run-log.md). Never delete a folder from `results/`. Commit the runs the thesis cites.
 
-- [`scenarios/`](scenarios): one spec per scenario group.
-- [`convergence/`](convergence): the scenario 16 replica model, simulated network and properties.
-- [`playwright/`](playwright): fixtures, global setup and teardown, and the summary reporter.
-- [`harness/`](harness): shared code with its unit tests, for results, summaries, network shaping, timing and scenario helpers.
-- [`protocol/`](protocol): the protocol, its machine-readable [`expectations.ts`](protocol/expectations.ts) and the run log.
+## Configure a run
 
-## Results
+`run.json` records the settings in `command`.
 
-Each run writes one folder, `results/<start time>-<short commit>/`:
+| Variable                      | Default                                                    | Controls                                      |
+| ----------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
+| `EVALUATION_RESULTS_ROOT`     | `results`                                                  | Parent directory for runs                     |
+| `EVALUATION_BOARD_SIZES`      | `10,1000`                                                  | Ticket counts for scenarios 4, 4a and 4b      |
+| `EVALUATION_TRIALS`           | 100 below 1,000 tickets, 30 otherwise, 10 per stall length | Trials per direction, variant or stall length |
+| `EVALUATION_SCENARIOS`        | All                                                        | Timing and stall scenario IDs, e.g. `4,4b`    |
+| `EVALUATION_SEED`             | Derived from the run folder name                           | Profile order, seeded boards and fast-check   |
+| `EVALUATION_CONVERGENCE_RUNS` | 10,000                                                     | Cases per convergence property                |
 
-- `run.json`: commit, branch, tag, clean flag, versions, build hashes, environment and seeds.
-- `records.jsonl`: one record per test case or timing sample.
-- `report.json`: Playwright's test outcomes.
-- `summary.md`: the readable summary, flagging runs that can't be cited.
-- `traces/`: Playwright traces of failed tests.
+## Inspect a run
 
-Never delete a run folder from `results/`, and commit the ones the thesis cites.
+Each folder is named `<start time>-<short commit>`. Pass its path to `pnpm summarize` to rebuild the summary.
 
-## Rules for changes
+| File                        | Contents                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------ |
+| `run.json`                  | Commit, branch, tag, clean flag, versions, build hashes, environment and seeds |
+| `records.jsonl`             | One record per test case or timing sample                                      |
+| `summary.md`                | Findings and flags for runs that cannot be cited                               |
+| `report.json` and `traces/` | Playwright outcomes and traces of failed browser tests                         |
 
-- Expected values and verdict names live in the protocol and in [`expectations.ts`](protocol/expectations.ts), and a test checks that they agree. If an outcome differs from the protocol, record it and report it. Don't change the expectation or the app to make it pass.
-- Nothing may run in a measured page during a timed interval. The protocol's Timing method lists what the harness does instead.
-- Don't change `packages/*` from here. Report library bugs that a scenario or property finds.
-- `example-react` must not depend on this package, because the workspace forbids cycles.
+## Change the harness
+
+- `pnpm test` runs unit tests. `pnpm ts:check` checks types.
+- `pnpm build:apps` builds the current and [next](next-schema/index.ts) schemas into `.builds/current` and `.builds/next` for scenario 15.
+- [Browser scenarios](scenarios) use [Playwright fixtures](playwright). Each device has its own Chromium context, IndexedDB and [network profile](harness/network/profiles.ts). Proxies forward to one [server](../examples/server). Tests read `globalThis.goodstate`.
+- [Convergence properties](convergence) simulate replicas and a network. The [harness](harness) contains shared helpers, results and summaries.
+
+Keep the [protocol](protocol/protocol.md) and [expectations](protocol/expectations.ts) aligned. Report unexpected outcomes without changing the app or expectations to pass. During timed intervals, run nothing in the measured page. Follow the [timing method](protocol/protocol.md#timing-method).
+
+Report library bugs separately. Leave `packages/*` unchanged. Keep `example-react` independent of this package to avoid a workspace cycle.

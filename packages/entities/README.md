@@ -1,6 +1,6 @@
 # @goodstate/entities
 
-[Conflict-free replicated data types](https://crdt.tech/) that a store keeps its state in.
+Build replicated values, maps and ordered lists with [conflict-free replicated data types](https://crdt.tech/) (CRDTs).
 
 ## Installation
 
@@ -10,18 +10,19 @@ npm install @goodstate/entities
 
 ## Usage
 
-A conflict-free replicated data type (CRDT) is a value that several replicas can change independently and later merge into the same result. `LWWRegister` holds a single value and keeps the last write.
+Give both replicas of a register the same key. `LWWRegister` keeps the write with the later timestamp.
 
 ```ts
 import { LWWRegister } from "@goodstate/entities/kinds/lww-register";
 
-const local = new LWWRegister("draft");
-const remote = new LWWRegister("published");
+const local = new LWWRegister("draft", "status");
+const remote = new LWWRegister("published", "status");
 
 local.merge(remote);
-
-local.current;
+console.log(local.current);
 ```
+
+This prints `"published"`. Both registers now hold that value.
 
 ### Composing entities
 
@@ -42,16 +43,16 @@ todos.current = [write, review, publish];
 todos.current = [publish, write];
 ```
 
-Assigning `current` makes the list hold exactly the items you pass, in that order, moving as few items as it can. Items you leave out are removed. They stay removed when replicas merge, and a removed key can't be added again. The order of items converges when replicas merge.
+Assign `current` to reorder the list. The last assignment moves `publish` first and removes `review`. Replicas agree on the order after merging. Removed keys stay removed and cannot be reused.
 
 ### Encoding and decoding
 
-`Codec` turns any entity into a serializable form and back.
+`Codec` converts entities to JSON-compatible data and back. Merge a decoded copy because merging can change both inputs.
 
 ```ts
 import type { Encoded } from "@goodstate/entities/codable";
 import { Codec } from "@goodstate/entities/codec";
-import { Entity } from "@goodstate/entities/entity";
+import type { Entity } from "@goodstate/entities/entity";
 
 const codec = new Codec();
 const encoded: Encoded = codec.encode(todos);
