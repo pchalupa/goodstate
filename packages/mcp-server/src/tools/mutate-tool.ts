@@ -4,10 +4,16 @@ import type { Schema } from "@goodstate/schema";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 
 import { InputInvalidError } from "../errors/input-invalid-error";
-import { type AppliedOperation, applyPatch } from "../json-patch/apply-patch";
+import { McpServerError } from "../errors/mcp-server-error";
+import { OperationInvalidError } from "../errors/operation-invalid-error";
 import { createOperation } from "../json-patch/create-operation";
-import type { Operation } from "../json-patch/operations/operation";
+import type { Operation, Outcome } from "../json-patch/operations/operation";
 import { Tool, type ToolDefinition } from "./tool";
+
+/** An applied operation, with the path its target had right after it. */
+interface AppliedOperation extends Outcome {
+	readonly op: Operation["op"];
+}
 
 /** What the `mutate` tool needs of a store. */
 interface MutateContext {
@@ -65,13 +71,25 @@ export class MutateTool extends Tool<MutateContext> {
 
 	protected override run(input: unknown): { operations: AppliedOperation[] } {
 		const patch = this.#parse(input);
-		let applied: AppliedOperation[] = [];
+		const operations: AppliedOperation[] = [];
 
 		this.context.mutate((draft) => {
-			applied = applyPatch(this.context.schema, draft, patch);
+			for (const [index, operation] of patch.entries()) {
+				const { op, path } = operation;
+
+				try {
+					operations.push({ op, ...operation.apply(this.context.schema, draft) });
+				} catch (error) {
+					if (McpServerError.is(error)) {
+						throw new OperationInvalidError(index, op, path.toString(), error.message, { cause: error });
+					}
+
+					throw error;
+				}
+			}
 		});
 
-		return { operations: applied };
+		return { operations };
 	}
 
 	/** Narrows a tool input to the operations of its patch. */

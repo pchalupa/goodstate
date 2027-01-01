@@ -27,7 +27,7 @@ describe("AddOperation", () => {
 				owner: { name: "", passkeys: [] },
 			},
 		});
-		expect(read(store, `${tickets}/2`)).toStrictEqual(applied?.value);
+		expect(applied).toHaveProperty("value", read(store, `${tickets}/2`));
 	});
 
 	it("inserts before the element at an index, and appends at the length", () => {

@@ -15,7 +15,7 @@ export function createOperation(entry: unknown, trail: string): Operation {
 	if (isPlainObject(entry)) {
 		const { op, path, from, value } = entry;
 
-		if (isString(path) && (path === "" || path.startsWith("/"))) {
+		if (isString(path)) {
 			const pointer = JSONPointer.fromString(path);
 
 			if (value === undefined && (op === "add" || op === "replace" || op === "test")) {
@@ -30,9 +30,7 @@ export function createOperation(entry: unknown, trail: string): Operation {
 				case "replace":
 					return new ReplaceOperation(pointer, value);
 				case "move":
-					if (isString(from) && (from === "" || from.startsWith("/"))) {
-						return new MoveOperation(pointer, JSONPointer.fromString(from));
-					}
+					if (isString(from)) return new MoveOperation(pointer, JSONPointer.fromString(from));
 
 					throw new InputInvalidError(`${trail}.from must be a string that is empty or starts with "/"`);
 				case "test":
