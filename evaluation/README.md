@@ -4,6 +4,8 @@ Run the thesis experiments against production builds of the [kanban board](../ex
 
 Run all commands from `evaluation/` after installing workspace dependencies. Read the [protocol](protocol/protocol.md) and [run log](protocol/run-log.md) before changing the harness.
 
+The [MCP server evals](mcp-server) are separate. They aren't thesis data and have their own README.
+
 ## Try a short run
 
 Install Chromium once for Playwright.

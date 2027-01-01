@@ -95,9 +95,15 @@
 		"preg",
 		"sreg",
 		"unhold",
+		"modelcontextprotocol",
+		"Streamable",
+		"evals",
+		"CLAUDECODE",
+		"AUTOUPDATER",
 		"RDWR",
 		"CREAT",
-		"APFS"
+		"APFS",
+		"efund"
 	],
 	"ignorePaths": ["docs/{notes,plans,research}", "skills-lock.json"],
 	"useGitignore": true

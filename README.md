@@ -55,6 +55,7 @@ Start with a [schema](packages/schema) and an in-memory [store](packages/store).
 | Save small settings and share across tabs | [localStorage](packages/local-storage-connector)                              |
 | Sync across devices                       | [Server-sent events](packages/sse-connector) and [your server](#run-a-server) |
 | Export or import JSON                     | [Backup](packages/backup)                                                     |
+| Let AI agents read and edit the state     | [MCP server](packages/mcp-server)                                             |
 | Connect your own storage                  | [Write a connector](packages/sync-engine#writing-a-connector)                 |
 
 [How edits merge](https://goodstate.dev/start/how-it-works/)
@@ -76,7 +77,7 @@ pnpm --filter example-react --filter example-server --parallel run dev
 
 Open [the app](http://localhost:3000), sign up with a passkey and create a board. Open the board in two tabs. Add a ticket in one and watch it appear in the other.
 
-[Expo for iOS](examples/expo) · [Astro board list](examples/astro) · [Node TODO watcher](examples/node) · [Ticket review agent](examples/agent) · [Shared schema](examples/schema)
+[Expo for iOS](examples/expo) · [Astro board list](examples/astro) · [Node TODO watcher](examples/node) · [Ticket review agent](examples/agent) · [MCP server for the board](examples/mcp-server) · [Shared schema](examples/schema)
 
 ## Agent skills
 

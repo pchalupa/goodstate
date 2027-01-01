@@ -1,3 +1,4 @@
 .builds/
 .dev-results/
 test-results/
+mcp-server/results/*/transcripts/

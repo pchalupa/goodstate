@@ -1,0 +1,29 @@
+{
+	"startedAt": "2027-01-01T13:34:07.366Z",
+	"commit": "9bd51a4134f3b329333670284afef037073fde1f",
+	"branch": "feat/store-mcp-server",
+	"clean": false,
+	"claudeCode": "2.1.358",
+	"models": ["claude-opus-5-6", "claude-haiku-5-5"],
+	"runs": 3,
+	"tasks": [
+		"open-high",
+		"clara-now",
+		"last-comment",
+		"most-unassigned",
+		"unused-label",
+		"login-bug",
+		"launch-board",
+		"comment-for-evan",
+		"move-to-website",
+		"delete-done",
+		"rename-label",
+		"due-date",
+		"review-status",
+		"stale-status",
+		"stale-delete",
+		"stale-board",
+		"large-find",
+		"large-edit"
+	]
+}

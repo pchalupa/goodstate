@@ -14,6 +14,7 @@
 			"@goodstate/id",
 			"@goodstate/indexdb-connector",
 			"@goodstate/local-storage-connector",
+			"@goodstate/mcp-server",
 			"@goodstate/observable",
 			"@goodstate/queue",
 			"@goodstate/react",
