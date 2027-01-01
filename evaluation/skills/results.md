@@ -1,6 +1,6 @@
 # Agent skills acceptance results
 
-The [acceptance check](../../docs/notes/specs/2026-12-19-agent-skills-design.md#acceptance-check) of the six agent skills, run from 2026-12-19T23:58Z to 2026-12-20T01:04Z on `main` at commit `b6d495d1`, with the skills and their package changes still uncommitted when the packages were packed (packages at 13.1.0). [`prompts.md`](prompts.md) has the prompts, starters and checks.
+The [acceptance check](https://github.com/pchalupa/goodstate/blob/c81330e3c474d02b0811b7c579a6c2e7e138e821/docs/notes/specs/2026-12-19-agent-skills-design.md#acceptance-check) of the six agent skills, run from 2026-12-19T23:58Z to 2026-12-20T01:04Z on `main` at commit `b6d495d1`, with the skills and their package changes still uncommitted when the packages were packed (packages at 13.1.0). [`prompts.md`](prompts.md) has the prompts, starters and checks.
 
 ## Result
 

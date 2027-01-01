@@ -1,6 +1,6 @@
 # Agent skills acceptance prompts
 
-The six task prompts of the [acceptance check](../../docs/notes/specs/2026-12-19-agent-skills-design.md#acceptance-check), one per skill, kept so the later benchmark can reuse them. [`results.md`](results.md) records the runs and their scores. Prompt 7 was added after those runs, when the React skill was split into `goodstate-react` for components and `goodstate-react-setup` for the store module, and has no recorded runs yet.
+The six task prompts of the [acceptance check](https://github.com/pchalupa/goodstate/blob/c81330e3c474d02b0811b7c579a6c2e7e138e821/docs/notes/specs/2026-12-19-agent-skills-design.md#acceptance-check), one per skill, kept so the later benchmark can reuse them. [`results.md`](results.md) records the runs and their scores. Prompt 7 was added after those runs, when the React skill was split into `goodstate-react` for components and `goodstate-react-setup` for the store module, and has no recorded runs yet.
 
 Each prompt has a starter, the prompt text the agent receives verbatim, the wrong patterns to scan for and the checks that decide a pass. The wrong patterns are the ones each skill lists under **Wrong patterns**. Prompts 1 to 5 also have a hard version, written after agents without the skills passed the first one. Prompt 6 has none, because no agent without the skills passed it.
 

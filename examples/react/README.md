@@ -27,6 +27,10 @@ Open [localhost:3000](http://localhost:3000), sign up with a passkey and create 
 | Preview    | `<preview-name>.example-react.goodstate.dev/sync` forwards to production |
 | Production | `example-react.goodstate.dev/sync` forwards to production                |
 
+## Design
+
+The [specification](docs/specification.md) says what the example apps do. Follow the [design system](docs/design-system.md) when you change the UI.
+
 ## Deployment
 
 Workers Builds runs `pnpm build` in `examples/react`. [Wrangler](wrangler.jsonc) serves `dist` with a single-page app fallback. [Production builds](.env.production) use `/sync` on their own origin. [The Worker](worker.ts) forwards those requests to `goodstate-example-server` through a service binding.
