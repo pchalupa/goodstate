@@ -2,7 +2,7 @@
 
 # Goodstate visual guidelines
 
-How Goodstate looks and sounds in the README, release posts and social cards, and internal tools. Tokens are in [`tokens.css`](tokens.css). Mermaid diagrams and their rules are in [`diagrams.md`](diagrams.md).
+How Goodstate looks and sounds in the README, release posts and social cards, and internal tools. Tokens are in [`tokens.md`](tokens.md), and CSS adds a `--gs-` prefix to their names. Mermaid diagrams and their rules are in [`diagrams.md`](diagrams.md).
 
 The source of truth is the brand book, [`brand-book/brand-book.pen`](brand-book/brand-book.pen), with its _Goodstate Mood Board_, _Goodstate README_, _Goodstate README Dark_ and _Goodstate Social Card_ frames. Exported artwork is in [`assets/`](assets). This guide follows the book, with four deliberate departures, each marked **Departs from the book**: status names, small orange text, claims about data loss, and borrowed place names.
 
@@ -41,17 +41,17 @@ Each package gets one metaphor, and these are the only ones to use:
 | Muted Ink     | `#6B4A34` | Captions, metadata, secondary text on light.                           |
 
 - Use the colors in roughly this ratio: 40% Sunlight, 30% Martian Night, 14% Paper, 7% orange, and the rest support colors.
-- Build components from the semantic `--gs-color-*` tokens. They switch between light and dark on their own.
+- Build components from the semantic `color-*` tokens. They switch between light and dark on their own.
 - One Mars Orange fill per view. Thin indicators (the active nav bar, the selected tab, the focus ring) and section numbers don't count toward it.
 - Text on orange is always Martian Night, never Sunlight.
-- **Departs from the book.** The book sets 13px section numbers in Mars Orange on Sunlight, which is 3.3:1 and fails AA. Use `--gs-color-accent-text` (`#A3410E`) for orange text under 24px on light backgrounds. It keeps the hue at 5.6:1.
+- **Departs from the book.** The book sets 13px section numbers in Mars Orange on Sunlight, which is 3.3:1 and fails AA. Use `color-accent-text` (`#A3410E`) for orange text under 24px on light backgrounds. It keeps the hue at 5.6:1.
 - Amber on Sunlight (1.8:1) is decorative only. Rust Dust on Night (2.75:1) is never used for text, so the book's Rust file label in code headers becomes Bronze.
-- The instrument panel (`--gs-panel-*`) stays dark in both themes. Use it for code blocks, status chips, terminals, and DevTools.
+- The instrument panel (`panel-*`) stays dark in both themes. Use it for code blocks, status chips, terminals, and DevTools.
 - The semantic tokens use `light-dark()`, which needs Chrome 123 or Safari 17.5. Surfaces that support older browsers set colors from the base tokens per theme instead.
 
 ### Type
 
-Three families, each with one job, plus a serif for quotes. The sizes below are the desktop values, and the `--gs-text-*` tokens scale them down on small screens, never taking Michroma under 32px. All are free (SIL OFL) on Google Fonts.
+Three families, each with one job, plus a serif for quotes. The sizes below are the desktop values, and the `text-*` tokens scale them down on small screens, never taking Michroma under 32px. All are free (SIL OFL) on Google Fonts.
 
 | Family         | Use                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------- |
@@ -60,15 +60,15 @@ Three families, each with one job, plus a serif for quotes. The sizes below are 
 | IBM Plex Mono  | Labels, figures, status, code. Always for numbers in UI.                                  |
 | IBM Plex Serif | Only quotations from real people, such as "Godspeed, John Glenn.", with the attribution.  |
 
-| Style    | Spec                                                  |
-| -------- | ----------------------------------------------------- |
-| Display  | Michroma 72 / 1.15 / −1px (`--gs-tracking-display`)   |
-| Headline | Michroma 40 / 1.2 / −0.5px (`--gs-tracking-headline`) |
-| Title    | Plex Sans 500 · 30 / 1.25                             |
-| Body     | Plex Sans 400 · 16–18 / 1.55                          |
-| Quote    | Plex Serif 400 · 26 / 1.3                             |
-| Label    | Plex Mono 12–13, caps, +1.5px                         |
-| Code     | Plex Mono 14–15 / 1.6                                 |
+| Style    | Spec                                             |
+| -------- | ------------------------------------------------ |
+| Display  | Michroma 72 / 1.15 / −1px (`tracking-display`)   |
+| Headline | Michroma 40 / 1.2 / −0.5px (`tracking-headline`) |
+| Title    | Plex Sans 500 · 30 / 1.25                        |
+| Body     | Plex Sans 400 · 16–18 / 1.55                     |
+| Quote    | Plex Serif 400 · 26 / 1.3                        |
+| Label    | Plex Mono 12–13, caps, +1.5px                    |
+| Code     | Plex Mono 14–15 / 1.6                            |
 
 ```html
 <link
@@ -102,24 +102,24 @@ Status is always glyph + word + color.
 
 **Departs from the book.** The book's readouts (`● IN SYNC`, `◆ DOCKING`, `◐ OFFLINE · 3 QUEUED`, `▲ LOS 00:47:12`, `Δ 0`) describe things the API doesn't report: there is no queue count, divergence measure, or signal-loss timer. Use them only in marketing illustrations that are plainly not a real screen. In tools, logs, and docs, the word is the `SyncState` value from `@goodstate/sync-engine`:
 
-| State          | Glyph | Token                      |
-| -------------- | ----- | -------------------------- |
-| `connected`    | ●     | `--gs-status-connected`    |
-| `connecting`   | ◆     | `--gs-status-connecting`   |
-| `disconnected` | ◐     | `--gs-status-disconnected` |
-| `idle`         | ○     | `--gs-status-idle`         |
-| `disposed`     | ■     | `--gs-status-idle`         |
-| error          | ×     | `--gs-status-error`        |
+| State          | Glyph | Token                 |
+| -------------- | ----- | --------------------- |
+| `connected`    | ●     | `status-connected`    |
+| `connecting`   | ◆     | `status-connecting`   |
+| `disconnected` | ◐     | `status-disconnected` |
+| `idle`         | ○     | `status-idle`         |
+| `disposed`     | ■     | `status-idle`         |
+| error          | ×     | `status-error`        |
 
 `error` is not a `SyncState`. Show it when `onError()` fires, and clear it on the next state change.
 
-On the instrument panel, use the matching `--gs-panel-*` token.
+On the instrument panel, use the matching `panel-*` token.
 
 Plex Mono has no `● ◆ ◐ ○ ■`, and its Google Fonts subsets drop `← →`. On the web, the mono stack leads with Goodstate Status Glyphs (`website/src/assets/fonts/status-glyphs.woff2`, under 1 KB): Plex Mono's `← → ×` and Noto Sans Symbols 2's shapes, fitted to the Plex Mono cell. Rebuild it with `uv run scripts/build-status-glyphs.py` from `website/`.
 
 ### Icons
 
-Use [Lucide](https://lucide.dev) at 1.5px stroke (`absoluteStrokeWidth`), 16px inline and 20px in cards, colored `--gs-color-label`. Give every icon a text label. Assignments: `IndexDbSync` `hard-drive`, `BroadcastSync` `radio`, `SseSync` `satellite-dish`, browser replica `app-window`, Node.js replica `server`, relay `router`.
+Use [Lucide](https://lucide.dev) at 1.5px stroke (`absoluteStrokeWidth`), 16px inline and 20px in cards, colored `color-label`. Give every icon a text label. Assignments: `IndexDbSync` `hard-drive`, `BroadcastSync` `radio`, `SseSync` `satellite-dish`, browser replica `app-window`, Node.js replica `server`, relay `router`.
 
 ## 3. Logo
 
@@ -171,10 +171,10 @@ Photography should look like it was found in a mission archive: grainy, sun-warm
 Grade every photo the same way, and bake the grade in for GitHub and social:
 
 1. The image, `object-fit: cover`.
-2. `--gs-image-tint` (Mars Orange at 55%) in `color` blend mode.
-3. `--gs-image-scrim` wherever text sits on the photo. Sunlight text must reach 4.5:1 against the lightest area behind it.
+2. `image-tint` (Mars Orange at 55%) in `color` blend mode.
+3. `image-scrim` wherever text sits on the photo. Sunlight text must reach 4.5:1 against the lightest area behind it.
 
-A photo shown as a figure in docs gets a caption bottom-left, 20px in: `FIG. NN — PLACE`, mono, Sunlight on a Night plate at 80% (`--gs-caption-bg`). The README banner, the README diagram and the social card carry no figure label.
+A photo shown as a figure in docs gets a caption bottom-left, 20px in: `FIG. NN — PLACE`, mono, Sunlight on a Night plate at 80% (`caption-bg`). The README banner, the README diagram and the social card carry no figure label.
 
 Before you publish:
 
@@ -186,18 +186,18 @@ Before you publish:
 
 DevTools, example apps, CLIs, and anything else developers use while working with Goodstate. Use instrument density and the semantic tokens.
 
-| Component    | Rules                                                                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Primary      | Mars Orange fill, Martian Night mono label at 12px, 40px min height, hover `--gs-color-accent-hover`. One per view.                                                                                                                                           |
-| Secondary    | Transparent with a 1px `--gs-color-border-strong` outline. Hover inverts it.                                                                                                                                                                                  |
-| Inputs       | 1px `--gs-color-border-control`. On error, a `--gs-status-error` border and a message below that says how to fix it.                                                                                                                                          |
-| Focus        | 2px `--gs-color-focus` outline, 2px offset, on `:focus-visible`.                                                                                                                                                                                              |
-| Hover        | A color change only, over `--gs-duration`. No movement or scale.                                                                                                                                                                                              |
-| Navigation   | A row of mono labels over a 1px rule, wordmark on the left. The active item gets a 2px Mars Orange bar.                                                                                                                                                       |
-| Status chip  | Panel background, mono 12px uppercase, 8 × 12px padding, glyph and word in the panel status color.                                                                                                                                                            |
-| Code block   | Always on the panel. Header row: file name as a Bronze mono label, status or "Copy" on the right. Plex Mono 14px, 20px padding, scrolls instead of wrapping. Syntax uses `--gs-syntax-*` only, and anything without its own token uses `--gs-syntax-default`. |
-| Table        | Mono uppercase header over a strong rule, hairline rows. Keys in mono, values in sans, numbers right-aligned with `tabular-nums`.                                                                                                                             |
-| Outline card | For peers such as sync engines. 1px border, 20px padding. Content order: icon, mono tag, sans 500 title, muted description.                                                                                                                                   |
+| Component    | Rules                                                                                                                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary      | Mars Orange fill, Martian Night mono label at 12px, 40px min height, hover `color-accent-hover`. One per view.                                                                                                                                      |
+| Secondary    | Transparent with a 1px `color-border-strong` outline. Hover inverts it.                                                                                                                                                                             |
+| Inputs       | 1px `color-border-control`. On error, a `status-error` border and a message below that says how to fix it.                                                                                                                                          |
+| Focus        | 2px `color-focus` outline, 2px offset, on `:focus-visible`.                                                                                                                                                                                         |
+| Hover        | A color change only, over `duration`. No movement or scale.                                                                                                                                                                                         |
+| Navigation   | A row of mono labels over a 1px rule, wordmark on the left. The active item gets a 2px Mars Orange bar.                                                                                                                                             |
+| Status chip  | Panel background, mono 12px uppercase, 8 × 12px padding, glyph and word in the panel status color.                                                                                                                                                  |
+| Code block   | Always on the panel. Header row: file name as a Bronze mono label, status or "Copy" on the right. Plex Mono 14px, 20px padding, scrolls instead of wrapping. Syntax uses `syntax-*` only, and anything without its own token uses `syntax-default`. |
+| Table        | Mono uppercase header over a strong rule, hairline rows. Keys in mono, values in sans, numbers right-aligned with `tabular-nums`.                                                                                                                   |
+| Outline card | For peers such as sync engines. 1px border, 20px padding. Content order: icon, mono tag, sans 500 title, muted description.                                                                                                                         |
 
 DevTools and CLI specifics:
 
