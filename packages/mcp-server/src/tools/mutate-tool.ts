@@ -1,15 +1,13 @@
 import { isArray } from "@goodstate/guards/is-array";
 import { isPlainObject } from "@goodstate/guards/is-plain-object";
-import { isString } from "@goodstate/guards/is-string";
 import type { Schema } from "@goodstate/schema";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
 
 import { InputInvalidError } from "../errors/input-invalid-error";
-import { isGiven } from "../guards/is-given";
-import { type AppliedOperation, applyPatch, type Operation } from "../json-patch/apply-patch";
+import { type AppliedOperation, applyPatch } from "../json-patch/apply-patch";
+import { createOperation } from "../json-patch/create-operation";
+import type { Operation } from "../json-patch/operations/operation";
 import { Tool, type ToolDefinition } from "./tool";
-
-const ops = ["add", "remove", "replace", "move", "test"] as const;
 
 /** What the `mutate` tool needs of a store. */
 interface MutateContext {
@@ -45,7 +43,7 @@ export class MutateTool extends Tool<MutateContext> {
 						properties: {
 							op: {
 								type: "string",
-								enum: [...ops],
+								enum: ["add", "remove", "replace", "move", "test"],
 								description: "Operation to apply.",
 							},
 							path: {
@@ -82,58 +80,12 @@ export class MutateTool extends Tool<MutateContext> {
 			const { patch } = input;
 
 			if (isArray(patch) && patch.length > 0) {
-				return patch.map((operation, index) => this.#parseOperation(operation, index));
+				return patch.map((entry, index) => createOperation(entry, `patch[${index}]`));
 			}
 
 			throw new InputInvalidError("patch must be a list with at least one operation");
 		}
 
 		throw new InputInvalidError("the input must be an object");
-	}
-
-	/** Narrows one operation of a patch. */
-	#parseOperation(operation: unknown, index: number): Operation {
-		const trail = `patch[${index}]`;
-
-		if (isPlainObject(operation)) {
-			return {
-				op: this.#parseOp(operation.op, trail),
-				path: this.#parseText(operation.path, `${trail}.path`),
-				...this.#parseFrom(operation.from, `${trail}.from`),
-				...this.#parseValue(operation.value),
-			};
-		}
-
-		throw new InputInvalidError(`${trail} must be an object`);
-	}
-
-	/** Narrows the `op` of an operation. */
-	#parseOp(op: unknown, trail: string): Operation["op"] {
-		const known = ops.find((candidate) => candidate === op);
-
-		if (known) return known;
-
-		throw new InputInvalidError(`${trail}.op must be "add", "remove", "replace", "move" or "test"`);
-	}
-
-	/** Narrows a member that has to be a string. */
-	#parseText(text: unknown, trail: string): string {
-		if (isString(text)) return text;
-
-		throw new InputInvalidError(`${trail} must be a string`);
-	}
-
-	/** Narrows the `from` of an operation when one is given. */
-	#parseFrom(from: unknown, trail: string): Pick<Operation, "from"> {
-		if (isGiven(from)) return { from: this.#parseText(from, trail) };
-
-		return {};
-	}
-
-	/** Keeps the `value` of an operation when one is given. */
-	#parseValue(value: unknown): Pick<Operation, "value"> {
-		if (isGiven(value)) return { value };
-
-		return {};
 	}
 }

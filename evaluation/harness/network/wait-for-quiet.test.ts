@@ -14,7 +14,10 @@ describe("waitForQuiet", () => {
 	let client: Socket;
 
 	beforeEach(async () => {
-		echo = createServer((socket) => socket.pipe(socket));
+		echo = createServer((socket) => {
+			socket.on("error", () => {});
+			socket.pipe(socket);
+		});
 		echo.listen(0, "127.0.0.1");
 		await once(echo, "listening");
 

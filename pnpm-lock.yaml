@@ -522,15 +522,27 @@ importers:
       '@goodstate/typescript-config':
         specifier: workspace:^
         version: link:../../packages/typescript-config
+      '@hono/node-server':
+        specifier: 'catalog:'
+        version: 2.1.13(hono@5.0.3)
+      '@modelcontextprotocol/client':
+        specifier: ^2.6.0
+        version: 2.6.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      example-server:
+        specifier: workspace:^
+        version: link:../server
       tsx:
         specifier: 'catalog:'
         version: 4.23.16
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   examples/node:
     dependencies:

@@ -15,7 +15,7 @@ pnpm install
 pnpm --filter example-react --filter example-server dev
 ```
 
-The MCP client starts this server itself, so it has no `dev` script. Claude Code finds it in [`.mcp.json`](../../.mcp.json). Run `claude` in the workspace root, approve the `kanban` server and ask for an edit, such as:
+The MCP client starts this server itself, so you don't have to. Claude Code finds its `dev` script in [`.mcp.json`](../../.mcp.json). Run `claude` in the workspace root, approve the `kanban` server and ask for an edit, such as:
 
 > Add a board called Launch with three tickets for shipping a landing page, then move the first one to in progress.
 

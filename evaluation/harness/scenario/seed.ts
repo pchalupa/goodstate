@@ -24,14 +24,15 @@ export function createRandom(seed: number): () => number {
 }
 
 /** Returns a version 4 UUID built from `random`. */
-function createId(random: () => number): string {
+export function createId(random: () => number): string {
 	const hex = (length: number) => Array.from({ length }, () => Math.floor(random() * 16).toString(16)).join("");
 	const variant = (8 + Math.floor(random() * 4)).toString(16);
 
 	return `${hex(8)}-${hex(4)}-4${hex(3)}-${variant}${hex(3)}-${hex(12)}`;
 }
 
-function pick<Option>(options: readonly Option[], random: () => number): Option {
+/** Returns one of the options, chosen by `random`. */
+export function pick<Option>(options: readonly Option[], random: () => number): Option {
 	const option = options[Math.floor(random() * options.length)];
 
 	if (option === undefined) throw new Error("Cannot pick from no options");

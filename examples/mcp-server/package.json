@@ -4,7 +4,9 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "tsx watch --experimental-eventsource src/index.ts",
+		"dev": "tsx --experimental-eventsource src/index.ts",
+		"test": "vitest run",
+		"test:watch": "vitest watch",
 		"ts:check": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -16,9 +18,13 @@
 	},
 	"devDependencies": {
 		"@goodstate/typescript-config": "workspace:^",
+		"@hono/node-server": "catalog:",
+		"@modelcontextprotocol/client": "^2.6.0",
 		"@types/node": "catalog:",
+		"example-server": "workspace:^",
 		"tsx": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vitest": "catalog:"
 	},
 	"engines": {
 		"node": ">=24"

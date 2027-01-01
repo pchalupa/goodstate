@@ -2,6 +2,8 @@
 
 The harness that collects the data for the thesis Evaluation chapter. It runs [Playwright](https://playwright.dev) scenarios against production builds of the [`example-react`](../examples/react) Kanban board, and [fast-check](https://fast-check.dev) convergence properties against `@goodstate/store` in [Vitest](https://vitest.dev). It's a private workspace package and is never published.
 
+The package also holds the [evals of the MCP server](mcp-server), which aren't thesis data and have their own README.
+
 Read these before changing anything:
 
 - [Evaluation design](../docs/superpowers/specs/2026-12-16-thesis-evaluation-design.md): what we evaluate and why.
@@ -38,6 +40,7 @@ Set `EVALUATION_RESULTS_ROOT=.dev-results` on every development command, `pnpm e
 - `pnpm evaluate`: builds the board and runs every Playwright scenario except 14.
 - `pnpm evaluate:skew`: builds the board and runs scenario 14 alone, one Playwright process per case.
 - `pnpm evaluate:convergence`: runs the scenario 16 convergence properties.
+- `pnpm evaluate:mcp-server`: gives tasks to headless Claude Code through the MCP server and grades the results. It calls a model, so read [its README](mcp-server/README.md) first.
 - `pnpm summarize <run folder>`: regenerates a run's `summary.md`.
 - `pnpm build:apps`: builds the board with the current schema into `.builds/current` and with the [next schema](next-schema/index.ts) (scenario 15) into `.builds/next`.
 - `pnpm test`: runs the harness unit tests.
